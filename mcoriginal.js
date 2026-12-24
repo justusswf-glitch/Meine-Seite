@@ -863,7 +863,7 @@ ${w} .einst .tog b { flex: none; padding-inline: 4px; }
   async function speichere() {
     const u = URL.createObjectURL(await eigenesPaket()), a = document.createElement('a');
     a.href = u;
-    a.download = 'Meine-Kraft.zip';
+    a.download = 'Tiefbau-Texturen.zip';
     a.click();
     setTimeout(() => URL.revokeObjectURL(u), 4000);
     psag('Gespeichert. Leg die Datei in den Ordner „resourcepacks“ von Minecraft.');

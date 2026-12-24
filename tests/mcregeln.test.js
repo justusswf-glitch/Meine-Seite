@@ -236,6 +236,42 @@ test('Minecraft: Das eigene Texturpaket ist ein gültiges zip', async () => {
   assert.equal(inhalt + z.readUInt32LE(ende + 12), ende);
 });
 
+/* Alles Geladene ist fremd, und wer etwas Fremdes hineinmalt, wird es auch. So fiele jeder Umweg auf */
+test('Minecraft: Im eigenen Texturpaket steckt nichts Geladenes', async () => {
+  const KEY = 'was-justus-zockt-original',
+    r = seite({ welt: 'mc', saat: 5, fehlt: 'mcoriginal.js', speicher: { [KEY]: { bild: 1, klang: 1 } } }),
+    G = r.js('globalThis'), MCB = r.js('MCB'), MCP = r.js('MCP'), namen = Object.values(r.js('MCN').BILD);
+  Object.assign(G, {
+    TextEncoder, indexedDB: {}, FontFace: class {},
+    createImageBitmap: async () => ({ width: 16, height: 16, fremd: true, close() {} }),
+  });
+  r.js('CanvasRenderingContext2D').prototype.drawImage = function (q) {
+    if (q.fremd) this.canvas.fremd = true;
+  };
+  // die eine Hälfte kommt aus Minecraft, die andere aus einem fremden Paket
+  const quelle = h => ({
+    name: 'Fremd', an: true, version: '1.21', schrift: [],
+    bilder: new Map(namen.filter((_, i) => i % 2 === h).map(n => [n, new Uint8Array(4)])),
+  });
+  const gemalt = [];
+  let inhalt;
+  Object.assign(MCP, {
+    lade: async () => quelle(0),
+    ladePakete: async () => [quelle(1)],
+    png: async c => (gemalt.push(c), new ArrayBuffer(4)),
+    packe: l => (inhalt = [...l.keys()]),
+  });
+  r.lade('mcoriginal.js');
+  const fremde = () => Object.keys(r.js('MCN').BILD).filter(i => MCB.tex(+i).fremd).length;
+  for (let i = 0; i < 200 && !fremde(); i++) await new Promise(setImmediate);
+  assert.ok(fremde() > 300, `im Spiel sind die geladenen Texturen an: ${fremde()}`);
+  await r.js('MCO').eigenesPaket();
+  assert.ok(gemalt.length > 300, `${gemalt.length} Bilder im Paket`);
+  assert.equal(gemalt.filter(c => c.fremd).length, 0, 'keins davon ist geladen');
+  const erlaubt = /^(pack\.(mcmeta|png)|assets\/minecraft\/textures\/(block|item)\/[a-z0-9_]+\.png)$/;
+  assert.deepEqual(inhalt.filter(n => !erlaubt.test(n)), [], 'keine Klänge, Schriften oder Knöpfe');
+});
+
 /* ---------- Landschaft der dritten Fassung ---------- */
 const stueck = (M, c) => {
   const s = M.stueck(c);
