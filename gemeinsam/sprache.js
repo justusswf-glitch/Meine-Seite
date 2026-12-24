@@ -87,8 +87,8 @@ const SPRACHE = (() => {
     'Beantworte alle vier, dann steht hier dein Ergebnis.': 'Answer all four and your result shows up here.',
     'Mini-Spiel starten': 'Start mini game',
     'Nochmal von vorn': 'Start over',
-    'Private Fanseite von Justus, ohne Verbindung zu den Herstellern der Spiele. Rundenzeiten sind grobe Richtwerte.':
-      'A private fan site by Justus, not affiliated with the makers of the games. Round times are rough guides.',
+    'Private Fanseite von Justus, ohne Verbindung zu den Herstellern der Spiele, auch nicht zu Mojang und Microsoft. Rundenzeiten sind grobe Richtwerte.':
+      'A private fan site by Justus, not affiliated with the makers of the games, including Mojang and Microsoft. Round times are rough guides.',
     'Das Spiel startet nicht': 'The game won’t start',
     'Meist ist der Browser zu alt. Aktualisiere ihn oder nimm einen aktuellen Chrome, Edge, Firefox oder Safari.':
       'Usually the browser is too old. Update it or use a current Chrome, Edge, Firefox or Safari.',
