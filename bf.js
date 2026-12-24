@@ -47,7 +47,6 @@ GAMES.bf = (() => {
     shake = 0,
     fire = false,
     demoT = 0,
-    stumm = false,
     funk = null,
     on = null,
     REW = null,
@@ -334,11 +333,12 @@ GAMES.bf = (() => {
   }
 
   /* ---------- Regeln: Gegner, Schüsse, Treffer. Laufen allein im Browser und im Koop auf dem Server. ---------- */
-  /* melde: was im Koop alle erfahren müssen. bild: nur im Browser gibt es Bild und Ton. */
-  const melde = (...m) => {
-      if (funk) funk(...m);
-    },
-    bild = () => !stumm;
+  /* Die Regeln malen nichts und spielen keinen Ton, sie melden nur, was passiert. Im Browser zeigt es zeige, auf dem
+     Server ist funk gesetzt und macht Nachrichten an alle im Trupp daraus. */
+  const melde = (art, ...was) => {
+    if (funk) funk(art, ...was);
+    else if (zeige[art]) zeige[art](...was);
+  };
   const druck = () => (1 + g.wave * 0.06 + Math.max(0, g.wave - 6) * 0.13) * (g.koop ? 1.2 : 1);
   /* Koop ist mit Absicht schwerer als allein: mehr, zähere und schneller schießende Gegner, neue Arten zwei Wellen
      früher (siehe plan).
@@ -351,7 +351,6 @@ GAMES.bf = (() => {
     mT = 0,
     mP = 0;
   function msg(m, ms = 1900, p = 1) {
-    if (stumm) return;
     if (mT > 0 && (p < mP || (p === mP && p < 2))) {
       if (p > 0 && mq.length < 3 && !mq.some(x => x[0] === m)) mq.push([m, ms, p]);
       return;
@@ -536,17 +535,11 @@ GAMES.bf = (() => {
     if (o) Object.assign(e, o);
     g.en.push(e);
     melde('n', e);
-    if (bild() && !g.demo && !on && TIPP[type]) tipp(type);
     return e;
   }
 
   /* Feindliche Schüsse fliegen auf eine Stelle des Schilds zu. Ihr Ort folgt aus Start und Uhr der Gegner, so rechnen
      Server und Browser dasselbe. */
-  /* Klang aus bfklang.js. x: Ort im Spielfeld, daraus wird links oder rechts. Die Vorführung im Menü bleibt still. */
-  const ton = (n, x, o) =>
-    g && g.demo ? null : BFK.spiel(n, x === undefined ? 0 : clamp((x - W / 2) / (VW * 0.6), -0.85, 0.85), o);
-  const schussTon = b =>
-    ton(b.tor ? 'torpedo' : b.bomb ? 'bombe' : b.fix ? 'snipe' : 'feind', b.x0, b.fix ? { v: 0.5 } : undefined);
   function feindSchuss(e, ox = 0, oy = 0, o) {
     if (g.demo || g.foe.length >= MAXFOE) return;
     const v = ((o && o.sp) || 215) * (o && o.fix ? 1 : LV[g.lv].v * Math.min(2, 1 + g.wave * 0.035)) * g.slow,
@@ -581,7 +574,6 @@ GAMES.bf = (() => {
     g.foe.push(b);
     if (e.type === 'tarn') e.sicht = 0.8;
     melde('fs', b);
-    if (bild()) schussTon(b);
   }
 
   /* Sondersalve der Bosse: 1,1 Sekunden Ansage (e.sal), dann Schüsse über die ganze Breite des Schilds. [Schüsse,
@@ -602,34 +594,13 @@ GAMES.bf = (() => {
     if ((e.sz -= dt) <= 0) {
       e.sz = (e.wild ? 6.5 : 9) / v;
       e.sal = 1.1;
-      signal(e, 'sal');
+      melde('signal', e, 'sal');
     }
-  }
-  /* Ansagen der Bosse. Allein ruft sie die Regel auf, im Koop der Browser, wenn sich die Merkmale ändern (siehe bits).
-     */
-  const SIGNAL = {
-    sal: {
-      boss: 'Bombenteppich! Fang ab, was du kannst.', kreuzer: 'Breitseite!', koenigin: 'Die Königin spuckt Säure!',
-      festung: 'Sternensalve!',
-    },
-    lade: { kreuzer: 'Hauptgeschütz lädt! Fang den Torpedo ab.', festung: 'Der Kern lädt! Fang den Torpedo ab.' },
-    wild: {
-      boss: 'Der Träger kämpft ums Überleben!', kreuzer: 'Der Kreuzer wird wütend: zwei Torpedos!',
-      koenigin: 'Die Königin ruft ihren Schwarm!', festung: 'Die Festung dreht auf und legt Minen!',
-    },
-    offen: { boss: 'Hangars offen: Jäger starten!' },
-  };
-  const SIGTON = { sal: 'sal', lade: 'ladung', wild: 'wild', offen: 'brut' };
-  function signal(e, art) {
-    if (!bild()) return;
-    ton(SIGTON[art], e.x);
-    const m = SIGNAL[art][e.type];
-    if (m) msg(m, art === 'sal' ? 1300 : 2000, art === 'sal' ? 1 : 2);
   }
   const wuetend = (e, rest) => {
     if (rest <= 0.5 && !e.wild) {
       e.wild = 1;
-      signal(e, 'wild');
+      melde('signal', e, 'wild');
     }
   };
   function feinde(dt0) {
@@ -766,7 +737,7 @@ GAMES.bf = (() => {
           if (Math.abs(e.y - e.ty) < 3) {
             e.ph = 1;
             e.f = 1.2;
-            if (bild()) ton('sturz', e.x);
+            melde('sturz', e);
           }
         } else if (e.ph === 1) {
           e.f -= dt;
@@ -802,7 +773,7 @@ GAMES.bf = (() => {
         if (e.cores.filter(c => c > 0).length === 1 && !e.offen && e.starts > 0) {
           e.offen = true;
           e.hang = 0.8;
-          signal(e, 'offen');
+          melde('signal', e, 'offen');
         }
         wuetend(e, e.cores.reduce((a, c) => a + Math.max(0, c), 0) / (e.cm * 3));
         if (!still && e.y > 40) salve(e, dt, v);
@@ -853,7 +824,7 @@ GAMES.bf = (() => {
           } else if ((e.tor -= dt) <= 0) {
             e.tor = (wild ? 9 : 9.5) / v;
             e.lade = 2;
-            signal(e, 'lade');
+            melde('signal', e, 'lade');
           }
           if (wild && e.stuerze > 0 && (e.sp -= dt) <= 0) {
             e.sp = 6.5 / v;
@@ -895,10 +866,6 @@ GAMES.bf = (() => {
           if (z) {
             z.hp = Math.min(z.hm, z.hp + 1 + Math.floor(g.wave / 8));
             melde('rep', e, z);
-            if (bild()) {
-              ton('heil', z.x);
-              fx.push({ k: 'heil', x: e.x, y: e.y, x2: z.x, y2: z.y, l: 0.4, m: 0.4 });
-            }
           }
         }
       } else if (e.type === 'sniper') {
@@ -917,7 +884,7 @@ GAMES.bf = (() => {
           } else if (Math.abs(e.zx - e.x) < 30 && (e.f -= dt) <= 0) {
             e.ph = 1;
             e.f = 1.5 / v;
-            if (bild()) ton('ziel', e.x);
+            melde('zielt', e);
           }
         }
       } else if (e.type === 'leger') {
@@ -972,7 +939,7 @@ GAMES.bf = (() => {
           if (!e.offen) salve(e, dt, v);
           if ((e.hang -= dt) <= 0) {
             e.offen = !e.offen;
-            if (e.offen) signal(e, 'offen');
+            if (e.offen) melde('signal', e, 'offen');
             e.hang = e.offen ? 2.7 : (e.wild ? 2 : 3) / v;
             if (!e.offen) zehren(e);
             if (e.offen && e.brut > 0) {
@@ -1011,7 +978,7 @@ GAMES.bf = (() => {
           } else if ((e.tor -= dt) <= 0) {
             e.tor = (e.wild ? 7.5 : 9.5) / v;
             e.lade = 2;
-            signal(e, 'lade');
+            melde('signal', e, 'lade');
           }
           if ((e.nach -= dt) <= 0) {
             e.nach = e.wild ? 6.5 : 8.5;
@@ -1031,12 +998,11 @@ GAMES.bf = (() => {
     if (!l.length || e.hp >= e.hm) return;
     for (const o of l) {
       e.hp = Math.min(e.hm, e.hp + Math.ceil(e.hm * 0.04));
-      melde('rep', o, e);
-      if (bild()) fx.push({ k: 'heil', x: o.x, y: o.y, x2: e.x, y2: e.y, l: 0.5, m: 0.5 });
+      melde('rep', o, e, true);
       weg(o, null, 'rueck');
     }
     melde('h', e);
-    if (bild()) msg('Die Königin frisst ihren Schwarm und heilt sich!', 1800, 1);
+    melde('frisst');
   }
   /* Welche Stelle der Sternfestung liegt bei x,y? 0 bis 5: Schildplatte, 6: Kern, -1: nichts (Lücke) */
   function festungTeil(e, x, y) {
@@ -1056,24 +1022,10 @@ GAMES.bf = (() => {
       if (s.type === 'schild' && !s.tot && s.aus <= 0 && Math.hypot(s.x - e.x, s.y - e.y) < SCHUTZ) return s;
     return null;
   }
-  function funke(x, y) {
-    if (bild()) {
-      fx.push({ k: 'spark', x, y, l: 0.15, m: 0.15 });
-      ton('prall', x);
-    }
-  }
   function kern(e, i, d) {
     e.cores[i] -= d;
     e.hit = 0.09;
-    if (bild()) {
-      ton('treffer', e.x);
-      fx.push({ k: 'fire', x: e.x + CORE[i][0] * e.z, y: e.y + CORE[i][1] * e.z, l: 0.15, m: 0.15, s: 18 });
-    }
-    if (e.cores[i] <= 0 && bild()) {
-      boom(e.x + CORE[i][0] * e.z, e.y + CORE[i][1] * e.z, 1.3, 20);
-      ton('platte', e.x);
-      msg('Reaktor zerstört', 1500, 1);
-    }
+    melde('kern', e, i);
   }
   /* Schaden d an e. u: das Geschütz, das getroffen hat. art: kugel, splash, rail, emp, hilfe oder kraft (Fähigkeit) */
   // quelle: Fähigkeit, die gerade Schaden macht
@@ -1084,7 +1036,7 @@ GAMES.bf = (() => {
     e.hit = 0.09;
     if (e.type === 'tarn') e.sicht = Math.max(e.sicht, 0.35);
     if (!DURCH.has(art) && !(u && u.stoer) && schutz(e)) {
-      funke(x ?? e.x, y ?? e.y);
+      melde('funke', x ?? e.x, y ?? e.y);
       return false;
     }
     if (u && (gross(e) || e.type === 'koloss') && lv(u, 'jagd')) d *= 1.5;
@@ -1100,7 +1052,7 @@ GAMES.bf = (() => {
           }
         });
         if (b < 0) {
-          funke(x, y);
+          melde('funke', x, y);
           return false;
         }
         kern(e, b, d);
@@ -1115,12 +1067,12 @@ GAMES.bf = (() => {
     if (e.type === 'kreuzer' && art === 'kugel') {
       const p = nahKreuzer(e);
       if (Math.hypot(p.x - x, p.y - y) > 30 * e.z) {
-        funke(x, y);
+        melde('funke', x, y);
         return false;
       }
     }
     if (e.type === 'koenigin' && !e.offen && !DURCH.has(art)) {
-      funke(x ?? e.x, y ?? e.y);
+      melde('funke', x ?? e.x, y ?? e.y);
       return false;
     }
     if (e.type === 'festung' && art !== 'rail') {
@@ -1129,15 +1081,7 @@ GAMES.bf = (() => {
       if (i >= 0 && i < 6) {
         e.cores[i] -= d;
         melde('h', e);
-        if (bild()) {
-          ton('treffer', e.x);
-          fx.push({ k: 'fire', x: x ?? e.x, y: y ?? e.y, l: 0.12, m: 0.12, s: 14 });
-          if (e.cores[i] <= 0) {
-            const a = e.u + ((i + 0.5) * TAU) / 6;
-            boom(e.x + Math.cos(a) * 96 * e.z, e.y + Math.sin(a) * 96 * e.z, 1, 14);
-            ton('platte', e.x);
-          }
-        }
+        melde('platte', e, i, x, y);
         return true;
       }
     }
@@ -1150,10 +1094,7 @@ GAMES.bf = (() => {
     e.hp -= d;
     melde('h', e);
     if (e.hp <= 0) weg(e, u);
-    else if (bild()) {
-      ton('treffer', e.x);
-      fx.push({ k: 'fire', x: x ?? e.x, y: y ?? e.y, l: 0.12, m: 0.12, s: 16 });
-    }
+    else melde('wund', e, x, y);
     return true;
   }
   function punkte(u, p) {
@@ -1175,20 +1116,6 @@ GAMES.bf = (() => {
     return b;
   }
   const ASSP = 2.5; // so viel mehr zählt ein Ass
-  function knall(e) {
-    const G = gross(e);
-    boom(
-      e.x,
-      e.y,
-      G ? 3 : { bomber: 1.6, teiler: 1.6, leger: 1.5, koloss: 2.2, schwarm: 0.5, mine: 1.3 }[e.type] || e.z,
-      G ? 60 : e.type === 'schwarm' ? 6 : 14
-    );
-    ton(
-      G ? 'bossTot' : e.type === 'koloss' ? 'bumL' : RUND[e.type] || e.type === 'scout' ? 'bumS' : 'bumM',
-      e.x,
-      G ? undefined : { v: 0.45 + 0.55 * clamp(e.z, 0, 1) }
-    );
-  }
   /* Ein Gegner verschwindet, genau einmal. u: Geschütz, das ihn erwischt hat. how: crash (Sturzflieger am Schild) oder
      rueck (Rückzug), beides ohne Punkte */
   function weg(e, u, how) {
@@ -1196,9 +1123,8 @@ GAMES.bf = (() => {
     e.tot = true;
     const i = g.en.indexOf(e);
     if (i >= 0) g.en.splice(i, 1);
-    if (bild() && how !== 'rueck') knall(e);
     if (how || g.demo) {
-      melde('x', e, how === 'crash' ? -2 : -3, 0);
+      melde('x', e, how === 'crash' ? -2 : how ? -3 : -1, 0);
       return;
     }
     let p = ART[e.type][1] * (e.mini ? 0.6 : 1) * (e.ass ? ASSP : 1) * LV[g.lv].m * kf('pkt');
@@ -1224,7 +1150,6 @@ GAMES.bf = (() => {
       if (g.tu.some(x => lv(x, 'phoenix'))) g.notW = 0;
     }
     melde('x', e, u ? u.seat : -1, p);
-    if (bild()) tx.push({ x: e.x, y: e.y, s: '+' + num(p), l: 1 });
     if (e.kap) {
       const c = { id: g.nid++, k: e.kap, x0: e.x, y0: e.y, t0: g.uhr, x: e.x, y: e.y, von: u ? u.seat : -1 };
       g.kap.push(c);
@@ -1252,24 +1177,17 @@ GAMES.bf = (() => {
         if (!b) break;
         hat.add(b);
         melde('bz', a, b);
-        if (bild()) fx.push({ k: 'blitz', x: a.x, y: a.y, x2: b.x, y2: b.y, l: 0.25, m: 0.25 });
         hurt(b, 2, b.x, b.y, u, 'splash');
         a = b;
       }
       kettig = false;
     }
   }
-  const feldBild = x => {
-    ton('abwehr', x);
-    fx.push({ k: 'shield', x, l: 0.35, m: 0.35 });
-    tx.push({ x, y: H - 96, s: 'Abgewehrt', l: 0.8 });
-  };
   /* Letzte Reserve: Statt zu fallen, springt der Schild einmal auf 30. Mit dem Phönix kommt ein EMP dazu. */
   function reserve() {
     g.notW = 1;
     g.hp = 30;
     melde('not');
-    if (bild()) reserveBild();
     if (g.tu.some(u => lv(u, 'phoenix'))) {
       const a = g.emp;
       g.emp = 0;
@@ -1277,11 +1195,6 @@ GAMES.bf = (() => {
       g.emp = a;
     }
   }
-  const reserveBild = () => {
-    ton('kuppel', undefined, { v: 1.5 });
-    fx.push({ k: 'emp', x: W / 2, y: H - 60, l: 0.6, m: 0.6 });
-    msg('Letzte Reserve! Der Schild hält noch einmal.', 2600, 2);
-  };
   /* Schild der Basis getroffen. Unter einem Viertel kommt die Verstärkung von selbst, wenn sie noch da ist. */
   function basis(o, d) {
     if (g.aus) return;
@@ -1294,7 +1207,6 @@ GAMES.bf = (() => {
       g.feldN++;
       ab();
       melde('fd', o);
-      if (bild()) feldBild(o.x);
       return;
     }
     if (g.kup > 0) {
@@ -1303,11 +1215,6 @@ GAMES.bf = (() => {
       const l = g.en.filter(e => !e.tot && !e.weg && !e.flucht && e.y > 0),
         e = l.length ? l[Math.floor(g.Rh() * l.length)] : null;
       melde('rf', o, e);
-      if (bild()) {
-        fx.push({ k: 'shield', x: o.x, l: 0.4, m: 0.4 });
-        if (e) fx.push({ k: 'laser', x: o.x, y: H - 70, x2: e.x, y2: e.y, l: 0.2, m: 0.2 });
-        ton('reflekt', o.x);
-      }
       if (e) {
         quelle = g.kupW;
         hurt(e, 3, e.x, e.y, g.kupW && g.kupW.u, 'kraft');
@@ -1319,14 +1226,7 @@ GAMES.bf = (() => {
     g.wt++;
     for (const u of g.tu) u.combo = 1;
     if (g.hp <= 0 && lb('not') && !g.notW) reserve();
-    const dick = o.bomb || o.tor || (o.type && o.type !== 'mine');
     melde('bt', o, Math.max(0, g.hp));
-    if (bild()) {
-      shake = 0.3;
-      fx.push({ k: 'shield', x: o.x, l: 0.5, m: 0.5 });
-      boom(o.x, o.y, dick ? 1.1 : 0.55, 6);
-      ton('schild', o.x, { v: dick ? 1.2 : 0.8 });
-    }
     if (g.hp <= 0) {
       g.hp = 0;
       ende(false);
@@ -1362,7 +1262,7 @@ GAMES.bf = (() => {
   }
   function abfang(f, u, d) {
     if (f.hp && (f.hp -= d) > 0) {
-      funke(f.x, f.y);
+      melde('funke', f.x, f.y);
       return false;
     }
     const i = g.foe.indexOf(f);
@@ -1370,16 +1270,10 @@ GAMES.bf = (() => {
     g.foe.splice(i, 1);
     const p = u ? punkte(u, f.tor ? 100 * LV[g.lv].m : 5) : 0;
     melde('fw', f, u ? u.seat : -1, p);
-    if (bild()) {
-      boom(f.x, f.y, f.tor ? 1.2 : 0.4, f.tor ? 14 : 5);
-      ton(f.tor ? 'bumM' : 'bumS', f.x, { v: f.tor ? 1 : 0.6 });
-      tx.push({ x: f.x, y: f.y, s: f.tor ? 'Torpedo abgefangen' : 'Abgefangen', l: 0.8 });
-    }
     if (u && lv(u, 'konter')) {
       const e = nahe(f, 1e4, new Set());
       if (e) {
         melde('bz', f, e);
-        if (bild()) fx.push({ k: 'blitz', x: f.x, y: f.y, x2: e.x, y2: e.y, l: 0.25, m: 0.25 });
         hurt(e, 2, e.x, e.y, u, 'splash');
       }
     }
@@ -1398,15 +1292,10 @@ GAMES.bf = (() => {
       if (z) z.dreiBis = Math.max(z.dreiBis, g.uhr) + 8 * dop;
     } else g.zl = Math.max(g.zl, 5 * dop);
     melde('kw', c, u ? u.seat : -1);
-    if (bild()) {
-      boom(c.x, c.y, 0.5, 8);
-      ton('kap' + c.k, c.x);
-      msg(KAP[c.k][0] + '!', 1400, 0);
-    }
   }
   function brocken(s, u, d) {
     if ((s.hp -= d) > 0) {
-      funke(s.x, s.y);
+      melde('funke', s.x, s.y);
       return;
     }
     const i = g.stein.indexOf(s);
@@ -1414,11 +1303,6 @@ GAMES.bf = (() => {
     g.stein.splice(i, 1);
     const p = u ? punkte(u, 15 * LV[g.lv].m) : 0;
     melde('sw', s, u ? u.seat : -1, p);
-    if (bild()) {
-      boom(s.x, s.y, 0.7, 10);
-      ton('bumS', s.x);
-      if (p) tx.push({ x: s.x, y: s.y, s: '+' + p, l: 0.8 });
-    }
     // Kugelblitz: springt auf Drohnen in der Nähe
     if (s.a === 1) {
       const hat = new Set();
@@ -1427,7 +1311,6 @@ GAMES.bf = (() => {
         if (!e) break;
         hat.add(e);
         melde('bz', s, e);
-        if (bild()) fx.push({ k: 'blitz', x: s.x, y: s.y, x2: e.x, y2: e.y, l: 0.25, m: 0.25 });
         hurt(e, 3, e.x, e.y, u, 'kraft');
       }
     }
@@ -1467,17 +1350,11 @@ GAMES.bf = (() => {
   /* Schwachstelle: jeder fünfte Treffer. Mit der Nova explodiert er. */
   function kritisch(z, x, y, u) {
     melde('kr', x, y);
-    if (bild()) kritBild(x, y);
     if (lv(u, 'nova'))
       for (const o of g.en.slice())
         if (o !== z && !o.tot && !o.weg && Math.hypot(o.x - x, o.y - y) < 105 + (gross(o) ? 60 : 0))
           hurt(o, 2, o.x, o.y, u, 'splash');
   }
-  const kritBild = (x, y) => {
-    ton('krit', x);
-    tx.push({ x, y: y - 16, s: 'Kritisch!', l: 0.6 });
-    fx.push({ k: 'ring', x, y, l: 0.25, m: 0.25, s: 34 });
-  };
   function treffer(b) {
     // jede Kugel zählt höchstens einen Treffer
     const u = b.tu,
@@ -1550,21 +1427,24 @@ GAMES.bf = (() => {
     }
     u.T = T;
   }
+  /* Die Kugeln eines Feuerstoßes aus der Mündung m in Richtung a: eine, zwei nebeneinander, dazu zwei schräge */
+  function kugeln(m, a, twin, drei) {
+    const l = [];
+    for (let i = 0, n = twin ? 2 : 1; i < n; i++) {
+      const o = twin ? (i * 2 - 1) * 7 : 0;
+      l.push([m.x + Math.cos(a) * o, m.y + Math.sin(a) * o, a]);
+    }
+    if (drei) for (const s of [-1, 1]) l.push([m.x, m.y, a + s * 0.09]);
+    return l.map(([x, y, b]) => ({ x, y, vx: Math.sin(b) * 1500, vy: -Math.cos(b) * 1500, a: b, l: 1.1 }));
+  }
   /* Ein Feuerstoß in Richtung a zur Zeit T. Gibt die neuen Kugeln zurück, oder null, wenn das Rohr gerade nicht darf.
      */
   function feuer(u, T, a) {
     heizt(u, T);
     if (u.hotBis || T < u.next - 0.03 || g.my.length >= MAXMY * Math.max(1, g.tu.length)) return null;
     u.a = a;
-    const m = muendung(u, a), l = [], r = RATE(u);
-    for (let i = 0, n = u.twin ? 2 : 1; i < n; i++) {
-      const o = u.twin ? (i * 2 - 1) * 7 : 0;
-      l.push([m.x + Math.cos(a) * o, m.y + Math.sin(a) * o, a]);
-    }
-    if (T < u.dreiBis) for (const s of [-1, 1]) l.push([m.x, m.y, a + s * 0.09]);
-    const bs = l.map(([x, y, b]) => ({
-      x, y, vx: Math.sin(b) * 1500, vy: -Math.cos(b) * 1500, a: b, l: 1.1, tu: u, d: u.dmg, pi: u.pi,
-    }));
+    const m = muendung(u), r = RATE(u);
+    const bs = kugeln(m, a, u.twin, T < u.dreiBis).map(b => ({ ...b, tu: u, d: u.dmg, pi: u.pi }));
     g.my.push(...bs);
     u.shots += bs.length;
     g.shots += bs.length;
@@ -1578,15 +1458,8 @@ GAMES.bf = (() => {
       u.hotBis = T + HOT(u);
       u.tried = false;
       melde('heiss', u);
-      if (bild() && !g.demo) {
-        msg(ST.touch ? 'Überhitzt! Tipp im hellen Feld auf „Hitze“' : 'Überhitzt! Drück R im hellen Feld', 2400, 2);
-        ton('heiss', m.x);
-      }
     }
-    if (bild()) {
-      fx.push({ k: 'flash', x: m.x, y: m.y, l: 0.06, m: 0.06 });
-      ton(u.gatling ? 'gatling' : 'schuss', m.x, { r: Math.max(0.75, 1.05 - 0.05 * u.dmg), v: u.twin ? 1.15 : 1 });
-    }
+    melde('schuss', u, m);
     return bs;
   }
   /* Kühlen im hellen Feld: 4 Sekunden Dauerfeuer ohne Hitze. Daneben dauert es länger. 1: perfekt, -1: daneben, 0: geht
@@ -1704,7 +1577,6 @@ GAMES.bf = (() => {
       melde('tu', u);
     }
     melde('rg', u, a, n);
-    if (bild()) strahl(u, a, n);
     return n;
   }
   function emp(u) {
@@ -1726,12 +1598,7 @@ GAMES.bf = (() => {
         hurt(e, 3, e.x, e.y, u, 'emp');
       }
     }
-    if (bild()) {
-      fx.push({ k: 'emp', x: W / 2, y: H - 60, l: 0.8, m: 0.8 });
-      shake = 0.2;
-      ton('emp');
-      msg('EMP ausgelöst', 1200, 0);
-    }
+    melde('puls');
     return true;
   }
 
@@ -1758,19 +1625,8 @@ GAMES.bf = (() => {
     }
     if (F.d) g.wirk.push(w);
     melde('fa', u, w);
-    if (bild()) faehigBild(w, u);
     return true;
   }
-  function faehigBild(w, u) {
-    const F = FAEH[w.k];
-    msg(F.n + '!', 1300, 1);
-    faehigTon(w);
-  }
-  const faehigTon = (w, v = 1) => {
-    const id = FAEH[w.k].id;
-    if (id === 'raketen') for (let i = 0; i < 5; i++) ton('rakete', W * (0.2 + 0.15 * i), { at: 0.01 + i * 0.09, v });
-    else ton(id, id === 'orbital' || id === 'loch' ? w.x : undefined, { v });
-  };
   // feindliche Schüsse verschwinden, ohne Punkte
   const schluck = m => {
     for (const b of g.foe.slice())
@@ -1778,7 +1634,7 @@ GAMES.bf = (() => {
         const i = g.foe.indexOf(b);
         g.foe.splice(i, 1);
         melde('fw', b, -1, 0);
-        if (bild()) funke(b.x, b.y);
+        melde('funke', b.x, b.y);
       }
   };
   // wo die eigenen Drohnen schweben
@@ -1797,10 +1653,7 @@ GAMES.bf = (() => {
           w.i++;
           if (e && !e.weg) {
             const x = e.x, y = e.y;
-            if (bild()) {
-              boom(x, y, 0.7, 6);
-              ton('bumS', x);
-            }
+            melde('rakete', x, y);
             hurt(e, 4 + m, x, y, w.u, 'kraft');
             for (const o of g.en.slice())
               if (!o.tot && !o.weg && !gross(o) && Math.hypot(o.x - x, o.y - y) < 60)
@@ -1823,11 +1676,7 @@ GAMES.bf = (() => {
         if (l.length) {
           const e = l.reduce((a, b) => (Math.hypot(a.x - p.x, a.y - p.y) < Math.hypot(b.x - p.x, b.y - p.y) ? a : b)),
             z = e.type === 'kreuzer' ? nahKreuzer(e) : e;
-          melde('hl', { x: p.x - 30, y: p.y }, z);
-          if (bild()) {
-            fx.push({ k: 'laser', x: p.x, y: p.y, x2: z.x, y2: z.y, l: 0.12, m: 0.12 });
-            ton('laser', p.x, { v: 0.7 });
-          }
+          melde('hl', p, z, true);
           hurt(e, 1 + m, z.x, z.y, w.u, 'hilfe');
         }
       }
@@ -1844,10 +1693,7 @@ GAMES.bf = (() => {
         }
         schluck(b => Math.hypot(b.x - w.x, b.y - w.y) < 130);
         if (w.t >= FAEH[w.k].d) {
-          if (bild()) {
-            boom(w.x, w.y, 2, 24);
-            ton('bumL', w.x);
-          }
+          melde('implosion', w);
           for (const e of lebend())
             if (!gross(e) && Math.hypot(e.x - w.x, e.y - w.y) < 100) hurt(e, 4 + m, e.x, e.y, w.u, 'kraft');
         }
@@ -1870,10 +1716,6 @@ GAMES.bf = (() => {
     g.hilfeDa = false;
     g.hilfe = { t: 0, u: u || (g.koop ? null : g.tu[0]), cd: [0.6, 0.75, 0.9] };
     melde('hilfe', u, auto ? 1 : 0);
-    if (bild()) {
-      msg(auto ? 'Die ferne Schlacht schickt Verstärkung!' : 'Verstärkung im Anflug!', 2400, 2);
-      ton('hilfe');
-    }
     return true;
   }
   function staffel(dt) {
@@ -1900,11 +1742,7 @@ GAMES.bf = (() => {
       );
       if (!l.length) continue;
       const e = l[Math.floor(g.Rh() * l.length)], p = e.type === 'kreuzer' ? nahKreuzer(e) : e;
-      melde('hl', s, p);
-      if (bild()) {
-        fx.push({ k: 'laser', x: s.x + 30, y: s.y, x2: p.x, y2: p.y, l: 0.14, m: 0.14 });
-        ton('laser', s.x);
-      }
+      melde('hl', { x: s.x + 30, y: s.y }, p); // aus der Nase des Schiffs
       hurt(e, 2, p.x, p.y, h.u, 'hilfe');
     }
   }
@@ -2027,31 +1865,6 @@ GAMES.bf = (() => {
       g.hilfeWeg = true;
     }
     melde('welle', n, P.ev, P.boss, P.wind);
-    if (bild() && !on) welleBild(n, P.ev, P.boss);
-  }
-  const IMANFLUG = {
-    boss: 'Träger im Anflug', kreuzer: 'Schlachtkreuzer im Anflug', koenigin: 'Schwarmkönigin im Anflug',
-    festung: 'Sternfestung im Anflug',
-  };
-  /* Ansage einer Welle. Beginnt ein neuer Akt, kommt erst der Wandel der Karte. */
-  function welleBild(n, ev, boss) {
-    const z = g.tages ? ` von ${TAGW}` : '', a = akt(n);
-    if (n > 1 && a !== akt(n - 1)) {
-      msg(KARTEN[g.karte].akt[a - 1], 2600, 1);
-      shake = 0.6;
-      ton('wandel');
-    }
-    szene(g.karte, a, true);
-    msg(
-      boss
-        ? `Welle ${n}${z}: ${IMANFLUG[boss]}`
-        : ev
-          ? `Welle ${n}${z} · ${EVT[ev][0]}: ${EVT[ev][1]}`
-          : `Welle ${n}${z}`,
-      ev ? 3400 : 1900,
-      1
-    );
-    ton(boss ? 'bossAn' : 'welle');
   }
   /* Ein Brocken der Sorte a fällt. Sein Ort folgt aus Start, Tempo und Schwerkraft (gr), so rechnen Server und Browser
      dasselbe. */
@@ -2091,7 +1904,6 @@ GAMES.bf = (() => {
     g.rueck = true;
     for (const e of g.en) if (!e.weg) e.flucht = 1;
     melde('rueck');
-    if (bild() && !on) msg(g.boss ? 'Der Boss zieht sich zurück' : 'Die Drohnen ziehen sich zurück', 2000, 1);
   }
   /* Welle geschafft: fallende Kapseln einsammeln, Bonus, „Unberührt“, dann Verbesserung oder Ende des Tages-Einsatzes
      */
@@ -3092,6 +2904,226 @@ GAMES.bf = (() => {
     welle();
     if (g.tages && g.wave === 2) msg('Serie für heute gesichert', 2400, 1);
   }
+
+  /* ---------- Was man von einem Ereignis sieht und hört ----------
+     Allein ruft melde diese Funktionen auf, im Koop ereignis, sobald die Nachricht vom Server da ist. */
+  /* Klang aus bfklang.js. x: Ort im Spielfeld, daraus wird links oder rechts. Die Vorführung im Menü bleibt still. */
+  const ton = (n, x, o) =>
+    g && g.demo ? null : BFK.spiel(n, x === undefined ? 0 : clamp((x - W / 2) / (VW * 0.6), -0.85, 0.85), o);
+  const SIGNAL = {
+    sal: {
+      boss: 'Bombenteppich! Fang ab, was du kannst.', kreuzer: 'Breitseite!', koenigin: 'Die Königin spuckt Säure!',
+      festung: 'Sternensalve!',
+    },
+    lade: { kreuzer: 'Hauptgeschütz lädt! Fang den Torpedo ab.', festung: 'Der Kern lädt! Fang den Torpedo ab.' },
+    wild: {
+      boss: 'Der Träger kämpft ums Überleben!', kreuzer: 'Der Kreuzer wird wütend: zwei Torpedos!',
+      koenigin: 'Die Königin ruft ihren Schwarm!', festung: 'Die Festung dreht auf und legt Minen!',
+    },
+    offen: { boss: 'Hangars offen: Jäger starten!' },
+  };
+  const SIGTON = { sal: 'sal', lade: 'ladung', wild: 'wild', offen: 'brut' };
+  const IMANFLUG = {
+    boss: 'Träger im Anflug', kreuzer: 'Schlachtkreuzer im Anflug', koenigin: 'Schwarmkönigin im Anflug',
+    festung: 'Sternfestung im Anflug',
+  };
+  function knall(e) {
+    const G = gross(e);
+    boom(
+      e.x,
+      e.y,
+      G ? 3 : { bomber: 1.6, teiler: 1.6, leger: 1.5, koloss: 2.2, schwarm: 0.5, mine: 1.3 }[e.type] || e.z,
+      G ? 60 : e.type === 'schwarm' ? 6 : 14
+    );
+    ton(
+      G ? 'bossTot' : e.type === 'koloss' ? 'bumL' : RUND[e.type] || e.type === 'scout' ? 'bumS' : 'bumM',
+      e.x,
+      G ? undefined : { v: 0.45 + 0.55 * clamp(e.z, 0, 1) }
+    );
+  }
+  /* Einschlag mit kurzem Feuer. s: Größe, l: Dauer */
+  const wunde = (e, x, y, s, l = 0.12) => {
+    ton('treffer', e.x);
+    fx.push({ k: 'fire', x, y, l, m: l, s });
+  };
+  /* Ein Reaktor des Trägers oder eine Platte der Sternfestung zerbricht */
+  const kernBruch = (e, i) => {
+      boom(e.x + CORE[i][0] * e.z, e.y + CORE[i][1] * e.z, 1.3, 20);
+      ton('platte', e.x);
+      msg('Reaktor zerstört', 1500, 1);
+    },
+    plattenBruch = (e, i) => {
+      const a = e.u + ((i + 0.5) * TAU) / 6;
+      boom(e.x + Math.cos(a) * 96 * e.z, e.y + Math.sin(a) * 96 * e.z, 1, 14);
+      ton('platte', e.x);
+    };
+  const faehigTon = (w, v = 1) => {
+    const id = FAEH[w.k].id;
+    if (id === 'raketen') for (let i = 0; i < 5; i++) ton('rakete', W * (0.2 + 0.15 * i), { at: 0.01 + i * 0.09, v });
+    else ton(id, id === 'orbital' || id === 'loch' ? w.x : undefined, { v });
+  };
+  /* text: im Koop steht „Abgefangen“ nur bei eigenen Schüssen und bei Torpedos */
+  const abgefangen = (f, text) => {
+    boom(f.x, f.y, f.tor ? 1.2 : 0.4, f.tor ? 14 : 5);
+    ton(f.tor ? 'bumM' : 'bumS', f.x, { v: f.tor ? 1 : 0.6 });
+    if (text) tx.push({ x: f.x, y: f.y, s: f.tor ? 'Torpedo abgefangen' : 'Abgefangen', l: 0.8 });
+  };
+  const zerlegt = (s, p) => {
+    boom(s.x, s.y, 0.7, 10);
+    ton('bumS', s.x);
+    if (p) tx.push({ x: s.x, y: s.y, s: '+' + p, l: 0.8 });
+  };
+  const kapselBild = (c, v) => {
+    boom(c.x, c.y, 0.5, 8);
+    ton('kap' + c.k, c.x, { v });
+  };
+  /* Etwas trifft den Schild. x, y: wo, dick: großer Einschlag */
+  const schildTreffer = (x, y, dick) => {
+    shake = 0.3;
+    fx.push({ k: 'shield', x, l: 0.5, m: 0.5 });
+    boom(x, y, dick ? 1.1 : 0.55, 6);
+    ton('schild', x, { v: dick ? 1.2 : 0.8 });
+  };
+  const laser = (o, p, l) => fx.push({ k: 'laser', x: o.x, y: o.y, x2: p.x, y2: p.y, l, m: l });
+  const zeige = {
+    n(e) {
+      if (!g.demo && TIPP[e.type]) tipp(e.type);
+    },
+    fs: b =>
+      ton(b.tor ? 'torpedo' : b.bomb ? 'bombe' : b.fix ? 'snipe' : 'feind', b.x0, b.fix ? { v: 0.5 } : undefined),
+    // Ansagen der Bosse. Allein meldet sie die Regel, im Koop fallen sie auf, wenn sich die Merkmale ändern (siehe bits)
+    signal(e, art) {
+      ton(SIGTON[art], e.x);
+      const m = SIGNAL[art][e.type];
+      if (m) msg(m, art === 'sal' ? 1300 : 2000, art === 'sal' ? 1 : 2);
+    },
+    sturz: e => ton('sturz', e.x),
+    zielt: e => ton('ziel', e.x),
+    rep(e, z, frisst) {
+      if (!frisst) ton('heil', z.x);
+      const l = frisst ? 0.5 : 0.4;
+      fx.push({ k: 'heil', x: e.x, y: e.y, x2: z.x, y2: z.y, l, m: l });
+    },
+    frisst: () => msg('Die Königin frisst ihren Schwarm und heilt sich!', 1800, 1),
+    funke(x, y) {
+      fx.push({ k: 'spark', x, y, l: 0.15, m: 0.15 });
+      ton('prall', x);
+    },
+    kern(e, i) {
+      wunde(e, e.x + CORE[i][0] * e.z, e.y + CORE[i][1] * e.z, 18, 0.15);
+      if (e.cores[i] <= 0) kernBruch(e, i);
+    },
+    platte(e, i, x, y) {
+      wunde(e, x ?? e.x, y ?? e.y, 14);
+      if (e.cores[i] <= 0) plattenBruch(e, i);
+    },
+    wund: (e, x, y) => wunde(e, x ?? e.x, y ?? e.y, 16),
+    // w: Geschütz, -2 am Schild zerschellt, -3 zieht sich zurück. plus: eigener Abschuss
+    x(e, w, p, plus = '+') {
+      if (w > -3) knall(e);
+      if (p > 0) tx.push({ x: e.x, y: e.y, s: plus + num(p), l: 1 });
+    },
+    bz: (a, b) => fx.push({ k: 'blitz', x: a.x, y: a.y, x2: b.x, y2: b.y, l: 0.25, m: 0.25 }),
+    fd({ x }) {
+      ton('abwehr', x);
+      fx.push({ k: 'shield', x, l: 0.35, m: 0.35 });
+      tx.push({ x, y: H - 96, s: 'Abgewehrt', l: 0.8 });
+    },
+    not() {
+      ton('kuppel', undefined, { v: 1.5 });
+      fx.push({ k: 'emp', x: W / 2, y: H - 60, l: 0.6, m: 0.6 });
+      msg('Letzte Reserve! Der Schild hält noch einmal.', 2600, 2);
+    },
+    rf(o, e) {
+      fx.push({ k: 'shield', x: o.x, l: 0.4, m: 0.4 });
+      if (e) laser({ x: o.x, y: H - 70 }, e, 0.2);
+      ton('reflekt', o.x);
+    },
+    bt: o => schildTreffer(o.x, o.y, o.bomb || o.tor || (o.type && o.type !== 'mine')),
+    // w < 0: verschwindet nur, weil der Schild ihn schluckt
+    fw(f, w) {
+      if (w >= 0) abgefangen(f, true);
+    },
+    sw(s, w, p) {
+      if (w >= 0) zerlegt(s, p);
+    },
+    // w: Geschütz, -1 niemand Bestimmtes, -2 zerschellt am Boden
+    kw(c, w) {
+      if (w < -1) return;
+      kapselBild(c);
+      msg(KAP[c.k][0] + '!', 1400, 0);
+    },
+    kr(x, y) {
+      ton('krit', x);
+      tx.push({ x, y: y - 16, s: 'Kritisch!', l: 0.6 });
+      fx.push({ k: 'ring', x, y, l: 0.25, m: 0.25, s: 34 });
+    },
+    heiss(u) {
+      if (g.demo) return;
+      msg(ST.touch ? 'Überhitzt! Tipp im hellen Feld auf „Hitze“' : 'Überhitzt! Drück R im hellen Feld', 2400, 2);
+      ton('heiss', muendung(u).x);
+    },
+    schuss(u, m) {
+      fx.push({ k: 'flash', x: m.x, y: m.y, l: 0.06, m: 0.06 });
+      ton(u.gatling ? 'gatling' : 'schuss', m.x, { r: Math.max(0.75, 1.05 - 0.05 * u.dmg), v: u.twin ? 1.15 : 1 });
+    },
+    rg: strahl,
+    puls(text = 'EMP ausgelöst') {
+      fx.push({ k: 'emp', x: W / 2, y: H - 60, l: 0.8, m: 0.8 });
+      shake = 0.2;
+      ton('emp');
+      msg(text, 1200, 0);
+    },
+    fa(u, w) {
+      msg(FAEH[w.k].n + '!', 1300, 1);
+      faehigTon(w);
+    },
+    rakete(x, y) {
+      boom(x, y, 0.7, 6);
+      ton('bumS', x);
+    },
+    hl(o, p, drohne) {
+      laser(o, p, drohne ? 0.12 : 0.14);
+      ton('laser', drohne ? o.x : o.x - 30, { v: drohne ? 0.7 : 1 });
+    },
+    implosion(w) {
+      boom(w.x, w.y, 2, 24);
+      ton('bumL', w.x);
+    },
+    hilfe(u, auto, wer) {
+      msg(
+        auto
+          ? 'Die ferne Schlacht schickt Verstärkung!'
+          : wer
+            ? `Verstärkung im Anflug, gerufen von ${wer}`
+            : 'Verstärkung im Anflug!',
+        2400,
+        2
+      );
+      ton('hilfe');
+    },
+    /* Ansage einer Welle. Beginnt ein neuer Akt, kommt erst der Wandel der Karte. */
+    welle(n, ev, boss) {
+      const z = g.tages ? ` von ${TAGW}` : '', a = akt(n);
+      if (n > 1 && a !== akt(n - 1)) {
+        msg(KARTEN[g.karte].akt[a - 1], 2600, 1);
+        shake = 0.6;
+        ton('wandel');
+      }
+      szene(g.karte, a, true);
+      msg(
+        boss
+          ? `Welle ${n}${z}: ${IMANFLUG[boss]}`
+          : ev
+            ? `Welle ${n}${z} · ${EVT[ev][0]}: ${EVT[ev][1]}`
+            : `Welle ${n}${z}`,
+        ev ? 3400 : 1900,
+        1
+      );
+      ton(boss ? 'bossAn' : 'welle');
+    },
+    rueck: () => msg(g.boss ? 'Der Boss zieht sich zurück' : 'Die Drohnen ziehen sich zurück', 2000, 1),
+  };
 
   /* ---------- Ablauf allein ---------- */
   function effekte(dt) {
@@ -4632,10 +4664,12 @@ GAMES.bf = (() => {
   }
   const neuSchuss = a => {
     const [id, x0, y0, vx, vy, gr, t0, f, Y] = a;
-    on.g.foe.push({
+    const b = {
       id, x: x0, y: y0, x0, y0, vx, vy, gr, t0, bomb: f === 1 ? 1 : 0, tor: f === 2 ? 1 : 0, fix: f === 3,
       r: f === 2 ? 18 : f === 1 ? 13 : 8, Y, weg: 0,
-    });
+    };
+    on.g.foe.push(b);
+    return b;
   };
   const neuKapsel = a => {
     const [id, kk, x0, y0, t0] = a;
@@ -4670,7 +4704,11 @@ GAMES.bf = (() => {
       G.ev = b[8] >= 0 ? Object.keys(EVT)[b[8]] : null;
       G.phase = ['kampf', 'laden', 'wahl', 'aus'][b[9]] || 'kampf';
     }
-    for (const m of ev || []) if (Array.isArray(m)) ereignis(m, T);
+    for (const m of ev || [])
+      if (Array.isArray(m) && Object.hasOwn(EREIGNIS, m[0])) {
+        const [k, ...a] = m;
+        EREIGNIS[k](G, a, T, a[1] === on.sitz);
+      }
     for (const x of en || []) {
       const e = on.ids.get(x[0]);
       if (!e) continue;
@@ -4681,8 +4719,9 @@ GAMES.bf = (() => {
         e.fl = x[5];
         if (x.length > 6) e.u = x[6] / 100;
         if (gross(e))
-          for (const [b, n] of [[1024, 'sal'], [64, 'lade'], [32, 'wild'], [128, 'offen']]) if (neu & b) signal(e, n);
-        if (neu & 520) ton(neu & 8 ? 'sturz' : 'ziel', e.x);
+          for (const [b, n] of [[1024, 'sal'], [64, 'lade'], [32, 'wild'], [128, 'offen']])
+            if (neu & b) zeige.signal(e, n);
+        if (neu & 520) zeige[neu & 8 ? 'sturz' : 'zielt'](e);
         e.sicht = e.fl & 2 ? 1 : 0;
         e.aus = e.fl & 4 ? 1 : 0;
         e.ph = e.fl & (8 | 512) ? 1 : e.fl & 16 ? 2 : 0;
@@ -4715,148 +4754,118 @@ GAMES.bf = (() => {
       }
     }
   }
-  function ereignis(m, T) {
-    const G = on.g, [k, ...a] = m, ich = a[1] === on.sitz;
-    if (k === 'n') neuFeind(a, T);
-    else if (k === 'x') {
+  /* Was der Server seit dem letzten Bild gemeldet hat: G Spielstand, a Werte der Nachricht (siehe melde in raeume.js), T
+     Serverzeit, ich: vom eigenen Geschütz */
+  const sitzt = (G, s) => G.tu.find(u => u.seat === s),
+    zerbrochen = (e, neu, bild) =>
+      neu.forEach((c, i) => {
+        if (e.cores[i] > 0 && c <= 0) bild(e, i);
+      });
+  const EREIGNIS = {
+    n: (G, a, T) => neuFeind(a, T),
+    x(G, a, T, ich) {
       const e = on.ids.get(a[0]);
       if (!e) return;
       on.ids.delete(a[0]);
       const i = G.en.indexOf(e);
       if (i >= 0) G.en.splice(i, 1);
-      if (a[1] !== -3) {
-        knall(e);
-        if (gross(e)) msg(`${ART[e.type][2]} zerstört!`, 2200, 2);
-      }
-      if (a[2] > 0) tx.push({ x: e.x, y: e.y, s: (ich ? '+' : '') + num(a[2]), l: 1 });
-    } else if (k === 'h') {
+      zeige.x(e, a[1], a[2], ich ? '+' : '');
+      if (a[1] !== -3 && gross(e)) msg(`${ART[e.type][2]} zerstört!`, 2200, 2);
+    },
+    h(G, a) {
       const e = on.ids.get(a[0]);
       if (!e) return;
       e.hit = 0.09;
-      ton('treffer', e.x);
       if (e.type === 'boss' && Array.isArray(a[1])) {
-        a[1].forEach((c, i) => {
-          if (e.cores[i] > 0 && c <= 0) {
-            boom(e.x + CORE[i][0] * e.z, e.y + CORE[i][1] * e.z, 1.3, 20);
-            ton('platte', e.x);
-            msg('Reaktor zerstört', 1500, 1);
-          }
-        });
+        ton('treffer', e.x);
+        zerbrochen(e, a[1], kernBruch);
         e.cores = a[1].slice(0, 3);
-      } else {
-        if (Array.isArray(a[2])) {
-          a[2].forEach((c, i) => {
-            if (e.cores[i] > 0 && c <= 0) {
-              const w = e.u + ((i + 0.5) * TAU) / 6;
-              boom(e.x + Math.cos(w) * 96 * e.z, e.y + Math.sin(w) * 96 * e.z, 1, 14);
-              ton('platte', e.x);
-            }
-          });
-          e.cores = a[2].slice(0, 6);
-        }
-        e.hp = a[1];
-        fx.push({ k: 'fire', x: e.x, y: e.y, l: 0.12, m: 0.12, s: 16 });
+        return;
       }
-    } else if (k === 'fs') {
-      neuSchuss(a);
-      schussTon(G.foe[G.foe.length - 1]);
-    } else if (k === 'fw') {
+      wunde(e, e.x, e.y, 16);
+      if (Array.isArray(a[2])) {
+        zerbrochen(e, a[2], plattenBruch);
+        e.cores = a[2].slice(0, 6);
+      }
+      e.hp = a[1];
+    },
+    fs: (G, a) => zeige.fs(neuSchuss(a)),
+    fw(G, a, T, ich) {
       const f = raus(G.foe, a[0]);
-      if (f) {
-        boom(f.x, f.y, f.tor ? 1.2 : 0.4, f.tor ? 14 : 5);
-        ton(f.tor ? 'bumM' : 'bumS', f.x, { v: f.tor ? 1 : 0.6 });
-        if (ich || f.tor) tx.push({ x: f.x, y: f.y, s: f.tor ? 'Torpedo abgefangen' : 'Abgefangen', l: 0.8 });
-      }
-    } else if (k === 'bt') {
-      const o = a[0] === 0 ? raus(G.foe, a[1]) : a[0] === 1 ? raus(G.stein, a[1]) : null, x = o ? o.x : a[3] || W / 2;
+      if (f) abgefangen(f, ich || f.tor);
+    },
+    bt(G, a) {
+      const o = a[0] === 0 ? raus(G.foe, a[1]) : a[0] === 1 ? raus(G.stein, a[1]) : null;
       G.hp = a[2];
-      shake = 0.3;
-      fx.push({ k: 'shield', x, l: 0.5, m: 0.5 });
-      const d = !(a[0] === 0 && o && !o.bomb && !o.tor);
-      boom(x, H - 62, d ? 1.1 : 0.55, 6);
-      ton('schild', x, { v: d ? 1.2 : 0.8 });
-    } else if (k === 'kn') neuKapsel(a);
-    else if (k === 'kw') {
+      schildTreffer(o ? o.x : a[3] || W / 2, H - 62, !(a[0] === 0 && o && !o.bomb && !o.tor));
+    },
+    kn: (G, a) => neuKapsel(a),
+    kw(G, a, T, ich) {
       const c = raus(G.kap, a[0]);
-      if (c && a[1] > -2) {
-        boom(c.x, c.y, 0.5, 8);
-        ton('kap' + c.k, c.x, { v: ich ? 1 : 0.5 });
-        if (ich) {
-          msg(KAP[c.k][0] + '!', 1400, 0);
-        } else if (a[1] >= 0 && c.k !== 2) msg(`${wer(a[1])}: ${KAP[c.k][0]}`, 1400, 0);
-      }
-    } else if (k === 'sn') neuStein(a);
-    else if (k === 'sw') {
+      if (!c || a[1] < -1) return;
+      kapselBild(c, ich ? 1 : 0.5);
+      if (ich) msg(KAP[c.k][0] + '!', 1400, 0);
+      else if (a[1] >= 0 && c.k !== 2) msg(`${wer(a[1])}: ${KAP[c.k][0]}`, 1400, 0);
+    },
+    sn: (G, a) => neuStein(a),
+    sw(G, a, T, ich) {
       const s = raus(G.stein, a[0]);
-      if (s) {
-        boom(s.x, s.y, 0.7, 10);
-        ton('bumS', s.x);
-        if (a[2] && ich) tx.push({ x: s.x, y: s.y, s: '+' + a[2], l: 0.8 });
-      }
-    } else if (k === 'fa') {
+      if (s) zerlegt(s, ich && a[2]);
+    },
+    fa(G, a, T) {
       neuWirk(a, T);
-      const u = G.tu.find(u => u.seat === a[0]);
-      if (!u || !FAEH[a[1]]) return;
-      if (u === on.u) faehigBild({ k: a[1] }, u);
-      else {
-        msg(`${wer(a[0])}: ${FAEH[a[1]].n}`, 1400, 0);
-        faehigTon({ k: a[1], x: a[2] }, 0.6);
+      const u = sitzt(G, a[0]), w = { k: a[1], x: a[2] };
+      if (!u || !FAEH[w.k]) return;
+      if (u === on.u) {
+        zeige.fa(u, { k: w.k });
+        return;
       }
-    } else if (k === 'rf') {
-      fx.push({ k: 'shield', x: a[0], l: 0.4, m: 0.4 });
-      if (a.length > 1) fx.push({ k: 'laser', x: a[0], y: H - 70, x2: a[1], y2: a[2], l: 0.2, m: 0.2 });
-      ton('reflekt', a[0]);
-    } else if (k === 'rep') {
-      ton('heil', a[2]);
-      fx.push({ k: 'heil', x: a[0], y: a[1], x2: a[2], y2: a[3], l: 0.4, m: 0.4 });
-    } else if (k === 'bz') fx.push({ k: 'blitz', x: a[0], y: a[1], x2: a[2], y2: a[3], l: 0.25, m: 0.25 });
-    else if (k === 'hl') {
-      fx.push({ k: 'laser', x: a[0], y: a[1], x2: a[2], y2: a[3], l: 0.14, m: 0.14 });
+      msg(`${wer(a[0])}: ${FAEH[w.k].n}`, 1400, 0);
+      faehigTon(w, 0.6);
+    },
+    rf: (G, a) => zeige.rf({ x: a[0] }, a.length > 1 && { x: a[1], y: a[2] }),
+    rep: (G, a) => zeige.rep({ x: a[0], y: a[1] }, { x: a[2], y: a[3] }),
+    bz: (G, a) => zeige.bz({ x: a[0], y: a[1] }, { x: a[2], y: a[3] }),
+    hl(G, a) {
+      laser({ x: a[0], y: a[1] }, { x: a[2], y: a[3] }, 0.14);
       ton('laser', a[0]);
-    } else if (k === 'hilfe') {
+    },
+    hilfe(G, a) {
       G.hilfe = { t: 0, T0: a[2] };
       on.hilfeDa = false;
       on.hilfeN = 0;
-      msg(
-        a[1] ? 'Die ferne Schlacht schickt Verstärkung!' : `Verstärkung im Anflug, gerufen von ${wer(a[0])}`,
-        2400,
-        2
-      );
-      ton('hilfe');
-    } else if (k === 'hd') {
+      zeige.hilfe(null, a[1], wer(a[0]));
+    },
+    hd(G, a) {
       on.hilfeN = a[0];
       if (a[0] === 1) msg('Verstärkung: noch einer muss rufen (F)', 2000, 1);
-    } else if (k === 'rg') {
-      const u = G.tu.find(u => u.seat === a[0]);
+    },
+    rg(G, a) {
+      const u = sitzt(G, a[0]);
       if (!u) return;
       if (u !== on.u) {
         strahl(u, a[1] / 1000, a[2]);
         ton('railSchuss', sockel(u.seat).x, { v: 0.55 });
       } else if (a[2] >= 3) msg(`Railgun: ${a[2]} auf einen Streich`, 1400, 0);
-    } else if (k === 'sh') {
-      const u = G.tu.find(u => u.seat === a[0]);
+    },
+    // ein anderer hat geschossen
+    sh(G, a) {
+      const u = sitzt(G, a[0]);
       if (!u || u === on.u) return;
-      const an = a[1] / 1000, m = muendung(u, an), l = [];
-      u.a = an;
-      for (let i = 0, n = a[2] & 1 ? 2 : 1; i < n; i++) {
-        const o = n > 1 ? (i * 2 - 1) * 7 : 0;
-        l.push([m.x + Math.cos(an) * o, m.y + Math.sin(an) * o, an]);
-      }
-      if (a[2] & 2) for (const s of [-1, 1]) l.push([m.x, m.y, an + s * 0.09]);
-      for (const [x, y, b] of l)
-        G.my.push({ x, y, vx: Math.sin(b) * 1500, vy: -Math.cos(b) * 1500, a: b, l: 1.1, s: u.seat });
+      u.a = a[1] / 1000;
+      const m = muendung(u);
+      G.my.push(...kugeln(m, u.a, a[2] & 1, a[2] & 2).map(b => ({ ...b, s: u.seat })));
       if (!calm) fx.push({ k: 'flash', x: m.x, y: m.y, l: 0.06, m: 0.06 });
       ton(u.gatling ? 'gatling' : 'laser', m.x, { v: u.gatling ? 0.5 : 1 });
-    } else if (k === 'emp') {
+    },
+    emp(G, a) {
       G.foe = G.foe.filter(b => b.y >= b.Y - 2);
-      fx.push({ k: 'emp', x: W / 2, y: H - 60, l: 0.8, m: 0.8 });
-      shake = 0.2;
-      ton('emp');
-      msg(a[0] === on.sitz || a[0] < 0 ? 'EMP ausgelöst' : `EMP von ${wer(a[0])}`, 1200, 0);
-    } else if (k === 'kr') kritBild(a[0], a[1]);
-    else if (k === 'fd') feldBild(a[0]);
-    else if (k === 'not') reserveBild();
-    else if (k === 'welle') {
+      zeige.puls(a[0] === on.sitz || a[0] < 0 ? undefined : `EMP von ${wer(a[0])}`);
+    },
+    kr: (G, a) => zeige.kr(a[0], a[1]),
+    fd: (G, a) => zeige.fd({ x: a[0] }),
+    not: () => zeige.not(),
+    welle(G, a) {
       G.wave = a[0];
       G.ev = a[1] || null;
       G.boss = a[2] || null;
@@ -4868,13 +4877,17 @@ GAMES.bf = (() => {
         $('cv').focus({ preventScroll: true });
       }
       G.wind = a[3] || 0;
-      welleBild(a[0], G.ev, G.boss);
-    } else if (k === 'unb') {
+      zeige.welle(a[0], G.ev, G.boss);
+    },
+    unb(G, a) {
       on.unbW = a[0];
       msg(`Unberührt! +${num(a[0])} Punkte`, 2000, 1);
-    } else if (k === 'rueck') msg(G.boss ? 'Der Boss zieht sich zurück' : 'Die Drohnen ziehen sich zurück', 2000, 1);
-    else if (k === 'weg' && on.ps[a[0]]) msg(`${on.ps[a[0]].n} ist ${a[1] ? 'wieder da' : 'weg'}`, 1800, 0);
-  }
+    },
+    rueck: () => zeige.rueck(),
+    weg(G, a) {
+      if (on.ps[a[0]]) msg(`${on.ps[a[0]].n} ist ${a[1] ? 'wieder da' : 'weg'}`, 1800, 0);
+    },
+  };
   /* Ein Bild weiter im Koop */
   function koop(dt) {
     const G = on.g, T = Netz.zeit(), Tv = T - BLICK, tau = tauBei(Tv), u = on.u;
@@ -4928,7 +4941,7 @@ GAMES.bf = (() => {
       b.l -= dt;
       if (b.l > 0 && kugelSicht(b, dt)) {
         b.l = 0;
-        funke(b.x, b.y);
+        zeige.funke(b.x, b.y);
       }
     }
     G.my = G.my.filter(b => b.l > 0 && b.y > -40 && b.x > -RAND && b.x < W + RAND);
@@ -5262,8 +5275,8 @@ GAMES.bf = (() => {
     },
     /* Für den Spielserver: dieselben Regeln, ohne Bild und Ton */
     regeln: {
-      stumm() {
-        stumm = true;
+      // auf dem Server gibt es keinen Bildschirm, der die Welt dehnt
+      feste() {
         W = KW;
         H = KH;
       },

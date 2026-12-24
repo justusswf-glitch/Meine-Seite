@@ -1409,7 +1409,7 @@ const dienst = (() => {
      Ein Trupp hat bis zu drei Plätze: 0 ist das Geschütz in der Mitte, 1 und 2 sind die Bunker. Der Code ist das
      Einzige, was man zum Beitreten braucht. */
   const B = GAMES.bf.regeln;
-  B.stumm();
+  B.feste();
   const TRUPPS = 10,
     STELLUNGEN = 4,
     PLAETZE = 3,
@@ -1642,7 +1642,7 @@ const dienst = (() => {
       rg: (u, a, n) => ev.push(['rg', u.seat, MR(a), n]),
       emp: u => ev.push(['emp', u ? u.seat : -1]),
       hilfe: (u, auto) => ev.push(['hilfe', u ? u.seat : -1, auto, R3(g.uhr)]),
-      hl: (o, p) => ev.push(['hl', Math.round(o.x + 30), Math.round(o.y), Math.round(p.x), Math.round(p.y)]),
+      hl: (o, p) => ev.push(['hl', Math.round(o.x), Math.round(o.y), Math.round(p.x), Math.round(p.y)]),
       fa: (u, w) => ev.push(['fa', ...B.nW(w)]),
       rf: (o, e) => ev.push(['rf', Math.round(o.x), ...(e ? [Math.round(e.x), Math.round(e.y)] : [])]),
       rep: (e, z) => ev.push(['rep', Math.round(e.x), Math.round(e.y), Math.round(z.x), Math.round(z.y)]),
