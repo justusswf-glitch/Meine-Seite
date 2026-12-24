@@ -37,7 +37,7 @@ Zum Ausprobieren ohne Mac gibt es `node tests/testserver.js`, siehe [README](../
 | `server.sb`, `tunnel.sb` | Abschottung der beiden Programme durch macOS |
 | `einrichten.sh` | Baut, installiert, startet und entfernt alles |
 
-Installiert wird nach `~/Library/Application Support/WasJustusZockt` (die Welten, `konten.json` und `laufzeit.json` liegen in `daten`, dazu je Wochentag eine Sicherung), die Protokolle liegen in `~/Library/Logs/WasJustusZockt`.
+Installiert wird nach `~/Library/Application Support/WasJustusZockt` (die Welten, `konten.json` und `laufzeit.json` liegen in `daten`, dazu je Wochentag eine Sicherung). Bevor ein neuer Server die Minecraft-Welten umbaut, legt er von jeder einmal eine Kopie daneben (zuletzt `welt-ueberleben-alt4.json` und `welt-kreativ-alt4.json` für die neue Landschaft). Klappt das nicht, startet er nicht. Zurück geht es, indem man den Server anhält und die Kopie über die Welt legt. Die Protokolle liegen in `~/Library/Logs/WasJustusZockt`.
 
 ## Konten und Bestenliste
 
@@ -59,7 +59,7 @@ Installiert wird nach `~/Library/Application Support/WasJustusZockt` (die Welten
 - Der Server hört nur auf `127.0.0.1`. Von außen geht es allein durch den Tunnel, im Router ist nichts offen.
 - Er nimmt nur Verbindungen und Kontoanfragen von der echten Seite an, höchstens 80 insgesamt und 12 je Internetanschluss. Zu große, zu viele oder unsinnige Nachrichten beenden die Verbindung. Kontoanfragen dürfen höchstens 4 KB groß sein.
 - Treffer, Beute und Sturm entscheidet der Server, nicht der Browser. In 3D prüft er auch Höhe und Weg: Niemand steckt im Boden, geht durch Wände, schwebt zu Fuß, springt höher als erlaubt oder steigt am Gleiter. Im Battlefront-Koop rechnet er die ganze Schlacht; die Browser zeigen nur an und sagen ihre Schüsse voraus.
-- Eigene Minecraft-Skins gehen nur als kleines PNG mit 64 × 64 Pixeln durch, höchstens 4 schnell hintereinander und danach einer alle 10 Sekunden. Der Server behält sie nur im Arbeitsspeicher, solange jemand in der Welt ist, und zeigt sie nur den anderen dort.
+- Eigene Minecraft-Skins gehen nur als kleines PNG mit 64 × 64 oder 128 × 128 Pixeln durch, höchstens 4 schnell hintereinander und danach einer alle 10 Sekunden. Der Server behält sie nur im Arbeitsspeicher, solange jemand in der Welt ist, und zeigt sie nur den anderen dort.
 - Einem Battlefront-Trupp tritt nur bei, wer den vierstelligen Code kennt, außer der Gründer zeigt den Trupp in der Halle. Falsche Codes bremsen das Raten stark, und die Halle zeigt keine Namen.
 - macOS schottet beide Programme ab: Der Server sieht nur seinen eigenen Ordner und kommt nicht ins Internet. Der Tunnel erreicht auf dem Mac nur den Spielserver.
 - Der Tunnel-Schlüssel gehört **nie** in dieses Repository. Er liegt nur auf dem Mac in einer Datei, die sonst kein Benutzer lesen darf.

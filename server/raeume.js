@@ -58,10 +58,11 @@ const dienst = (() => {
     WELTVOLL = 20,
     WEIT = M.WEIT,
     NAH = 5,
-    // Skins: höchstens 12 KB als Base64. Der feste Anfang steht für ein PNG mit genau 64 × 64 Pixeln
-    HAUTMAX = 16000,
-    HAUTTEILE = 9,
-    PNG64 = /^iVBORw0KGgoAAAANSUhEUgAAAEAAAABA[A-Za-z0-9+/]+={0,2}$/;
+    // Skins: höchstens 18 KB als Base64, sonst wird es bei 20 Leuten zu viel auf einmal (Grenzen.stau). Der feste
+    // Anfang steht für ein PNG mit genau 64 × 64 oder 128 × 128 Pixeln
+    HAUTMAX = 24000,
+    HAUTTEILE = 14,
+    PNG64 = /^iVBORw0KGgoAAAANSUhEUgAAA(?:EAAAABA|IAAAACA)[A-Za-z0-9+/]+={0,2}$/;
   /* shortcut: höchstens so viele geänderte Blöcke je Welt (rund 2 MB, werden beim Sichern am Stück geschrieben); je
      Stück eine Datei, falls das einmal knapp wird */
   const VOLL = 500000;
@@ -75,13 +76,20 @@ const dienst = (() => {
         g.alt = M.alteWelt(d.alt);
         M.g = g;
         M.ausText(d.e);
-        g.v1 = M.v1Von(d.v1);
+        g.v1 = M.landVon(d.v1);
+        g.v2 = M.landVon(d.v2);
         g.dr = d.dr | 0;
         if (!('v1' in d)) {
-          M.altesLand();
+          M.altesLand('v1');
           neu = true;
           kopie = '-alt2';
           wirt.log(datei + ': rund um alle Bauten bleibt die Landschaft, weiter draußen ist sie neu');
+        }
+        if (!('v2' in d)) {
+          M.altesLand('v2');
+          neu = true;
+          if (kopie === '-kaputt') kopie = '-alt4';
+          wirt.log(datei + ': neue Landschaft, rund um alle Bauten bleibt alles, wie es war');
         }
         if (!d.oh) {
           M.hausWeg();
@@ -108,7 +116,9 @@ const dienst = (() => {
       kopie = '-kaputt';
       wirt.log(datei + ' ist unlesbar, es gibt eine neue Welt');
     }
-    // lieber gar kein Start als verlorene Bauten
+    /* Vor jedem Umbau einmal eine Kopie. Eine frühere Kopie wird dabei nie überschrieben. Lieber gar kein Start als
+       verlorene Bauten */
+    for (let n = 2, k = kopie, d; (d = wirt.lade(datei + kopie)) && d !== alt; n++) kopie = k + '-' + n;
     if (alt && (neu || !g) && !wirt.speichere(datei + kopie, alt))
       throw new Error(datei + ': die alte Fassung ließ sich nicht aufheben');
     if (!g) {
@@ -192,7 +202,9 @@ const dienst = (() => {
       };
     const anders = {
       // was eine Spielerin oder ein Spieler tun kann
-      p(p, x, y, f, arm) {
+      p(p, x, y, f, arm, k = 0) {
+        // k: Kopf hoch oder runter, in Zwanzigsteln rad
+        ganz(k, -18, 18);
         x = ganz(x, -WEIT * C, M.GRENZE * C) / C;
         y = ganz(y, -4000, (M.WY + 9) * C) / C;
         const s = start(),
@@ -212,6 +224,7 @@ const dienst = (() => {
         p.x = x;
         p.y = y;
         p.f = f < 0 ? -1 : 1;
+        p.k = k;
         p.arm = arm ? 1 : 0;
         const X = Math.floor(x);
         p.mz.tiefe = Math.max(p.mz.tiefe, Math.round(y - M.oben(X)));
@@ -313,7 +326,7 @@ const dienst = (() => {
         for (const o of [e, ...M.mitGetroffen(e, V)])
           if (M.treffer(o, p, frei ? 5 : o === e ? st : Math.max(0, st - 2), o === e ? V : {})) tot(p, o, V.pluendern);
       },
-      /* Der eigene Skin, in Stücken: i von n. Entweder einer der Seite (nur der Name) oder ein PNG mit 64 × 64 Pixeln.
+      /* Der eigene Skin, in Stücken: i von n. Entweder einer der Seite (nur der Name) oder ein PNG, siehe PNG64.
          Er bleibt im Speicher, solange man da ist, und geht nur an die anderen in derselben Welt */
       skin(p, i, n, arme, text) {
         ganz(n, 1, HAUTTEILE);
@@ -368,7 +381,7 @@ const dienst = (() => {
           }
         }
         Object.assign(p, s, {
-          f: 1, arm: 0, aktiv: uhr(), weg: vorrat(26, 24), sprung: vorrat(2, 0.1), tor: vorrat(3, 0.4),
+          f: 1, arm: 0, k: 0, aktiv: uhr(), weg: vorrat(26, 24), sprung: vorrat(2, 0.1), tor: vorrat(3, 0.4),
           karte: vorrat(30, 5), kraft: vorrat(1.6, 1), bau: vorrat(8, 9), hieb: vorrat(3, 4), haeute: vorrat(4, 0.1), mz: zahl(),
         });
         sag(
@@ -383,11 +396,12 @@ const dienst = (() => {
           Math.round(p.y * C),
           [...ps.values()].map(q => [q.id, q.name, q.c, Math.round(q.x * C), Math.round(q.y * C)]),
           g.v1,
-          g.dr
+          g.dr,
+          g.v2
         );
         alle(ps.values(), ['da', p.id, p.name, p.c, Math.round(p.x * C), Math.round(p.y * C)]);
         for (const q of ps.values()) if (q.haut) sag(p, 'skin', q.id, ...q.haut);
-        sag(p, 'skins'); // eine Seite von früher überliest das, eine neue schickt darauf ihren Skin
+        sag(p, 'skins', 128); // eine Seite von früher überliest das, eine neue schickt darauf ihren Skin
         ps.set(p.id, p);
       },
       raus(p) {
@@ -431,10 +445,10 @@ const dienst = (() => {
           const da = [];
           for (const q of l)
             if (q !== p) {
-              const z = Math.round(q.x * C) + ',' + Math.round(q.y * C) + ',' + q.f + ',' + q.arm;
+              const m = [Math.round(q.x * C), Math.round(q.y * C), q.f, q.arm, q.k], z = m.join();
               if (p['s' + q.id] !== z) {
                 p['s' + q.id] = z;
-                da.push([q.id, Math.round(q.x * C), Math.round(q.y * C), q.f, q.arm]);
+                da.push([q.id, ...m]);
               }
             }
           sag(
@@ -465,7 +479,7 @@ const dienst = (() => {
         if (!neu) return;
         M.g = g;
         const s = JSON.stringify({
-          v: 2, id: g.id, s: g.s, alt: g.alt, v1: g.v1, dr: g.dr, oh: 1, day: g.day, e: M.alsText(),
+          v: 2, id: g.id, s: g.s, alt: g.alt, v1: g.v1, v2: g.v2, dr: g.dr, oh: 1, day: g.day, e: M.alsText(),
         }),
           tag = datei + '-' + ['so', 'mo', 'di', 'mi', 'do', 'fr', 'sa'][new Date().getDay()];
         if (wirt.speichere(datei, s)) {
@@ -477,7 +491,7 @@ const dienst = (() => {
       },
     };
   }
-  const welten = { U3: bauwelt('welt-ueberleben', 'überleben'), K3: bauwelt('welt-kreativ', 'kreativ') };
+  const welten = { U4: bauwelt('welt-ueberleben', 'überleben'), K4: bauwelt('welt-kreativ', 'kreativ') };
 
   /* ---------- Fortnite: Warteraum und laufende Runden ---------- */
   // F: alle Regeln in einem Objekt, jeder Name kommt nur einmal vor. F3: was mit Höhe anders ist
@@ -2126,7 +2140,7 @@ const dienst = (() => {
   /* ---------- Anmelden, Nachrichten verteilen, Takt ---------- */
   let naechste = 1,
     schlag = 0;
-  const raeume = () => [welten.U3, welten.K3, ...warte.slice(1), ...warte3.slice(1), ...runden, bf];
+  const raeume = () => [welten.U4, welten.K4, ...warte.slice(1), ...warte3.slice(1), ...runden, bf];
   function hallo(p, m) {
     let k = null;
     const o = m[m.length - 1];
@@ -2145,8 +2159,8 @@ const dienst = (() => {
       wirt.trenne(p.nr, 4003);
       return;
     }
-    // eine Seite von früher, sie kennt weder das Ende noch fließendes Wasser
-    if (art === 'mc' && ['u', 'k', 'U', 'K'].includes(rest[0])) {
+    // eine Seite von früher, sie kennt die neue Landschaft nicht und zeigte falsches Land
+    if (art === 'mc' && ['u', 'k', 'U', 'K', 'U3', 'K3'].includes(rest[0])) {
       wirt.trenne(p.nr, 4000);
       return;
     }

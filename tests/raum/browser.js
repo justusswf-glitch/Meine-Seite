@@ -24,7 +24,7 @@ TEST.kurz = v => {
   return String(v);
 };
 
-var window = globalThis, self = window, devicePixelRatio = 1, scrollY = 0;
+var window = globalThis, self = window, devicePixelRatio = 1, scrollY = 0, innerHeight = 600;
 {
   const nix = () => {},
     { merke, kurz } = TEST;
@@ -170,7 +170,7 @@ var window = globalThis, self = window, devicePixelRatio = 1, scrollY = 0;
       clientHeight: 140,
       scrollTop: 0,
       style: new Proxy(
-        { setProperty: (k, v) => sag('.' + k + ':' + kurz(v)) },
+        { setProperty: (k, v) => sag('.' + k + ':' + kurz(v)), getPropertyValue: () => '' },
         {
           set(o, k, v) {
             if (o[k] !== v) {
@@ -231,7 +231,7 @@ var window = globalThis, self = window, devicePixelRatio = 1, scrollY = 0;
     };
     for (const k of [
       'addEventListener', 'removeEventListener', 'append', 'appendChild', 'prepend', 'remove', 'focus',
-      'blur', 'click', 'select', 'setPointerCapture', 'scrollIntoView', 'normalize', 'removeAttribute', 'play',
+      'blur', 'click', 'select', 'setPointerCapture', 'scrollIntoView', 'normalize', 'removeAttribute', 'play', 'toggleAttribute',
     ])
       e[k] = nix;
     const q = new Proxy(e, {

@@ -49,6 +49,7 @@ GAMES.mc = (() => {
   const ALT = 'was-justus-zockt-welt',
     LISTE = 'was-justus-zockt-welten',
     OKEY = 'was-justus-zockt-online',
+    NEULAND = 'was-justus-zockt-neuland',
     HERZEN = 10,
     LUFT = 15,
     HOCH = -38,
@@ -763,10 +764,14 @@ GAMES.mc = (() => {
     nimm(MCW.neueWelt(d.mode === 'kreativ' ? 'kreativ' : 'überleben', d.s));
     g.alt = MCW.alteWelt(d.alt);
     MCW.ausText(d.e);
-    g.v1 = MCW.v1Von(d.v1);
+    g.v1 = MCW.landVon(d.v1);
+    g.v2 = MCW.landVon(d.v2);
     g.dr = Math.floor(zahl(d.dr, 0, 1e6, 0));
-    if (!('v1' in d))
-      MCW.altesLand([d.p, d.heim].filter(q => Array.isArray(q) && Math.abs(q[0]) < MCW.WEIT).map(q => q[0]));
+    const orte = [d.p, d.heim].filter(q => Array.isArray(q) && Math.abs(q[0]) < MCW.WEIT).map(q => q[0]);
+    if (!('v1' in d)) MCW.altesLand('v1', orte);
+    // noch ohne die dritte Landschaft: Vor dem Spielen wird gefragt, bis dahin bleibt die Datei, wie sie ist
+    g.frage = !('v2' in d);
+    if (g.frage) MCW.altesLand('v2', orte);
     if (!d.oh) MCW.hausWeg();
     g.day = zahl(d.day, 0, 1, 0.2);
     g.name = txt(d.n) || 'Welt';
@@ -779,7 +784,8 @@ GAMES.mc = (() => {
     return ok;
   };
   const alsDatei = () => ({
-    v: 2, n: g.name, mode: g.mode, s: g.s, alt: g.alt, v1: g.v1, dr: g.dr, oh: 1, e: MCW.alsText(), day: g.day,
+    v: 2, n: g.name, mode: g.mode, s: g.s, alt: g.alt, v1: g.v1, v2: g.frage ? undefined : g.v2, dr: g.dr, oh: 1,
+    e: MCW.alsText(), day: g.day,
     ...stand(),
   });
   function store() {
@@ -970,13 +976,13 @@ GAMES.mc = (() => {
       tue('ende');
       note(
         g.dr
-          ? 'Das Ende. Der Drache ist fort, seine Insel bleibt.'
+          ? 'Das Ende. Der Drache ist schon besiegt.'
           : 'Das Ende. Zerstör die Kristalle auf den Türmen, dann ist der Drache verwundbar.',
         5200
       );
     } else if (z.x > ENDM) {
       tue('transit');
-      note('Eine Insel weit draußen. Hier stehen verlassene Städte.', 3600);
+      note('Eine der äußeren Inseln. Hier stehen verlassene Städte.', 3600);
     } else note('Wieder zu Hause.');
     store();
   }
@@ -1063,7 +1069,7 @@ GAMES.mc = (() => {
     if (n === ID.windkugel) {
       take(n, 1);
       p.vy = -15;
-      p.vx += p.f * 3;
+      p.vx += (p.lx || p.f) * 3;
       p.kb = 0.2;
       p.gr = false;
       g.wk = 1;
@@ -1460,6 +1466,20 @@ GAMES.mc = (() => {
     up = () => ST.keys.has('KeyW') || ST.keys.has('ArrowUp') || ST.keys.has('Space') || keyb.u,
     renn = () => ST.keys.has('ShiftLeft') || ST.keys.has('ShiftRight'),
     down_ = () => ST.keys.has('KeyS') || ST.keys.has('ArrowDown') || keyb.d;
+  /* Die Figur schaut dahin, wohin man zeigt, der Kopf hebt und senkt sich mit. Wer 3 Sekunden lang nur Tasten drückt,
+     schaut wieder in Laufrichtung, sonst griffen Q, F und R daneben */
+  const BLICKMAX = 0.87;
+  function blick(dt, X) {
+    const p = g.p;
+    let k = 0;
+    if (ptr && (act_ || t - g.zt < 3)) {
+      const dx = (ptr.x - w / 2) / T + g.cx - p.x, dy = (ptr.y - h / 2) / T + g.cy - p.y + 1.5;
+      // nah an der Mitte bleibt sie, wie sie steht, statt hin und her zu springen
+      if (Math.abs(dx) > 0.3) p.f = dx > 0 ? 1 : -1;
+      k = clamp(Math.atan2(-dy, Math.abs(dx)), -BLICKMAX, BLICKMAX);
+    } else if (X) p.f = X;
+    p.k = lerp(p.k || 0, k, Math.min(1, dt * 16));
+  }
   function laufe(dt) {
     const p = g.p,
       X = (right() ? 1 : 0) - (left() ? 1 : 0),
@@ -1501,10 +1521,9 @@ GAMES.mc = (() => {
       (fly ? 9 : 4.7 + (renn() ? 1.6 : wahl('renn') ? clamp(p.lauf - 0.8, 0, 1.6) : 0) * 1.3) *
       (netz ? 0.25 : nass && !fly ? (nass === ID.lava ? 0.38 : Math.min(1, 0.62 + 0.13 * (rs.wasserlauf || 0))) : 1);
     if (p.kb <= 0) p.vx = lerp(p.vx, X * v + zug * (nass === ID.lava ? 0.7 : 1.7), Math.min(1, dt * (nass ? 7 : 14)));
-    if (X) {
-      p.f = X;
-    }
-    if (X && p.steht < 0.25) p.walk += dt * (8 + v * 0.7);
+    blick(dt, X);
+    // rückwärts laufen auch die Beine rückwärts
+    if (X && p.steht < 0.25) p.walk += dt * (8 + v * 0.7) * X * p.f;
     else p.walk = lerp(p.walk, Math.round(p.walk / Math.PI) * Math.PI, Math.min(1, dt * 12));
     if (fly) p.vy = lerp(p.vy, ((down_() ? 1 : 0) - (up() ? 1 : 0)) * 8, Math.min(1, dt * 12));
     else if (p.hebt > 0) {
@@ -1622,7 +1641,6 @@ GAMES.mc = (() => {
         if (g.kf <= 0) act_ = 'mine';
       } else if (act_ === 'mine') mine(c, dt);
       else place(c);
-      if (act_) p.f = c.x + 0.5 > p.x ? 1 : -1;
     } else g.br = null;
     if (!g.on) MCW.critters(dt, [p]);
     for (const e of g.crit) {
@@ -1748,7 +1766,7 @@ GAMES.mc = (() => {
     };
     fortschritt();
     if (frei()) {
-      put('mcGoal', 'Kreativmodus: alles da, du kannst fliegen.');
+      put('mcGoal', 'Kreativmodus: Du hast alle Blöcke und kannst fliegen.');
       return;
     }
     if (g.goal < GOAL.length && GOAL[g.goal][1]()) {
@@ -1783,7 +1801,7 @@ GAMES.mc = (() => {
     const r = S.rec.mc,
       m = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
     over(
-      `<div class="box"><h2>Drei Kristalle gefunden!</h2><p>Das war der erste Teil. Weiter unten warten Diamanten, die Unterwelt und der Wächter. Deine Welt ist gespeichert.</p><dl class="res"><div><dt>Deine Zeit</dt><dd>${m(g.time)}</dd></div><div><dt>Bestzeit</dt><dd>${m(r.time)}</dd></div></dl><div class="stack"><button class="btn" data-act="resume">Weiterbauen</button><button class="btn alt" data-act="menu">Hauptmenü</button></div></div>`
+      `<div class="box"><h2>Drei Kristalle gefunden!</h2><p>Das war der erste Teil. Weiter unten gibt es Diamanten, die Unterwelt und den Wächter. Deine Welt ist gespeichert.</p><dl class="res"><div><dt>Deine Zeit</dt><dd>${m(g.time)}</dd></div><div><dt>Bestzeit</dt><dd>${m(r.time)}</dd></div></dl><div class="stack"><button class="btn" data-act="resume">Weiterbauen</button><button class="btn alt" data-act="menu">Hauptmenü</button></div></div>`
     );
   }
   /* Meldungen zeigen sich nacheinander */
@@ -2114,6 +2132,15 @@ GAMES.mc = (() => {
       if (f) dazu(f);
     };
   }
+  /* Vor dem ersten Öffnen einer Welt von früher, wie im Original. Bis zum Ja ändert sich an ihr nichts */
+  function frageMenue(id) {
+    g.demo = true;
+    g.cx = undefined;
+    cam(1);
+    menu(
+      `<div class="box nz"><h2>Neues Land</h2><p>Diese Welt stammt aus einer früheren Fassung. Rund um deine Bauten bleibt alles, wie es ist. Weiter draußen entsteht neues Land, auch dort, wo du schon warst, aber nichts gebaut hast. Das lässt sich nicht rückgängig machen.</p><div class="stack"><button class="btn big" data-act="neuland" data-id="${id}" data-i="1">Sichern und öffnen</button><button class="btn" data-act="neuland" data-id="${id}">Ohne Sicherung öffnen</button><button class="btn alt" data-act="menu">Abbrechen</button></div></div>`
+    );
+  }
   /* Eine Welt aus einer Datei: wird geprüft wie jeder fremde Text und bekommt eine neue Kennung */
   async function dazu(f) {
     let d = null;
@@ -2195,20 +2222,24 @@ GAMES.mc = (() => {
       ]
         .map(([k, n]) => `<div><dt><kbd>${k}</kbd></dt><dd>${n}</dd></div>`)
         .join('')}</dl>`,
-    skin: () =>
-      `<div class="skinw"><canvas id="mcSkin" role="img" aria-label="Deine Spielfigur"></canvas><div><div class="seg" role="group" aria-label="Skin">${[
-        ['justus', 'Justus'], ['winter', 'Justus im Winter'], ...(load(SKEY) ? [['eigen', 'Eigener']] : []),
-      ]
-        .map(([k, n]) => `<button data-act="eskin" data-i="${k}" aria-pressed="${k === skinWahl()}">${n}</button>`)
+    skin: () => {
+      const k = skinWahl(), eigener = haeute().some(s => s.id === k);
+      return `<div class="skinw"><canvas id="mcSkin" class="figur" tabindex="0" role="img" aria-label="Deine Spielfigur"></canvas><div><div class="koepfe" role="group" aria-label="Skin">${skinListe()
+        .map(
+          s =>
+            `<button data-act="eskin" data-i="${s.id}" aria-pressed="${s.id === k}"><canvas width="72" height="72"></canvas></button>`
+        )
         .join(
           ''
-        )}</div><label class="btn file">Eigenen Skin laden<input type="file" id="mcSkinF" accept="image/png"></label>${tog('arme', 'Schmale Arme', 'Für Skins mit drei statt vier Pixel breiten Armen.', skin && skin.schmal)}<p id="mcSkinM" class="nzh" aria-live="polite">Online sehen auch die anderen in der Welt deinen Skin.</p></div></div>`,
+        )}</div><div class="skinb"><label class="btn file">Skins laden<input type="file" id="mcSkinF" accept="image/png" multiple></label>${eigener ? '<button class="btn" data-act="skinweg">Skin entfernen</button>' : ''}</div>${eigener ? '<label class="skinn">Name<input id="mcSkinN" maxlength="24" autocomplete="off"></label>' + tog('arme', 'Schmale Arme', 'Beim Laden erkannt und im Skin gespeichert.', skin && skin.schmal) : ''}<p id="mcSkinM" class="nzh" aria-live="polite">Online sehen auch die anderen in der Welt deinen Skin.</p></div></div>`;
+    },
   };
   function einstellungen(tab = ui.einst || 'spiel') {
     ui.einst = tab;
     menu(
       `<div class="box einst"><h2>Einstellungen</h2><div class="seg" role="tablist" aria-label="Einstellungen">${EREITER.map(([k, n]) => `<button role="tab" id="et-${k}" data-act="et" data-i="${k}" aria-controls="mcE" aria-selected="${k === tab}" aria-pressed="${k === tab}" tabindex="${k === tab ? 0 : -1}">${n}</button>`).join('')}</div><div id="mcE" role="tabpanel" aria-labelledby="et-${tab}">${EINST[tab]()}</div><div class="stack">${g.demo ? '<button class="btn" data-act="menu">Zurück</button>' : '<button class="btn" data-act="close">Zurück ins Spiel</button>'}</div></div>`
     );
+    if (typeof MCO === 'object') MCO.zeig();
     const an = (id, f, zeigt, zuletzt) => {
       const e = $(id);
       if (!e) return;
@@ -2253,10 +2284,30 @@ GAMES.mc = (() => {
         );
     if (tab === 'skin') {
       $('mcSkinF').onchange = e => {
-        const f = e.target.files[0];
-        if (f) readSkin(f);
+        readSkin([...e.target.files]);
         e.target.value = '';
       };
+      for (const b of document.querySelectorAll('.koepfe button')) {
+        const s = skinListe().find(s => s.id === b.dataset.i);
+        b.title = s.n;
+        b.setAttribute('aria-label', s.n);
+        hautAus(s.b, s.s, c => c && MCB.gesicht(b.firstChild, c));
+      }
+      const name = $('mcSkinN'), k = skinWahl();
+      if (name) {
+        name.value = haeute().find(s => s.id === k).n;
+        name.onchange = () => {
+          const n = name.value.trim() || 'Eigener';
+          haeuteNeu(l => l.map(s => (s.id === k ? { ...s, n } : s)));
+          name.value = n;
+          const b = document.querySelector('.koepfe [aria-pressed="true"]');
+          b.title = n;
+          b.setAttribute('aria-label', n);
+        };
+        name.onkeydown = e => {
+          if (e.key === 'Enter') name.blur();
+        };
+      }
       show();
     }
     /* Reiter wechselt man wie üblich mit den Pfeiltasten */
@@ -2295,13 +2346,17 @@ GAMES.mc = (() => {
     h = ST.h;
     // ganze Bildpunkte, sonst blitzen auf Bildschirmen mit 125 oder 150 % Größe Fugen zwischen den Blöcken auf
     T = Math.round((fov() < fovMax() ? h / fov() : block0()) * ST.dpr) / ST.dpr;
+    // genau so groß zeigen, wie gemalt ist: Schon ein halber Bildpunkt mehr, und alles Bewegte flimmert
+    const cv = $('cv');
+    cv.style.setProperty('--breit', cv.width / ST.dpr + 'px');
+    cv.style.setProperty('--hoch', cv.height / ST.dpr + 'px');
     if (!resize.an) {
       resize.an = 1;
       MCB.start();
     }
     if (!skin) setSkin();
     // die Kamerafahrt hinter dem Menü läuft einfach weiter
-    if (g && g.kx === undefined) {
+    if (g && g.ka === undefined) {
       g.cx = undefined;
       cam(1);
     }
@@ -2335,7 +2390,8 @@ GAMES.mc = (() => {
       g.li = MCW.licht(X0 - 17, Y0 - 17, cols + 34, rows + 34);
     }
     const s = sun(), n = (s - 0.16) / 0.84, ende = g.cx > ENDM;
-    if (ende) {
+    const endHimmel = ende && MCB.himmel && MCB.himmel.ende && MCB.himmel.ende(c, w, h, g.cx * T, g.cy * T);
+    if (ende && !endHimmel) {
       c.fillStyle = '#0d0816';
       c.fillRect(0, 0, w, h);
       const o = Math.floor(g.cx * T * 0.1), u = Math.floor(g.cy * T * 0.1);
@@ -2351,7 +2407,8 @@ GAMES.mc = (() => {
       }
     } else {
       /* Himmel, eckige Sonne, Wolken, Stufenhügel in den Farben der Landschaft */
-      const hz = clamp(sy(BODEN + 1), 0, h),
+      /* Der Horizont geht nur ein wenig mit der Kamera auf und ab, sonst hüpft die Ferne mit jeder Stufe im Boden */
+      const hz = px(clamp(h / 2 + (3.4 + (BODEN - 2.4 - g.cy) * 0.3) * T, h * 0.25, h)),
         G = c.createLinearGradient(0, 0, 0, Math.max(60, hz)),
         hb = biom(Math.floor(g.cx)),
         herbst = hb === 0 ? 1 : 0;
@@ -2360,7 +2417,8 @@ GAMES.mc = (() => {
       G.addColorStop(1, mixe(rgb('#3a2a55'), [lerp(206, 255, g.hm), lerp(230, 230, g.hm), lerp(248, 173, g.hm)], n));
       c.fillStyle = G;
       c.fillRect(0, 0, w, h);
-      if (n < 0.5) {
+      const hi = MCB.himmel && MCB.himmel(c, { w, h, hz, n, tag: g.day, cx: g.cx * T });
+      if (n < 0.5 && !(hi && hi.lagen)) {
         c.fillStyle = '#fff';
         for (let i = 0; i < 46; i++) {
           c.globalAlpha = (1 - n * 2) * (0.4 + (0.6 * ((i * 7) % 5)) / 5);
@@ -2372,38 +2430,31 @@ GAMES.mc = (() => {
         a = g.day * TAU,
         ox = w / 2 - Math.cos(a) * w * 0.42,
         oy = hz - 40 - Math.sin(a) * hz * 0.8;
-      c.fillStyle = '#fffbe0';
-      c.fillRect(ox - q * 0.6, oy - q * 0.6, q * 1.2, q * 1.2);
-      c.fillStyle = '#ffe08a';
-      c.fillRect(ox - q * 0.42, oy - q * 0.42, q * 0.84, q * 0.84);
-      const mx = w / 2 + Math.cos(a) * w * 0.42, my = hz - 40 + Math.sin(a) * hz * 0.8;
-      c.fillStyle = '#e6e9ff';
-      c.fillRect(mx - q * 0.4, my - q * 0.4, q * 0.8, q * 0.8);
-      c.fillStyle = '#b9bfe0';
-      c.fillRect(mx - q * 0.2, my - q * 0.1, q * 0.25, q * 0.25);
-      c.globalAlpha = 0.75 * n + 0.12;
-      c.fillStyle = '#fff8ea';
-      // in einem Zug, sonst sieht man, wo sich die durchscheinenden Teile überlappen
-      c.beginPath();
-      for (let i = 0; i < 6; i++) {
-        const x = ((((i * 260 + t * 9 - g.cx * T * 0.12) % (w + 420)) + w + 420) % (w + 420)) - 210,
-          y = hz * 0.12 + ((i * 67) % 90);
-        c.rect(x, y + 14, 170, 16);
-        c.rect(x + 26, y, 96, 16);
-        c.rect(x + 62, y - 12, 44, 14);
+      if (!hi || !hi.sonne(ox, oy, q)) {
+        c.fillStyle = '#fffbe0';
+        c.fillRect(ox - q * 0.6, oy - q * 0.6, q * 1.2, q * 1.2);
+        c.fillStyle = '#ffe08a';
+        c.fillRect(ox - q * 0.42, oy - q * 0.42, q * 0.84, q * 0.84);
       }
-      c.fill();
-      c.globalAlpha = 1;
+      const mx = w / 2 + Math.cos(a) * w * 0.42, my = hz - 40 + Math.sin(a) * hz * 0.8;
+      if (!hi || !hi.mond(mx, my, q)) {
+        c.fillStyle = '#e6e9ff';
+        c.fillRect(mx - q * 0.4, my - q * 0.4, q * 0.8, q * 0.8);
+        c.fillStyle = '#b9bfe0';
+        c.fillRect(mx - q * 0.2, my - q * 0.1, q * 0.25, q * 0.25);
+      }
       const F = BIOM[hb].fern.map(rgb);
       g.fa = g.fa ? g.fa.map((f, i) => f.map((v, j) => lerp(v, F[i][j], 0.03))) : F;
-      [[0.16, 74, 24], [0.34, 40, 20]].forEach(([k, H, st], i) => {
-        c.fillStyle = mixe(rgb(DUNKEL[i]), g.fa[i], n);
-        const o = g.cx * T * k;
-        for (let x = (-((o % st) + st) % st) - st; x < w + st; x += st) {
-          const u = Math.floor((x + o) / st),
-            z = Math.round(Math.sin(u * 0.21 + i * 2) * 2 + Math.sin(u * 0.07 + i) * 3) * 10;
-          c.fillRect(Math.floor(x), hz - H - z, st + 1, h);
-        }
+      MCB.ferne(c, {
+        w,
+        h,
+        hz,
+        cx: g.cx * T,
+        dpr: ST.dpr,
+        zeit: calm ? 0 : t,
+        munter: g.demo && !calm ? 1 : 0,
+        wolken: hi && hi.lagen ? 0 : 0.75 * n + 0.12,
+        farben: g.fa.map((f, i) => [mixe(rgb(DUNKEL[i]), f, n), mixe(rgb(DUNKEL[i]), f.map(v => v + 24), n * 0.9 + 0.1)]),
       });
     }
     /* Blöcke. Hinter allem, was nicht dicht ist, liegt unter der Oberfläche eine dunkle Wand. */
@@ -2520,7 +2571,10 @@ GAMES.mc = (() => {
             (T * 1.8) / 32,
             q.walk,
             q.f,
-            q.arm > 0 ? 1.1 + Math.sin(q.arm * 30) * 0.5 : 0
+            q.arm > 0 ? 1.1 + Math.sin(q.arm * 30) * 0.5 : 0,
+            undefined,
+            undefined,
+            q.k
           );
     if (ST.mode !== 'menu' && !(p.inv > 0 && Math.sin(t * 36) > 0.2))
       MCB.doll(
@@ -2531,14 +2585,18 @@ GAMES.mc = (() => {
         (T * 1.8) / 32,
         p.walk,
         p.f,
-        p.arm > 0 ? 1.1 + Math.sin(p.arm * 30) * 0.5 : 0
+        p.arm > 0 ? 1.1 + Math.sin(p.arm * 30) * 0.5 : 0,
+        undefined,
+        undefined,
+        p.k
       );
     /* Quellen sind fast voll, mit jedem Block Entfernung steht die Flüssigkeit niedriger */
     nass.forEach(([X, Y, b, o, pg]) => {
       const z = o ? 0 : e * (2 + pg * 1.7),
         q = o ? 0 : Math.round(2 + pg * 1.7),
         lava = B[b].fq === ID.lava || b === ID.lava;
-      c.drawImage(MCB.tex(b), 0, q, 16, 16 - q, X, Y + z, T, T - z);
+      const bild = MCB.tex(b), f = bild.width / 16;
+      c.drawImage(bild, 0, q * f, 16 * f, (16 - q) * f, X, Y + z, T, T - z);
       if (!o) {
         c.fillStyle = lava ? '#ffe27a' : '#bfe0ffb0';
         c.fillRect(X, Y + z, T, e);
@@ -2626,18 +2684,45 @@ GAMES.mc = (() => {
   }
 
   /* ---------- Skin ---------- */
-  /* S.mcs.skin: justus, winter oder eigen (die Datei liegt unter SKEY). Ohne Wahl der eigene, falls es ihn gibt, sonst
-     der von Justus, im Winter die Winterfassung. S.mcs.arme: 0 breit, 1 schmal, ohne Angabe sagt es der Skin selbst */
+  /* S.mcs.skin: justus, winter oder die Kennung eines eigenen. Ohne Wahl der erste eigene, falls es einen gibt, sonst
+     der von Justus, im Winter die Winterfassung. Die eigenen liegen unter SKEY als Liste aus Kennung id, Name n, Bild b
+     und s: schmale Arme. Früher lag dort nur ein Bild, das wird zum ersten Eintrag */
   const SKEY = 'was-justus-zockt-skin',
-    // online gehen Skins durch viele Hände: nur PNG mit 64 × 64 Pixeln. So prüft es auch der Server
-    PNG64 = /^iVBORw0KGgoAAAANSUhEUgAAAEAAAABA[A-Za-z0-9+/]+={0,2}$/,
-    HAUTMAX = 16000,
+    // online gehen Skins durch viele Hände: nur PNG mit 64 × 64 oder 128 × 128 Pixeln. So prüft es auch der Server
+    PNG64 = /^iVBORw0KGgoAAAANSUhEUgAAA(?:EAAAABA|IAAAACA)[A-Za-z0-9+/]+={0,2}$/,
+    HAUTMAX = { 64: 16000, 128: 24000 },
+    // so viel darf ein HD-Skin vom Speicher des Browsers nehmen, dort liegen auch die Welten
+    HAUTLAGER = 600000,
     HAUTTEIL = 1800,
+    // alle zusammen
+    HAUTPLATZ = 1500000,
     skinWahl = () => {
-      const k = wahl('skin');
-      if (k === 'eigen' || (!k && load(SKEY))) return 'eigen';
-      return MCB.SKINS[k] !== undefined ? k : [11, 0, 1].includes(new Date().getMonth()) ? 'winter' : 'justus';
-    };
+      const k = wahl('skin'), l = haeute();
+      if (l.some(s => s.id === k) || MCB.SKINS[k] !== undefined) return k;
+      if (!k && l.length) return l[0].id;
+      return [11, 0, 1].includes(new Date().getMonth()) ? 'winter' : 'justus';
+    },
+    skinListe = () => [
+      { id: 'justus', n: 'Justus', b: MCB.SKINS.justus },
+      { id: 'winter', n: 'Justus im Winter', b: MCB.SKINS.winter },
+      ...haeute(),
+    ];
+  let eigene = null;
+  function haeute() {
+    if (eigene) return eigene;
+    const l = load(SKEY);
+    eigene = Array.isArray(l) ? l.filter(s => s && /^[a-z0-9]+$/.test(s.id) && typeof s.b === 'string') : [];
+    if (typeof l === 'string') eigene.push({ id: 'eigen', n: 'Eigener', b: l, s: wahl('arme') });
+    return eigene;
+  }
+  /* Ändert die Liste. Vorher frisch gelesen, falls ein zweites Fenster offen ist. Geht das Speichern nicht: false */
+  function haeuteNeu(f) {
+    eigene = null;
+    const l = f([...haeute()]);
+    if (!lege(SKEY, l)) return false;
+    eigene = l;
+    return true;
+  }
   /* Lädt ein Bild als Skin. Falsche Größe oder kaputt: null */
   function hautAus(u, schmal, fertig) {
     if (!u) {
@@ -2646,17 +2731,16 @@ GAMES.mc = (() => {
     }
     const i = new Image();
     i.onload = () =>
-      fertig(i.width === 64 && (i.height === 64 || i.height === 32) ? MCB.skinVon(i, schmal) : null);
+      fertig([64, 128, 256, 512, 1024, 2048].includes(i.width) && (i.height === i.width || i.height === i.width / 2) ? MCB.skinVon(i, schmal) : null);
     i.onerror = () => fertig(null);
     i.src = u;
   }
   function setSkin() {
     skin = skin || MCB.own();
-    const k = skinWahl();
-    hautAus(k === 'eigen' ? load(SKEY) : MCB.SKINS[k], wahl('arme'), c => {
+    const k = skinWahl(), s = skinListe().find(s => s.id === k);
+    hautAus(s.b, s.s, c => {
       if (k !== skinWahl()) return; // inzwischen anders gewählt
       skin = c || MCB.own();
-      if (!c) skin.schmal = !!wahl('arme');
       if ($('skin')) show();
       const e = $('mcArme');
       if (e) schalter(e, skin.schmal);
@@ -2668,45 +2752,102 @@ GAMES.mc = (() => {
   function hautSenden() {
     if (!g || !g.on || !g.haut) return;
     const k = skinWahl(), arme = skin.schmal ? 1 : 0;
-    if (k !== 'eigen') {
+    if (MCB.SKINS[k] !== undefined) {
       Netz.sag(['skin', 0, 1, arme, k]);
       return;
     }
-    const d = skin.toDataURL('image/png').split(',')[1] || '', n = Math.ceil(d.length / HAUTTEIL);
-    if (!PNG64.test(d) || d.length > HAUTMAX) {
+    /* HD: so fein, wie es der Server nimmt, sonst die halbe Größe */
+    let s = skin, d;
+    const zuViel = () => s.width > g.haut || (d = s.toDataURL('image/png').split(',')[1] || '').length > HAUTMAX[g.haut];
+    while (zuViel() && s.width > 64) s = MCB.halb(s);
+    const n = Math.ceil(d.length / HAUTTEIL);
+    if (!PNG64.test(d) || d.length > HAUTMAX[g.haut]) {
       note('Dein Skin ist zu groß, um ihn online zu zeigen.', 4000);
       return;
     }
     for (let i = 0; i < n; i++) Netz.sag(['skin', i, n, arme, d.slice(i * HAUTTEIL, (i + 1) * HAUTTEIL)]);
   }
-  function readSkin(file) {
-    const r = new FileReader(),
-      sage = m => {
-        put('skinMsg', m);
-        put('mcSkinM', m);
-      };
-    r.onload = () =>
-      hautAus(r.result, undefined, c => {
-        if (!c) {
-          sage('Das ist kein Skin. Nimm eine PNG-Datei mit 64 × 64 Pixeln.');
-          return;
+  /* Lädt eine oder mehrere Skin-Dateien in die Auswahl und nimmt den letzten davon */
+  async function readSkin(dateien) {
+    const sage = m => {
+      put('skinMsg', m);
+      put('mcSkinM', m);
+    };
+    let gut = 0, arme = false;
+    for (const d of dateien) {
+      const u = URL.createObjectURL(d);
+      let c = await new Promise(f => hautAus(u, undefined, f));
+      URL.revokeObjectURL(u);
+      if (!c) continue;
+      // neu gemalt gespeichert: ohne alles, was sonst noch in der Datei steckt
+      const s = c.schmal;
+      while (c.width > 512 || (c.width > 64 && c.toDataURL('image/png').length > HAUTLAGER)) c = MCB.halb(c);
+      const b = c.toDataURL('image/png'), n = d.name.replace(/\.png$/i, '').slice(0, 24) || 'Eigener';
+      let id, voll = false;
+      const ging = haeuteNeu(l => {
+        const da = l.find(x => x.b === b);
+        if (da) {
+          id = da.id;
+          return l;
         }
-        // neu gemalt gespeichert: ohne alles, was sonst noch in der Datei steckt
-        if (!lege(SKEY, c.toDataURL('image/png'))) {
-          sage('Speichern ging nicht: Der Speicher deines Browsers ist voll.');
-          return;
-        }
-        waehle('skin', 'eigen');
-        waehle('arme', undefined);
-        setSkin();
-        if ($('mcArme')) einstellungen('skin');
-        sage(c.schmal ? 'Skin geladen, mit schmalen Armen.' : 'Skin geladen.');
+        let k = 1;
+        while (l.some(x => x.id === 'e' + k)) k++;
+        id = 'e' + k;
+        voll = l.reduce((a, x) => a + x.b.length, b.length) > HAUTPLATZ;
+        return voll ? l : [...l, { id, n, b, s: s ? 1 : 0 }];
       });
-    r.readAsDataURL(file);
+      if (voll || !ging) {
+        sage('Kein Platz mehr für diesen Skin. Entfern erst einen anderen.');
+        return;
+      }
+      gut++;
+      arme = s;
+      waehle('skin', id);
+    }
+    if (!gut) {
+      if (dateien.length) sage('Das ist kein Skin. Nimm eine PNG-Datei mit 64 × 64 Pixeln oder einen HD-Skin.');
+      return;
+    }
+    setSkin();
+    if ($('mcSkinF')) einstellungen('skin');
+    if (gut < dateien.length) sage(`${gut} Skins geladen, ${dateien.length - gut} Dateien waren keine.`);
+    else if (gut > 1) sage(`${gut} Skins geladen.`);
+    else sage(arme ? 'Skin geladen, mit schmalen Armen.' : 'Skin geladen.');
   }
-  /* Die Figur auf der Seite dreht sich langsam */
+  /* Die Figur zum Ansehen, für jede Zeichenfläche mit der Klasse figur. Sie dreht sich langsam, mit Maus, Finger oder
+     Pfeiltasten dreht man sie selbst. Danach bleibt sie kurz so stehen */
+  function drehbar(v) {
+    const f = (v.figur = { dreh: 0.5, ruhe: 0, t: performance.now() }),
+      dreh = d => {
+        f.dreh += d;
+        f.ruhe = performance.now() + 4000;
+        zeigeSkin(v);
+      };
+    let x = null;
+    v.addEventListener('pointerdown', e => {
+      x = e.clientX;
+      v.setPointerCapture(e.pointerId);
+    });
+    v.addEventListener('pointermove', e => {
+      if (x === null) return;
+      dreh((e.clientX - x) / 50);
+      x = e.clientX;
+    });
+    for (const k of ['pointerup', 'pointercancel']) v.addEventListener(k, () => (x = null));
+    v.addEventListener('keydown', e => {
+      const d = { ArrowLeft: -0.3, ArrowRight: 0.3 }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      dreh(d);
+    });
+  }
   function zeigeSkin(v) {
     if (!v || !skin) return;
+    if (!v.figur) drehbar(v);
+    const f = v.figur, ort = v.getBoundingClientRect(), jetzt = performance.now();
+    if (!calm && jetzt > f.ruhe) f.dreh += Math.min(0.1, (jetzt - f.t) / 1000) * 0.4;
+    f.t = jetzt;
+    if (ort.bottom < 0 || ort.top > innerHeight) return;
     const q = Math.min(2, devicePixelRatio || 1), W = 150, H = 230, j = performance.now();
     if (v.width !== W * q || v.height !== H * q) {
       v.width = W * q;
@@ -2719,7 +2860,7 @@ GAMES.mc = (() => {
     c.beginPath();
     c.ellipse(W / 2, H - 20, 46, 12, 0, 0, TAU);
     c.fill();
-    MCB.doll(c, skin, W / 2, H - 26, 5.6, calm ? 0.4 : j / 260, 1, 0, calm ? 0.5 : j / 2600, 0.2);
+    MCB.doll(c, skin, W / 2, H - 26, 5.6, calm ? 0.4 : j / 260, 1, 0, f.dreh, 0.2);
   }
   const show = () => {
     zeigeSkin($('skin'));
@@ -2735,7 +2876,7 @@ GAMES.mc = (() => {
     tracht = i =>
       trachten[i] ||
       (trachten[i] = MCB.own(Netz.FARBE[i], mix(Netz.FARBE[i], '#14080a', 0.2), mix(Netz.FARBE[i], '#14080a', 0.4)));
-  const neuer = (id, n, c, x, y) => g.leute.set(id, { n, c, x, y, f: 1, walk: 0, arm: 0 }),
+  const neuer = (id, n, c, x, y) => g.leute.set(id, { n, c, x, y, f: 1, k: 0, kz: 0, walk: 0, arm: 0 }),
     nah = x => Math.abs(x - g.p.x) < 16;
   function liste() {
     const e = $('mcOn');
@@ -2772,7 +2913,8 @@ GAMES.mc = (() => {
       const x = q.x;
       Netz.folge(q, T);
       q.arm -= dt;
-      if (Math.abs(q.x - x) > dt * 0.6) q.walk += dt * 11;
+      q.k = lerp(q.k, q.kz, Math.min(1, dt * 12));
+      if (Math.abs(q.x - x) > dt * 0.6) q.walk += dt * 11 * Math.sign(q.x - x) * q.f;
       else q.walk = lerp(q.walk, Math.round(q.walk / Math.PI) * Math.PI, Math.min(1, dt * 12));
     }
     for (const e of g.crit) {
@@ -2786,7 +2928,8 @@ GAMES.mc = (() => {
     g.pw = (g.pw || 0) + dt;
     if ((g.pz = (g.pz || 0) - dt) > 0) return;
     g.pz = 0.066;
-    const m = ['p', Math.round(p.x * 100), Math.round(p.y * 100), p.f, p.arm > 0 ? 1 : 0], s = m.join();
+    const m = ['p', Math.round(p.x * 100), Math.round(p.y * 100), p.f, p.arm > 0 ? 1 : 0, Math.round((p.k || 0) * 20)],
+      s = m.join();
     if (s !== g.ps || g.pw > 1) {
       g.ps = s;
       g.pw = 0;
@@ -2800,13 +2943,15 @@ GAMES.mc = (() => {
       K = k === 'k',
       s = l.v === 2 ? l : Array.isArray(l.inv) ? { ...alterStand(l), p: null, id: l.id } : l,
       ort = Array.isArray(s.p) && s.p.every(Number.isFinite);
+    let drin = false;
     Netz.auf(
       [
-        'hallo', FASSUNG, 'mc', S.name, k.toUpperCase() + 3,
+        'hallo', FASSUNG, 'mc', S.name, k.toUpperCase() + 4,
         ...(s.id ? [s.id, ...(ort ? [Math.round(s.p[0] * 100), Math.round(s.p[1] * 100)] : [])] : []),
       ],
       {
-        welt(wid, saat, alt, day, ich, x, y, da, v1, dr) {
+        welt(wid, saat, alt, day, ich, x, y, da, v1, dr, v2) {
+          drin = true;
           // ein Server von früher schickt hier die ganze Karte oder kennt die neue Landschaft nicht
           if (!Number.isInteger(saat) || v1 === undefined) {
             Netz.zu();
@@ -2818,7 +2963,8 @@ GAMES.mc = (() => {
             on: k,
             wid,
             alt: MCW.alteWelt(alt),
-            v1: MCW.v1Von(v1),
+            v1: MCW.landVon(v1),
+            v2: MCW.landVon(v2),
             dr: dr | 0,
             day,
             name: 'Online',
@@ -2840,11 +2986,16 @@ GAMES.mc = (() => {
           da.forEach(q => neuer(...q.slice(0, 3), q[3] / 100, q[4] / 100));
           play();
           liste();
+          // einmal je Welt: Hier konnte niemand gefragt werden
+          const neu = g.v2 && load(NEULAND) !== wid;
+          if (neu) lege(NEULAND, wid);
           note(
-            da.length
-              ? `${da.length === 1 ? da[0][1] + ' ist' : da.length + ' andere sind'} gerade in der Welt`
-              : 'Noch ist keiner da. Die Welt bleibt für alle gespeichert.',
-            4200
+            neu
+              ? 'Rund um eure Bauten ist alles wie vorher. Weiter draußen gibt es neues Land.'
+              : da.length
+                ? `${da.length === 1 ? da[0][1] + ' ist' : da.length + ' andere sind'} gerade in der Welt`
+                : 'Noch ist keiner da. Die Welt bleibt für alle gespeichert.',
+            neu ? 9000 : 4200
           );
         },
         c(cx, e) {
@@ -2856,11 +3007,12 @@ GAMES.mc = (() => {
           g.relight = true;
         },
         t(T, ps, cs) {
-          for (const [id, x, y, f, arm] of ps) {
+          for (const [id, x, y, f, arm, k = 0] of ps) {
             const q = g.leute.get(id);
             if (!q) continue;
             Netz.spur(q, [T, x / 100, y / 100]);
             q.f = f;
+            q.kz = k / 20;
             if (arm) q.arm = 0.2;
           }
           const alt = new Map(g.crit.map(e => [e.id, e]));
@@ -2879,8 +3031,8 @@ GAMES.mc = (() => {
             });
         },
         /* Der Server kennt Skins und möchte unseren */
-        skins() {
-          g.haut = true;
+        skins(n) {
+          g.haut = n === 128 ? 128 : 64;
           hautSenden();
         },
         /* Skin eines anderen: einer von der Seite oder ein PNG. Was hier ankommt, wird noch einmal geprüft */
@@ -2968,7 +3120,8 @@ GAMES.mc = (() => {
           g.dort = z.x;
           reist(z, ende);
         },
-        weg: c => Netz.getrennt('mc', c),
+        // ein Server von früher kennt diese Welt nicht und wirft einen gleich wieder hinaus
+        weg: c => Netz.getrennt('mc', c === 1008 && !drin ? 4003 : c),
       }
     );
   }
@@ -2999,10 +3152,19 @@ GAMES.mc = (() => {
     idle(dt) {
       t += dt;
       if (!g || ST.mode === 'over') return;
-      if (g.kx === undefined) g.kx = g.cx;
-      g.kx += dt * 1.6;
-      g.cx = g.kx;
-      g.cy = lerp(g.cy, hoehe(Math.round(g.cx)) - 2.4, Math.min(1, dt * 0.8));
+      /* Jedes Bild gleich viele ganze Bildpunkte weiter, auf schnellen Bildschirmen einen alle paar Bilder. Mal einer
+         und mal zwei sieht aus wie Ruckeln */
+      g.kd = lerp(g.kd || dt, dt, 0.05);
+      const v = 1.6 * T * ST.dpr * g.kd;
+      if (!g.kr || v > g.kr * 1.6 || v < g.kr / 1.6) g.kr = v >= 1 ? Math.round(v) : 1 / Math.round(1 / v);
+      g.ka = (g.ka || 0) + g.kr + 1e-9;
+      const weit = Math.floor(g.ka), N = Math.round(((g.p.x - g.cx) * T + w / 2) * ST.dpr) - weit;
+      g.ka -= weit;
+      g.cx = g.p.x - (N / ST.dpr - w / 2) / T;
+      // die Höhe folgt dem Gelände im Mittel, nicht jeder Stufe
+      let m = 0;
+      for (let i = -12; i <= 12; i += 3) m += hoehe(Math.round(g.cx) + i) / 9;
+      g.cy = lerp(g.cy, m - 2.4, Math.min(1, dt * 0.5));
       MCW.raeume(24);
     },
     menu() {
@@ -3039,21 +3201,37 @@ GAMES.mc = (() => {
         name = () => txt($('wN').value);
       if (a === 'online' || a === 'nz-los') Netz.act('mc', a, el, los);
       if (a === 'go') {
-        if (lies(id)) play();
-        else weltenMenue('Diese Welt lässt sich nicht mehr öffnen.');
+        if (!lies(id)) weltenMenue('Diese Welt lässt sich nicht mehr öffnen.');
+        else if (g.frage) frageMenue(id);
+        else play();
+      }
+      if (a === 'neuland' && lies(id)) {
+        if (el.dataset.i) alsDownload(id);
+        g.frage = false;
+        if (store()) play();
+        else weltenMenue('Dafür ist im Speicher deines Browsers kein Platz mehr. Lösch erst eine alte Welt.');
       }
       if (a === 'einst') einstellungen('spiel');
       if (a === 'et') einstellungen(el.dataset.i);
       if (a === 'ew') {
         const k = el.dataset.i, an = k === 'arme' ? !skin.schmal : !wahl(k);
-        waehle(k, an ? 1 : 0);
         schalter(el, an);
-        if (k === 'arme') setSkin();
+        if (k === 'arme') {
+          haeuteNeu(l => l.map(s => (s.id === skinWahl() ? { ...s, s: an ? 1 : 0 } : s)));
+          setSkin();
+        } else waehle(k, an ? 1 : 0);
         anzeige();
       }
       if (a === 'eskin') {
         waehle('skin', el.dataset.i);
-        waehle('arme', undefined);
+        setSkin();
+        einstellungen('skin');
+        document.querySelector('.koepfe [aria-pressed="true"]').focus({ preventScroll: true });
+      }
+      if (a === 'skinweg') {
+        const k = skinWahl();
+        haeuteNeu(l => l.filter(s => s.id !== k));
+        waehle('skin', undefined);
         setSkin();
         einstellungen('skin');
       }
@@ -3163,6 +3341,7 @@ GAMES.mc = (() => {
     },
     down(x, y, e) {
       ptr = { x, y, id: e.pointerId };
+      g.zt = t;
       const c = cell(), n = at(c.x, c.y);
       g.pl = null;
       g.kf = 0;
@@ -3190,6 +3369,7 @@ GAMES.mc = (() => {
       if (e.pointerType === 'touch' && !act_) return;
       if (act_ && ptr && ptr.id !== e.pointerId) return;
       ptr = { x, y, id: e.pointerId };
+      g.zt = t;
     },
     up(x, y, e) {
       if (ptr && ptr.id !== e.pointerId) return;

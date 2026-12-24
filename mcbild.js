@@ -1591,9 +1591,9 @@ const MCB = (() => {
   }
 
   /* ---------- Figuren ---------- */
-  const leer = () => {
+  const leer = (n = 64) => {
     const c = document.createElement('canvas');
-    c.width = c.height = 64;
+    c.width = c.height = n;
     const x = c.getContext('2d');
     return [
       c,
@@ -1645,7 +1645,7 @@ const MCB = (() => {
   /* Macht aus einem geladenen Bild einen Skin für doll(). Alte Skins (64×32) haben nur einen Arm und ein Bein, die
      andere Seite ist ihr Spiegelbild. schmal: drei statt vier Pixel breite Arme, ohne Angabe sagt es der Skin selbst */
   function skinVon(bild, schmal) {
-    const [c] = leer(), x = c.getContext('2d'), alt = bild.height < 64;
+    const f = bild.width / 64, [c] = leer(bild.width), x = c.getContext('2d'), alt = bild.height < bild.width;
     x.drawImage(bild, 0, 0);
     if (alt)
       for (const [u, v, U, V] of [[0, 16, 16, 48], [40, 16, 32, 48]])
@@ -1653,21 +1653,43 @@ const MCB = (() => {
           [4, 0, 4, 4, 4], [8, 0, 4, 4, 8], [0, 4, 4, 12, 8], [4, 4, 4, 12, 4], [8, 4, 4, 12, 0], [12, 4, 4, 12, 12],
         ]) {
           x.save();
-          x.translate(U + A + w, V + b);
+          x.translate((U + A + w) * f, (V + b) * f);
           x.scale(-1, 1);
-          x.drawImage(bild, u + a, v + b, w, h, 0, 0, w, h);
+          x.drawImage(bild, (u + a) * f, (v + b) * f, w * f, h * f, 0, 0, w * f, h * f);
           x.restore();
         }
-    // bei schmalen Armen bleiben die letzten zwei Spalten leer
-    const rand = x.getImageData(54, 20, 2, 12).data;
-    c.schmal = schmal === undefined ? !alt && !rand.some((v, i) => i % 4 === 3 && v) : !!schmal;
+    // bei schmalen Armen bleiben je Fläche zwei Spalten übrig: durchsichtig, bei manchen Skins auch ganz schwarz oder weiß
+    const rest = [[54, 20, 2, 12], [50, 16, 2, 4], [46, 52, 2, 12], [42, 48, 2, 4]].map(q => x.getImageData(...q.map(n => n * f)).data),
+      ganz = z => rest.every(d => d.every((v, i) => i % 4 === 3 || v === z)),
+      leerer = !rest[0].some((v, i) => i % 4 === 3 && v);
+    c.schmal = schmal === undefined ? !alt && (leerer || ganz(0) || ganz(255)) : !!schmal;
     // die unterste Schicht ist wie im Original nie durchsichtig, nur die leeren Spalten bleiben als Merkmal stehen
     x.globalCompositeOperation = 'destination-over';
     x.fillStyle = '#000';
-    for (const q of [[0, 0, 32, 16], [0, 16, c.schmal ? 54 : 56, 16], [16, 48, 32, 16]]) x.fillRect(...q);
+    for (const q of [[0, 0, 32, 16], [0, 16, c.schmal ? 54 : 56, 16], [16, 48, 32, 16]]) x.fillRect(...q.map(n => n * f));
     x.globalCompositeOperation = 'source-over';
     return c;
   }
+  /* Das Gesicht eines Skins von vorn, mit Hut oder Haaren darüber, für die Auswahl */
+  function gesicht(v, s) {
+    const c = v.getContext('2d'), f = s.width / 64, n = v.width, r = n / 18;
+    c.imageSmoothingEnabled = false;
+    c.clearRect(0, 0, n, n);
+    c.drawImage(s, 8 * f, 8 * f, 8 * f, 8 * f, r, r, n - 2 * r, n - 2 * r);
+    c.drawImage(s, 40 * f, 8 * f, 8 * f, 8 * f, 0, 0, n, n);
+  }
+  /* HD-Skins (128 bis 2048 Pixel) sind ein Vielfaches davon. halb: dieselbe Haut halb so fein */
+  const halbe = new WeakMap(),
+    halb = s => {
+      let c = halbe.get(s);
+      if (!c) {
+        [c] = leer(s.width / 2);
+        c.getContext('2d').drawImage(s, 0, 0, c.width, c.width);
+        c.schmal = s.schmal;
+        halbe.set(s, c);
+      }
+      return c;
+    };
   /* Ein Skin, zerlegt in Haut und zweite Schicht, je hell und im Schatten für die Seitenflächen. Auf einem Blatt würde
      am Rand einer Fläche der Nachbar aus der anderen Schicht aufblitzen */
   const HAUTPLATZ = [[0, 0, 32, 16], [0, 16, 56, 16], [16, 48, 32, 16]],
@@ -1678,11 +1700,11 @@ const MCB = (() => {
       if (!l) {
         l = [HUELLPLATZ, HAUTPLATZ].map(weg =>
           [0, 1].map(dunkel => {
-            const [c, f] = leer(), x = c.getContext('2d');
+            const [c, f] = leer(s.width), x = c.getContext('2d');
             x.drawImage(s, 0, 0);
-            for (const q of weg) x.clearRect(...q);
+            for (const q of weg) x.clearRect(...q.map(n => (n * s.width) / 64));
             x.globalCompositeOperation = 'source-atop';
-            if (dunkel) f(0, 0, 64, 64, '#14081048');
+            if (dunkel) f(0, 0, s.width, s.width, '#14081048');
             return c;
           })
         );
@@ -1692,9 +1714,15 @@ const MCB = (() => {
     };
   /* Figur aus sechs Quadern, gerade projiziert: Jede Fläche ist ein Parallelogramm, das geht mit transform().
      Füße bei (x,y), k Pixel je Skin-Pixel. flip: schaut nach rechts (1) oder links (-1), arm: Schlag, unter 0 beide
-     Arme vor. dreh: Drehung in rad, 0 schaut her. hoch: so weit blickt man von oben darauf */
-  function doll(c, s, x, y, k, walk = 0, flip = 1, arm = 0, dreh = 0.85 * flip, hoch = 0) {
-    const sw = Math.sin(walk) * 0.62, blatt = schichten(s), S = Math.sin(dreh), C = Math.cos(dreh), N = Math.sin(hoch),
+     Arme vor. dreh: Drehung in rad, 0 schaut her. hoch: so weit blickt man von oben darauf. kopf: so weit hebt die
+     Figur den Kopf, in rad */
+  function doll(c, s, x, y, k, walk = 0, flip = 1, arm = 0, dreh = 0.85 * flip, hoch = 0, kopf = 0) {
+    // feiner als der Bildschirm bringt nichts und flimmert
+    if (s.width > 64) {
+      const m = c.getTransform(), px = k * Math.hypot(m.a, m.b) * 1.4;
+      while (s.width > 64 && s.width / 64 > px) s = halb(s);
+    }
+    const F = s.width / 64, sw = Math.sin(walk) * 0.62, blatt = schichten(s), S = Math.sin(dreh), C = Math.cos(dreh), N = Math.sin(hoch),
       H = Math.cos(hoch), A = s.schmal ? 3 : 4;
     // Skin-Koordinaten (rechts, unten, vorn) auf den Bildschirm, das Dritte ist die Nähe
     const wohin = (X, Y, Z) => {
@@ -1723,7 +1751,7 @@ const MCB = (() => {
               if (ax * by - ay * bx < 0.01) continue; // schaut weg
               c.save();
               c.transform(ax, ay, bx, by, P[0], P[1]);
-              c.drawImage(bild, tx, ty, tw, th, 0, 0, tw + 0.04, th + 0.04);
+              c.drawImage(bild, tx * F, ty * F, tw * F, th * F, 0, 0, tw + 0.04, th + 0.04);
               c.restore();
             }
           }
@@ -1747,7 +1775,7 @@ const MCB = (() => {
       ...[
         teil(4 + A / 2, -24, A, 12, 4, 32, 48, 48, 48, sw - vor, 2),
         teil(0, -24, 8, 12, 4, 16, 16, 16, 32),
-        teil(0, -32, 8, 8, 8, 0, 0, 32, 0),
+        teil(0, -32, 8, 8, 8, 0, 0, 32, 0, kopf, 8),
         teil(-4 - A / 2, -24, A, 12, 4, 40, 16, 40, 32, Math.abs(arm) - sw, 2),
       ].sort(nah),
     ].forEach(p => p.male());
@@ -2494,5 +2522,73 @@ const MCB = (() => {
       t + (e.id % 7)
     );
   }
-  return { tex, url, wzUrl, wand, ton, start, own, SKINS, skinVon, doll, tier, HAUT, TIER, STOFF, DING };
+  /* ---------- Wolken und Berge in der Ferne ---------- */
+  /* Gemalt wird klein und dann um ganze Bildpunkte vergrößert, so sitzt alles auf einem groben Raster und nichts
+     verschwimmt. Die Formen leben in ruhigen Schritten, 12 je Sekunde: Wolken plustern sich auf und federn, durch die
+     Berge läuft eine Welle. munter: ganz im Menü, beim Spielen kaum. zeit steht still, wer weniger Bewegung will.
+     wolken: Deckkraft, 0 ohne. farben: je Bergkette Fläche und Kante, die hintere zuerst */
+  const blaetter = [];
+  function ferne(c, { w, h, hz, cx, dpr, zeit, munter, wolken, farben }) {
+    const P = Math.max(1, Math.round(4 * dpr)) / dpr,
+      W = Math.ceil(w / P) + 1,
+      tick = Math.floor(zeit * 12) / 12,
+      boden = Math.round(hz / P);
+    /* Eine Ebene: weg ist, wie weit sie gescrollt ist. male bekommt die erste Rasterspalte */
+    const ebene = (i, H, oben, weg, male) => {
+      let b = blaetter[i];
+      if (!b || b.width !== W || b.height !== H) {
+        b = blaetter[i] = document.createElement('canvas');
+        b.width = W;
+        b.height = H;
+      }
+      const x = b.getContext('2d'), G = Math.floor(weg / P);
+      x.clearRect(0, 0, W, H);
+      male(x, G);
+      c.drawImage(b, -Math.round((weg - G * P) * dpr) / dpr, oben, W * P, H * P);
+    };
+    c.imageSmoothingEnabled = false;
+    if (wolken > 0) {
+      const Y = Math.round(boden * 0.12) + 14;
+      c.globalAlpha = wolken;
+      ebene(0, Y + 24, 0, cx / 8 + zeit * 6, (x, G) => {
+        for (let j = Math.floor((G - 50) / 68); j * 68 < G + W; j++) {
+          const z = Math.imul(j + 7, 2654435761) >>> 0,
+            art = (z >>> 8) % 3,
+            eigen = tick + ((z >>> 12) % 60) / 10,
+            // ein Hüpfer alle paar Sekunden: ducken, strecken, ausfedern
+            q = eigen % (5 + art),
+            f = q < 0.25 ? -1 : q < 0.5 ? 2 : q < 0.67 ? -1 : q < 0.84 ? 1 : Math.sin(eigen * 1.3) > 0.4 ? 1 : 0,
+            X = j * 68 + ((z >>> 4) % 14) - G,
+            u = Y + (z % 20);
+          x.fillStyle = '#fff8ea';
+          x.fillRect(X + f, u - 4, 42 - 2 * f, 4);
+          x.fillRect(X + 6 + art * 3, u - 7 - f, 24, 4 + f);
+          x.fillRect(X + 14 + art * 2, u - 10 - 2 * f, 11, 4 + f);
+          x.fillStyle = '#ddd3d8';
+          x.fillRect(X + f, u - 1, 42 - 2 * f, 1);
+        }
+      });
+      c.globalAlpha = 1;
+    }
+    // im Menü rückt der Boden je Bild gleich weit, mit ganzen Teilern tun es die Berge auch
+    [[6, 19, 6], [3, 10, 5]].forEach(([k, hoch, st], i) => {
+      const oben = boden - hoch - 14,
+        H = Math.max(1, Math.ceil(h / P) - oben);
+      ebene(i + 1, H, oben * P, cx / k, (x, G) => {
+        // ab und zu läuft ein kleiner Hüpfer durch die Kette
+        const huepf = munter > 0.5 ? ((tick * 16) | 0) % 150 : -9;
+        for (let u = Math.floor(G / st); u * st < G + W; u++) {
+          const berg = Math.round((Math.sin(u * 0.21 + i * 2) * 2 + Math.sin(u * 0.07 + i) * 3) * 2.5),
+            d = (((u - huepf + i * 60) % 150) + 150) % 150,
+            y = 14 - berg - Math.round(Math.sin(tick * 1.7 - u * 0.4 + i * 2) * (0.2 + munter * 0.8)) - (d < 1 ? 1 : d < 3 ? 2 : d < 4 ? 1 : 0),
+            X = u * st - G;
+          x.fillStyle = farben[i][0];
+          x.fillRect(X, y, st, H);
+          x.fillStyle = farben[i][1];
+          x.fillRect(X, y, st, 1);
+        }
+      });
+    });
+  }
+  return { tex, url, wzUrl, wand, ton, start, own, SKINS, skinVon, gesicht, halb, doll, tier, ferne, HAUT, TIER, STOFF, DING };
 })();
