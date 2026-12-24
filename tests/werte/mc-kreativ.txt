@@ -1,15 +1,15 @@
   0 s bei 0.5/60.0, Leben 10, Werkzeug 44444, 0 Tiere, 0 Blöcke geändert | stand 1a894638 klang 0/00000000 anzeige b84554b3 bild 51f9b2de
  10 s bei 11.1/29.9, Leben 10, Werkzeug 44444, 6 Tiere, 8 Blöcke geändert | stand f3cf81e1 klang 17/4988e53c anzeige 0568792c
- 20 s bei 71.1/3.3, Leben 10, Werkzeug 44444, 6 Tiere, 8 Blöcke geändert | stand ccd51d80 klang 23/25754509 anzeige 36eb9ccf bild d4722f46
- 30 s bei 723.0/17.4, Leben 10, Werkzeug 44444, 6 Tiere, 8 Blöcke geändert | stand ea74661e klang 26/728c1d87 anzeige f21c49d7
- 40 s bei 760.8/-29.3, Leben 10, Werkzeug 44444, 0 Tiere, 8 Blöcke geändert | stand 04894403 klang 29/57cc5d7f anzeige 1161ab67 bild 12c9f331
- 50 s bei -1469.2/30.3, Leben 10, Werkzeug 44444, 4 Tiere, 8 Blöcke geändert | stand 2e4b2759 klang 31/7d3ca0ec anzeige 8ebdd7ee
- 60 s bei -1447.3/17.0, Leben 10, Werkzeug 44444, 8 Tiere, 8 Blöcke geändert | stand 4ebe79a6 klang 36/f3c68897 anzeige 17374e4d bild 446633f5
- 70 s bei 44.5/172.8, Leben 10, Werkzeug 44444, 2 Tiere, 23 Blöcke geändert | stand 9c88f112 klang 68/4b49f236 anzeige 35f57139
- 80 s bei 50.4/171.8, Leben 10, Werkzeug 44444, 2 Tiere, 39 Blöcke geändert | stand 07a5c302 klang 102/33fd917d anzeige f7f86180 bild 7e87801c
- 90 s bei 64.1/241.7, Leben 8, Werkzeug 44444, 1 Tiere, 39 Blöcke geändert | stand 7fd8f7c7 klang 136/362230e6 anzeige f83a94d0
-100 s bei 67.4/243.5, Leben 9, Werkzeug 44444, 1 Tiere, 42 Blöcke geändert | stand 70bd3c67 klang 161/2d1e04d5 anzeige 2ea2b58f bild a2937110
-110 s bei 20000004.3/117.3, Leben 10, Werkzeug 44444, 10 Tiere, 43 Blöcke geändert | stand 10383ebe klang 203/1e6f36a9 anzeige 19921ecc
-120 s bei 20000019.4/118.2, Leben 9.5, Werkzeug 44444, 12 Tiere, 44 Blöcke geändert | stand 677933f0 klang 271/d0fc9b61 anzeige faffec6c bild 7901412f
-130 s bei 5004.0/58.2, Leben 10, Werkzeug 44444, 6 Tiere, 45 Blöcke geändert | stand 55b597e8 klang 300/52ccf3f2 anzeige 4775aae0
-140 s bei 5000.6/64.9, Leben 10, Werkzeug 44444, 6 Tiere, 69 Blöcke geändert | stand e5e32912 klang 364/270e6b87 anzeige 71869d7d bild 723b3743
+ 20 s bei 71.1/3.3, Leben 10, Werkzeug 44444, 6 Tiere, 8 Blöcke geändert | stand 4c211e87 klang 23/25754509 anzeige 519962c5 bild e3d2ba9a
+ 30 s bei 723.0/17.4, Leben 10, Werkzeug 44444, 7 Tiere, 8 Blöcke geändert | stand 8e1ae1af klang 26/bccbfbb1 anzeige 5c5f0b85
+ 40 s bei 760.8/-29.3, Leben 10, Werkzeug 44444, 0 Tiere, 8 Blöcke geändert | stand f3f72f1a klang 30/b9add8fe anzeige 7a4fb5b4 bild b8bfb2ca
+ 50 s bei -1469.2/30.3, Leben 10, Werkzeug 44444, 3 Tiere, 9 Blöcke geändert | stand 0e488820 klang 33/de5e97fb anzeige 2683448d
+ 60 s bei -1447.3/17.0, Leben 10, Werkzeug 44444, 5 Tiere, 9 Blöcke geändert | stand a2206278 klang 37/0b9ac8cd anzeige b598ea18 bild 77141e48
+ 70 s bei 44.5/172.8, Leben 10, Werkzeug 44444, 3 Tiere, 24 Blöcke geändert | stand cb53f97b klang 71/2f5bba8a anzeige d8864824
+ 80 s bei 50.4/171.8, Leben 10, Werkzeug 44444, 2 Tiere, 40 Blöcke geändert | stand e6168665 klang 104/8aaedbb7 anzeige e6c79673 bild 42673515
+ 90 s bei 64.1/241.7, Leben 8, Werkzeug 44444, 1 Tiere, 40 Blöcke geändert | stand 08382013 klang 138/57a841ae anzeige 67ac7495
+100 s bei 67.4/243.5, Leben 9, Werkzeug 44444, 1 Tiere, 43 Blöcke geändert | stand 6cb0bfa2 klang 164/25861273 anzeige 87c74018 bild 0a09ff54
+110 s bei 20000004.8/118.6, Leben 10, Werkzeug 44444, 10 Tiere, 43 Blöcke geändert | stand 7c7cf102 klang 204/4ffbdc8d anzeige 4e2acc33
+120 s bei 20000024.5/118.2, Leben 10, Werkzeug 44444, 13 Tiere, 45 Blöcke geändert | stand 154a2094 klang 267/60e5c2d8 anzeige 33e700a2 bild d63dc40b
+130 s bei 5005.5/58.2, Leben 10, Werkzeug 44444, 8 Tiere, 49 Blöcke geändert | stand 1a2b26f2 klang 307/4b2fe40a anzeige f7f3f4bc
+140 s bei 5003.4/59.0, Leben 10, Werkzeug 44444, 8 Tiere, 57 Blöcke geändert | stand 9e520ddc klang 349/a25ab2fd anzeige d9cdde01 bild a44101bc

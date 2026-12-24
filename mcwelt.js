@@ -1848,7 +1848,7 @@ const MCW = (() => {
   const altHier = x => g.alt && x >= g.alt.x - 20 && x < g.alt.x + g.alt.top.length + 20;
   function neuesBiom(x, h) {
     const s = g.s,
-      u = x / 240,
+      u = x / 122,
       i = Math.floor(u),
       c = u - i < misch(s + 9, i) * 0.4 ? i - 1 : i,
       t = n1(s + 1, c * 0.17),

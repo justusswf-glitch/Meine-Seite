@@ -1,4 +1,4 @@
-Saat 1: 4142e937 fern a13f64db 3e0c09ff
-Saat 42: 77edd6ab fern 9268a1ca 78160e98
-Saat 4711: ab8a6633 fern 3aff0ed3 a6699f9c
-Saat -77: ba6648b8 fern 0556c0d6 f64df121
+Saat 1: 0ad555e2 fern c317b5d5 b583b363
+Saat 42: 1068d8fe fern 9268a1ca 78160e98
+Saat 4711: fb7d4402 fern ef06333a e15d28d3
+Saat -77: 177188f7 fern 0556c0d6 7cea4b90
