@@ -3367,6 +3367,9 @@ const MCW = (() => {
     const x0 = -(br >> 1);
     g.alt = { x: x0, top: top.map(y => clamp(Math.round(y) + ALTY, 1, TIEF - 4)) };
     g.v2 = [-WEIT, WEIT];
+    // der Startplatz ist schon gerechnet, mit der neuen Landschaft
+    g.ch.clear();
+    zg = null;
     for (let x = 0; x < br; x++)
       for (let y = 0; y < 56; y++) {
         const n = m[y * br + x];

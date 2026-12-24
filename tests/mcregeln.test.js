@@ -306,6 +306,20 @@ test('Minecraft: Eine Welt von früher fragt vor dem Umbau, und alles Gebaute bl
   knopf(r, 'go', { id: 'frueher1' });
   assert.equal(r.ST.mode, 'play', 'gefragt wird nur einmal');
 });
+test('Minecraft: Eine Welt der allerersten Fassung zieht Feld für Feld um', () => {
+  const B = 76, A = 'was-justus-zockt-welt', feld = [];
+  // unten Stein, darin ein gegrabener Gang, oben ein Dach aus Brettern
+  for (let y = 0; y < 58; y++)
+    for (let x = 0; x < B; x++) feld.push(y === 8 && x > 50 ? 7 : y < 15 || ((y === 28 || y === 29) && x > 20 && x < 60) ? 0 : 3);
+  const alt = { m: String.fromCharCode(...feld.map(n => n + 65)), top: Array(B).fill(15), mode: 'überleben', p: [41.5, 14.99, 4] };
+  for (const saat of [1, 2, 3, 4]) {
+    const r = seite({ welt: 'mc', saat, speicher: { [A]: alt } }), M = r.js('MCW');
+    r.js('toMenu')();
+    knopf(r, 'go', { id: JSON.parse(r.TEST.speicher.get('was-justus-zockt-welten'))[0].id });
+    const falsch = feld.filter((n, i) => i < 56 * B && M.at((i % B) - 38, Math.floor(i / B) + M.ALTY) !== n);
+    assert.equal(falsch.length, 0, `Saat ${saat}: ${falsch.length} Felder sind anders`);
+  }
+});
 test('Minecraft online: Der Server hebt die alten Welten einmal auf und baut dann um', () => {
   const M = seite({ welt: 'mc' }).js('MCW');
   M.g = M.neueWelt('überleben', 4711);
