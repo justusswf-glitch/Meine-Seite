@@ -23,7 +23,7 @@ Der ganze Code wird in Phasen neu geordnet. **Vor jeder größeren Änderung kl�
 | 0 | Tests halten das heutige Verhalten fest | fertig |
 | 1 | alles einheitlich formatiert | fertig, Commit `298dbdd` |
 | 2 | gemeinsamer Stamm in `gemeinsam/` | fertig, Commit `37d555f` |
-| 3 | „Letzte Insel“ in 2D und 3D zusammenführen, danach `fn.js` aufteilen | Zusammengeführt und aufgeteilt, alles liegt in `spiele/fn/`. Noch nicht hochgeladen. Entsteht **nur auf Justus' Mac** |
+| 3 | „Letzte Insel“ in 2D und 3D zusammenführen, danach `fn.js` aufteilen | fertig, Commit `20224be` |
 
 Ziel ist dieser Baum: `gemeinsam/` (kern, buehne, klang, netz, sprache), `spiele/bf/`, `spiele/fn/` mit `3d/`, `spiele/mc/`, `seite/`, `stil/` und `server/`.
 
