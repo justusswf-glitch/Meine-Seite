@@ -1722,7 +1722,7 @@ const MCW = (() => {
     KALT2 = [10, 31, 32, 11, 33, 2],
     HOELLE = 20,
     /* Dritte Fassung: nach Feuchte sortiert, von trocken bis nass */
-    MILD3 = [34, 1, 1, 17, 16, 0, 0, 2, 2, 4, 3, 40, 37, 13],
+    MILD3 = [34, 1, 1, 17, 16, 0, 2, 2, 4, 3, 40, 37, 37, 13],
     WARM3 = [8, 8, 9, 39, 7, 7, 5, 30, 6],
     KALT3 = [33, 11, 11, 10, 10, 32, 32, 31];
 
@@ -1858,7 +1858,8 @@ const MCW = (() => {
     if (Math.abs(x) < 64) return 0;
     if (f & 256 && h > SEE - 5) return kalt ? 11 : 14;
     if (f & 512) return los([35, 36, 12], misch(s + 75, Math.round(x / 430)));
-    const nass = (n1(s + 123, c * 0.45) + 1) * 0.36 + misch(s + 2, c) * 0.28;
+    // weich gleicht aus, dass die Mitte öfter fällt. Sonst kämen die Enden der Listen fast nie
+    const nass = weich(clamp(0.5 + n1(s + 123, c * 0.45) * 0.43 + (misch(s + 2, c) - 0.5) * 0.34, 0, 1));
     return los(kalt ? KALT3 : t > 0.25 ? WARM3 : MILD3, nass);
   }
   function biomBei(x, h) {

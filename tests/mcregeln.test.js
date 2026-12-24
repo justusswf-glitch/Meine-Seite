@@ -295,6 +295,19 @@ test('Minecraft: Die neue Landschaft entsteht überall gleich und ohne hängende
   }
   vergleiche('mc-landschaft3', zeilen);
 });
+test('Minecraft: Jede Landschaft ist zu finden, meist nach höchstens 7000 Blöcken', () => {
+  const M = seite({ welt: 'mc' }).js('MCW'), SAATEN = 100, in7000 = Array(41).fill(0);
+  for (let i = 0; i < SAATEN; i++) {
+    M.g = M.neueWelt('überleben', i * 7919 + 3);
+    const da = new Set();
+    // die ersten 64 Blöcke sind immer Herbstwald
+    for (let d = 64; d <= 7000; d += 16) for (const x of [d, -d]) da.add(M.biomBei(x, M.hoehe(x)));
+    for (const b of da) in7000[b]++;
+  }
+  // 20 bis 29 liegen in der Unterwelt, im Ende und in Höhlen
+  const selten = in7000.flatMap((n, b) => ((b < 20 || b > 29) && n < SAATEN / 2 ? [`${M.BIOM[b].n}: ${n}`] : []));
+  assert.deepEqual(selten, [], `in weniger als der Hälfte von ${SAATEN} Welten`);
+});
 test('Minecraft: Der Startplatz ist frei, und es gibt Eingänge zu Höhlen', () => {
   const M = seite({ welt: 'mc' }).js('MCW');
   let ein = 0;

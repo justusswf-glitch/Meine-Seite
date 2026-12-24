@@ -4,5 +4,5 @@
  30 s bei 36.7/64.0, Leben 10, Werkzeug 00000, 8 Tiere, 17 Blöcke geändert 7a1ca56c / bei 22.3/62.0, Leben 10, Werkzeug 00000, 4 Tiere, 17 Blöcke geändert 9d84e756 | gespeichert da19cdc1 | Nachrichten 1764/b790d4fe
  40 s bei 36.6/64.0, Leben 10, Werkzeug 00000, 8 Tiere, 19 Blöcke geändert 7b53cacf / bei 35.0/62.0, Leben 10, Werkzeug 00000, 8 Tiere, 19 Blöcke geändert b4fd1846 | gespeichert 6bd55557 | Nachrichten 2314/f101012a
  50 s bei 40.2/62.2, Leben 10, Werkzeug 00000, 8 Tiere, 21 Blöcke geändert 313eec9b / bei 34.1/62.0, Leben 10, Werkzeug 00000, 8 Tiere, 21 Blöcke geändert 2ef9c1ff | gespeichert eb03e1bd | Nachrichten 2852/979cace9
- 60 s bei 68.0/62.8, Leben 10, Werkzeug 00000, 7 Tiere, 32 Blöcke geändert aad9242c / bei 37.7/65.0, Leben 10, Werkzeug 00000, 7 Tiere, 24 Blöcke geändert 63e8147c | gespeichert eb03e1bd | Nachrichten 3432/1c87c4da
+ 60 s bei 68.0/62.8, Leben 10, Werkzeug 00000, 7 Tiere, 32 Blöcke geändert 2eaa4f75 / bei 37.7/65.0, Leben 10, Werkzeug 00000, 7 Tiere, 24 Blöcke geändert 63e8147c | gespeichert eb03e1bd | Nachrichten 3432/1c87c4da
 Dateien: laufzeit a40c4e2b, welt-kreativ 223213d7, welt-kreativ-so 223213d7, welt-ueberleben b8607635, welt-ueberleben-so b8607635
