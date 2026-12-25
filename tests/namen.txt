@@ -488,3 +488,4 @@ Install
 Launcher
 neue Landschaft, rund um alle Bauten bleibt alles, wie es war
 ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-
+welt-{}.json

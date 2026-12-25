@@ -60,6 +60,48 @@ MC.schritt = (() => {
     } else if (X) p.f = X;
     p.k = lerp(p.k || 0, k, Math.min(1, dt * 16));
   }
+  /* Unter Wasser reicht die Luft eine Viertelminute */
+  function atme(dt, unten, rs) {
+    const { p } = MC.g;
+    if (unten) {
+      p.luft = (p.luft === undefined ? LUFT : p.luft) - dt / (1 + (rs.atmung || 0));
+      if (p.luft <= 0) {
+        p.luft = 0;
+        ouch(0, 1, 'luft');
+      }
+    } else p.luft = Math.min(LUFT, (p.luft === undefined ? LUFT : p.luft) + dt * 5);
+    MC.anzeige.luftleiste();
+  }
+  /* Fallen tut ab sechs Blöcken weh. u: worauf man landet */
+  function lande(u, fly) {
+    const { g } = MC, { p } = g;
+    const f = p.y - g.hoch;
+    if (B[u] && B[u].feder && f > 1 && !down_()) {
+      p.vy = -Math.min(15, Math.sqrt(f * 48));
+      laut('feder');
+    } else if (f > 5.4 && !fly && u !== ID.heu && !g.wk) ouch(0, (f - 5) * 0.5, 'fall');
+    else if (f > 1.5 && u) block(u, 'tritt', p.x, p.y);
+    if (f >= 30 && p.hp > 0) tue('sturz');
+    g.wk = 0;
+  }
+  /* Lava, heiße Blöcke und Kakteen */
+  function brenne(nass, tief, mitte, u) {
+    const { p } = MC.g;
+    if (nass === ID.lava || tief === ID.lava) ouch(0, 2, 'feuer');
+    else if ((B[mitte] && B[mitte].heiss) || (u === ID.magma && p.gr)) ouch(0, 0.5, 'feuer');
+    for (const s of [-1, 1])
+      for (const y of [0.4, 1.4]) if (at(Math.floor(p.x + s * 0.36), Math.floor(p.y - y)) === ID.kaktus) ouch(-s, 0.5);
+  }
+  function heile(dt) {
+    const { p } = MC.g;
+    if ((p.reg += dt) > 8) {
+      p.reg = 0;
+      if (p.hp < HERZEN) {
+        p.hp = Math.min(HERZEN, p.hp + 1);
+        MC.anzeige.hearts();
+      }
+    }
+  }
   function laufe(dt) {
     const { g, zs } = MC;
     const p = g.p,
@@ -81,15 +123,7 @@ MC.schritt = (() => {
       if (nass && nass !== ID.lava && p.vy > 5) platsch(px, Math.floor(p.y - 0.6), '#bfe0ff', 12);
     }
     unter(kopf);
-    /* Unter Wasser reicht die Luft eine Viertelminute */
-    if (kopf && !fly) {
-      p.luft = (p.luft === undefined ? LUFT : p.luft) - dt / (1 + (rs.atmung || 0));
-      if (p.luft <= 0) {
-        p.luft = 0;
-        ouch(0, 1, 'luft');
-      }
-    } else p.luft = Math.min(LUFT, (p.luft === undefined ? LUFT : p.luft) + dt * 5);
-    MC.anzeige.luftleiste();
+    atme(dt, kopf && !fly, rs);
     // wer länger läuft, wird schneller
     p.kb = (p.kb || 0) - dt;
     p.inv -= dt;
@@ -150,18 +184,8 @@ MC.schritt = (() => {
       const a = Math.floor(p.x + X * 0.8), y = Math.floor(p.y - 0.5);
       if (fest(a, y) && !fest(a, y - 1) && !fest(a, y - 2) && !fest(px, y - 2)) p.vy = -8.6;
     }
-    /* Fallen tut ab sechs Blöcken weh */
     const u = at(Math.floor(p.x), Math.floor(p.y + 0.1));
-    if (p.gr) {
-      const f = p.y - g.hoch;
-      if (B[u] && B[u].feder && f > 1 && !down_()) {
-        p.vy = -Math.min(15, Math.sqrt(f * 48));
-        laut('feder');
-      } else if (f > 5.4 && !fly && u !== ID.heu && !g.wk) ouch(0, (f - 5) * 0.5, 'fall');
-      else if (f > 1.5 && u) block(u, 'tritt', p.x, p.y);
-      if (f >= 30 && p.hp > 0) tue('sturz');
-      g.wk = 0;
-    }
+    if (p.gr) lande(u, fly);
     if (p.y > WY + 14 && !fly) {
       p.inv = 0;
       ouch(0, 99, 'luft');
@@ -170,20 +194,93 @@ MC.schritt = (() => {
     if (p.gr || nass || leiter || netz || fly || p.y < g.hoch) g.hoch = p.y;
     durchPortal();
     if (!fly) {
-      if (nass === ID.lava || tief === ID.lava) ouch(0, 2, 'feuer');
-      else if ((B[mitte] && B[mitte].heiss) || (u === ID.magma && p.gr)) ouch(0, 0.5, 'feuer');
-      for (const s of [-1, 1])
-        for (const y of [0.4, 1.4])
-          if (at(Math.floor(p.x + s * 0.36), Math.floor(p.y - y)) === ID.kaktus) ouch(-s, 0.5);
-      if ((p.reg += dt) > 8) {
-        p.reg = 0;
-        if (p.hp < HERZEN) {
-          p.hp = Math.min(HERZEN, p.hp + 1);
-          MC.anzeige.hearts();
-        }
-      }
+      brenne(nass, tief, mitte, u);
+      heile(dt);
     }
     return X;
+  }
+  /* Was die Hand tut: mit F vor sich, sonst da, wohin man zeigt */
+  function hand(dt) {
+    const { g } = MC, { p } = g;
+    if (ST.keys.has('KeyF')) {
+      const fx = Math.floor(p.x + p.f * 0.8),
+        c = down_()
+          ? { x: Math.floor(p.x), y: Math.floor(p.y + 0.1) }
+          : solid(fx, Math.floor(p.y - 1.4))
+            ? { x: fx, y: Math.floor(p.y - 1.4) }
+            : { x: fx, y: Math.floor(p.y - 0.4) };
+      if ((g.kf = (g.kf || 0) - dt) <= 0 && strike(c)) g.kf = 0.35;
+      else mine(c, dt);
+    } else if (MC.ptr && MC.act_) {
+      const c = cell();
+      if ((MC.act_ === 'hit' || MC.act_ === 'mine') && (g.kf = (g.kf || 0) - dt) <= 0 && strike(c)) g.kf = 0.35;
+      else if (MC.act_ === 'hit') {
+        if (g.kf <= 0) MC.act_ = 'mine';
+      } else if (MC.act_ === 'mine') mine(c, dt);
+      else place(c);
+    } else g.br = null;
+  }
+  /* Wer ein Monster oder Geschoss berührt, nimmt Schaden */
+  function begegne(e, dt) {
+    const { g } = MC, { p } = g;
+    const M = MOB[e.typ];
+    e.walk = (e.walk || 0) + Math.min(9, Math.abs(e.vx || 0)) * dt * 2.8;
+    if (
+      M.dmg &&
+      (M.feind === 1 || M.gesch || e.b || e.zorn > 0) &&
+      !e.weg &&
+      !(e.typ === 'pfeil' && e.von && e.alter < 0.1) &&
+      Math.abs(e.x - p.x) < M.w + 0.3 &&
+      e.y > p.y - 1.75 &&
+      e.y - M.h < p.y
+    ) {
+      if (ouch(Math.sign(p.x - e.x) || 1, M.dmg, e.typ === 'feuerball' || e.typ === 'drachenfeuer' ? 'feuer' : '')) {
+        if (e.typ === 'schwebe') {
+          p.hebt = 3;
+          tue('schwebe');
+        }
+        if (e.typ === 'wind') p.vy = -12;
+        const d = zv('ruest').dornen;
+        if (d && !M.gesch && Math.random() < d * 0.2 && !g.on) {
+          laut('dornen');
+          if (treffer(e, p, 0, {})) {
+            platzt(e);
+            besiegt(e.typ);
+          }
+        }
+      }
+      if (M.gesch) e.weg = 1;
+    }
+    rufe(e, M, dt);
+  }
+  /* Jedes Tier meldet sich ab und zu mit seiner eigenen Stimme, Geschosse beim Abschuss */
+  function rufe(e, M, dt) {
+    if (M.gesch) {
+      if (!e.laut) {
+        e.laut = 1;
+        tier(e.typ, 'ruf', e.x, e.y);
+      }
+    } else if (!M.ding && (e.ru = (e.ru === undefined ? (kennt(e.typ), rnd(0.5, 9)) : e.ru) - dt) <= 0) {
+      e.ru = e.typ === 'drache' ? rnd(4, 9) : e.b ? rnd(3, 8) : rnd(7, 20);
+      tier(e.typ, 'ruf', e.x, e.y);
+    }
+  }
+  /* Teilchen und aufsteigende Zahlen */
+  function verwehe(dt) {
+    const { g } = MC;
+    if (!MC.einstellungen.wahl('teile')) g.fx = [];
+    for (const f of g.fx) {
+      f.l -= dt;
+      f.vy += 18 * dt;
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+    }
+    g.fx = g.fx.filter(f => f.l > 0);
+    for (const x of g.tx) {
+      x.l -= dt;
+      x.y -= dt;
+    }
+    g.tx = g.tx.filter(x => x.l > 0);
   }
   function update(dt) {
     const { g } = MC;
@@ -207,79 +304,12 @@ MC.schritt = (() => {
       gang(dt, [p]);
     }
     laufe(dt);
-    if (ST.keys.has('KeyF')) {
-      const fx = Math.floor(p.x + p.f * 0.8),
-        c = down_()
-          ? { x: Math.floor(p.x), y: Math.floor(p.y + 0.1) }
-          : solid(fx, Math.floor(p.y - 1.4))
-            ? { x: fx, y: Math.floor(p.y - 1.4) }
-            : { x: fx, y: Math.floor(p.y - 0.4) };
-      if ((g.kf = (g.kf || 0) - dt) <= 0 && strike(c)) g.kf = 0.35;
-      else mine(c, dt);
-    } else if (MC.ptr && MC.act_) {
-      const c = cell();
-      if ((MC.act_ === 'hit' || MC.act_ === 'mine') && (g.kf = (g.kf || 0) - dt) <= 0 && strike(c)) g.kf = 0.35;
-      else if (MC.act_ === 'hit') {
-        if (g.kf <= 0) MC.act_ = 'mine';
-      } else if (MC.act_ === 'mine') mine(c, dt);
-      else place(c);
-    } else g.br = null;
+    hand(dt);
     if (!g.on) critters(dt, [p]);
-    for (const e of g.crit) {
-      const M = MOB[e.typ];
-      e.walk = (e.walk || 0) + Math.min(9, Math.abs(e.vx || 0)) * dt * 2.8;
-      if (
-        M.dmg &&
-        (M.feind === 1 || M.gesch || e.b || e.zorn > 0) &&
-        !e.weg &&
-        !(e.typ === 'pfeil' && e.von && e.alter < 0.1) &&
-        Math.abs(e.x - p.x) < M.w + 0.3 &&
-        e.y > p.y - 1.75 &&
-        e.y - M.h < p.y
-      ) {
-        if (ouch(Math.sign(p.x - e.x) || 1, M.dmg, e.typ === 'feuerball' || e.typ === 'drachenfeuer' ? 'feuer' : '')) {
-          if (e.typ === 'schwebe') {
-            p.hebt = 3;
-            tue('schwebe');
-          }
-          if (e.typ === 'wind') p.vy = -12;
-          const d = zv('ruest').dornen;
-          if (d && !M.gesch && Math.random() < d * 0.2 && !g.on) {
-            laut('dornen');
-            if (treffer(e, p, 0, {})) {
-              platzt(e);
-              besiegt(e.typ);
-            }
-          }
-        }
-        if (M.gesch) e.weg = 1;
-      }
-      /* Jedes Tier meldet sich ab und zu mit seiner eigenen Stimme, Geschosse beim Abschuss */
-      if (M.gesch) {
-        if (!e.laut) {
-          e.laut = 1;
-          tier(e.typ, 'ruf', e.x, e.y);
-        }
-      } else if (!M.ding && (e.ru = (e.ru === undefined ? (kennt(e.typ), rnd(0.5, 9)) : e.ru) - dt) <= 0) {
-        e.ru = e.typ === 'drache' ? rnd(4, 9) : e.b ? rnd(3, 8) : rnd(7, 20);
-        tier(e.typ, 'ruf', e.x, e.y);
-      }
-    }
+    for (const e of g.crit) begegne(e, dt);
     for (const b of g.tnt) if ((b.t -= dt) <= 0) knall(b.x + 0.5, b.y + 0.5, 3, true);
     g.tnt = g.tnt.filter(b => b.t > 0);
-    if (!MC.einstellungen.wahl('teile')) g.fx = [];
-    for (const f of g.fx) {
-      f.l -= dt;
-      f.vy += 18 * dt;
-      f.x += f.vx * dt;
-      f.y += f.vy * dt;
-    }
-    g.fx = g.fx.filter(f => f.l > 0);
-    for (const x of g.tx) {
-      x.l -= dt;
-      x.y -= dt;
-    }
-    g.tx = g.tx.filter(x => x.l > 0);
+    verwehe(dt);
     takt(dt, g.lage);
     cam(MC.einstellungen.wahl('kamera') ? Math.min(1, dt * 8) : 1);
     if ((g.lt = (g.lt || 0) - dt) <= 0) {

@@ -58,20 +58,16 @@ MC.benutzen = (() => {
     } else note('Wieder zu Hause.');
     store();
   }
-  /* Dinge in der Hand, die man benutzt statt setzt. Wahr, wenn n so etwas ist. */
-  function benutze(n, q, c) {
-    if (!q.nutzt && !q.springt) return false;
-    const p = MC.g.p, b = at(c.x, c.y), nahDran = MC.graben.inReach(c);
-    if (MC.g.pl) return true;
-    MC.g.pl = c.x + ',' + c.y;
-    p.arm = 0.2;
-    if (n === ID.eimer) {
+  /* Was die Dinge in der Hand tun: n das Ding, q sein Eintrag, c der Block, b was dort ist, nahDran in Reichweite */
+  const NUTZEN = {
+    /* Schöpft aus einer Quelle */
+    eimer({ n, c, b, nahDran }) {
       const f = nahDran && B[b] && B[b].fl && !B[b].pg ? b : 0;
       if (!f) {
         MC.graben.seltener('Mit dem Eimer schöpfst du aus einer Quelle: ruhiges Wasser oder ruhige Lava.');
-        return true;
+        return;
       }
-      if (MC.graben.zu(c)) return true;
+      if (MC.graben.zu(c)) return;
       take(n, 1);
       if (MC.g.on) Netz.sag(['n', c.x, c.y, 4]);
       else {
@@ -79,38 +75,39 @@ MC.benutzen = (() => {
         MC.graben.fund(f === ID.lava ? ID.lavaeimer : ID.wassereimer, 1, c.x, c.y);
       }
       laut('schoepf', c.x, c.y);
-      return true;
-    }
-    if (q.giesst) {
-      if (!nahDran || (!passt(c.x, c.y) && !(b && B[b].soft && !B[b].fl)) || MC.graben.zu(c)) return true;
+    },
+    /* Volle Eimer */
+    giesst({ n, q, c, b, nahDran }) {
+      if (!nahDran || (!passt(c.x, c.y) && !(b && B[b].soft && !B[b].fl)) || MC.graben.zu(c)) return;
       if (q.giesst === ID.wasser && c.y > GLUT) {
         laut('zisch', c.x, c.y);
         MC.kampf.platsch(c.x, c.y, '#d8d8d8');
         MC.graben.seltener('Hier unten verdampft Wasser sofort.');
-        return true;
+        return;
       }
       if (MC.g.on && q.giesst === ID.lava) {
         MC.graben.seltener('Online bleibt Lava im Eimer, damit alle Bauten stehen bleiben.');
-        return true;
+        return;
       }
       set(c.x, c.y, q.giesst);
       if (MC.g.on) Netz.sag(['s', c.x, c.y, q.giesst]);
       take(n, 1);
       give(ID.eimer);
       laut('giess', c.x, c.y);
-      return true;
-    }
-    if (n === ID.auge) {
+    },
+    /* Enderauge: in den Rahmen setzen oder werfen, dann zeigt es zur Festung */
+    auge({ n, c, b, nahDran }) {
+      const { p } = MC.g;
       if (b === ID.rahmen && nahDran) {
         auge(c);
-        return true;
+        return;
       }
       if (p.x > ENDM) {
         MC.graben.seltener('Hier unten zeigt das Auge nichts mehr an.');
-        return true;
+        return;
       }
       const f = naechsteFeste(p.x);
-      if (!f) return true;
+      if (!f) return;
       const d = Math.round(f[0] + 58 - p.x), tief = Math.round(f[1] - p.y);
       MC.g.fx.push(
         ...Array.from({ length: 14 }, (_, i) => ({
@@ -126,9 +123,10 @@ MC.benutzen = (() => {
           : `Das Auge fliegt nach ${d < 0 ? 'links' : 'rechts'}, noch ${Math.abs(d)} Blöcke.`,
         4200
       );
-      return true;
-    }
-    if (n === ID.endkristall) {
+    },
+    /* Ruft den Drachen zurück */
+    endkristall({ n, c }) {
+      const { p } = MC.g;
       if (MC.g.on ? p.x > ENDM && Math.abs(p.x - ENDX) < 7 : beschwoere(p.x)) {
         if (MC.g.on) Netz.sag(['n', c.x, c.y, 5]);
         take(n, 1);
@@ -139,9 +137,9 @@ MC.benutzen = (() => {
         MC.graben.seltener(
           'Damit rufst du den besiegten Drachen zurück: Stell dich dafür im Ende an das Ausgangsportal.'
         );
-      return true;
-    }
-    if (n === ID.windkugel) {
+    },
+    windkugel({ n }) {
+      const { p } = MC.g;
       take(n, 1);
       p.vy = -15;
       p.vx += (p.lx || p.f) * 3;
@@ -151,16 +149,17 @@ MC.benutzen = (() => {
       laut('wind');
       MC.kampf.platsch(Math.floor(p.x), Math.floor(p.y), '#d8e8ff', 16);
       tue('wind');
-      return true;
-    }
-    if (n === ID.erfahrung) {
+    },
+    erfahrung({ n }) {
+      const { p } = MC.g;
       take(n, 1);
       xp(3 + Math.floor(Math.random() * 9));
       laut('glasbruch');
       MC.kampf.platsch(Math.floor(p.x + p.f), Math.floor(p.y - 1), '#a8e83c', 14);
-      return true;
-    }
-    if (q.springt) {
+    },
+    /* Chorusfrucht: springt an einen Platz in der Nähe */
+    springt({ n, q }) {
+      const { p } = MC.g;
       for (let i = 0; i < 30; i++) {
         const x = p.x + rnd(-7, 7);
         let y = Math.round(p.y + rnd(-5, 5));
@@ -176,11 +175,20 @@ MC.benutzen = (() => {
           p.vy = 0;
           MC.g.hoch = p.y;
           laut('teleport');
-          return true;
+          return;
         }
       }
-      return true;
-    }
+    },
+  };
+  const NUTZT = new Map(['eimer', 'auge', 'endkristall', 'windkugel', 'erfahrung'].map(k => [ID[k], NUTZEN[k]]));
+  /* Dinge in der Hand, die man benutzt statt setzt. Wahr, wenn n so etwas ist. */
+  function benutze(n, q, c) {
+    if (!q.nutzt && !q.springt) return false;
+    if (MC.g.pl) return true;
+    const tu = NUTZT.get(n) || (q.giesst ? NUTZEN.giesst : q.springt && NUTZEN.springt);
+    MC.g.pl = c.x + ',' + c.y;
+    MC.g.p.arm = 0.2;
+    if (tu) tu({ n, q, c, b: at(c.x, c.y), nahDran: MC.graben.inReach(c) });
     return true;
   }
   function auge(c) {

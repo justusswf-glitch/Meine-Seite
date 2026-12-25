@@ -82,14 +82,24 @@ MC.bauwerke = (() => {
     11: ['fichte', '', 'schieferdach', 3], 10: ['fichte', '', 'holzdach', 3], 7: ['akazie', '', 'strohdach', 5],
     13: ['eiche', '', 'pilzr', 1],
   };
-  function bauen(w, put) {
-    const [art, x, n, bi] = w,
-      s = MC.g.s,
-      Z = i => misch(s + 42, x, i),
-      fuss = (X, y, m) => {
-        for (let Y = y; Y <= hoehe(X) && Y < y + 14; Y++) put(X, Y, m);
-      };
-    if (art === 'dorf') {
+  /* Kasten aus Wänden w und Inhalt i, unten links bei X, Y. w ist ein Block oder eine Funktion der Stelle */
+  const kastenMit =
+    put =>
+    (X, Y, b0, h, w, i = 0) => {
+      for (let q = 0; q < b0; q++)
+        for (let k = 0; k < h; k++)
+          put(
+            X + q,
+            Y - k,
+            q === 0 || q === b0 - 1 || k === 0 || k === h - 1 ? (typeof w === 'function' ? w(q, k) : w) : i
+          );
+    };
+  /* Wie jedes Bauwerk aussieht. x: linke Ecke, bi: Landschaft, put(X, Y, Block) setzt, Z(i): fester Zufall des
+     Bauwerks,
+     fuss(X, y, m): Fundament aus m bis zum Boden */
+  const BAU = {
+    /* Vier Häuser und ein kleines Feld */
+    dorf({ x, bi, put, Z, fuss }) {
       const D = DORF[bi],
         hz = D ? D[3] : los([1, 1, 2, 0], Z(0)),
         wand = D && B[ID[D[0]]] ? ID[D[0]] : BRETT[hz],
@@ -121,8 +131,8 @@ MC.bauwerke = (() => {
             for (let r = 0; r < 3; r++) put(q, h + r, 2);
           }
       }
-    }
-    if (art === 'pyramide') {
+    },
+    pyramide({ x, put, fuss }) {
       const y = hoehe(x + 15) + 2;
       for (let r = 0; r < 15; r++)
         for (let q = r; q < 31 - r; q++) put(x + q, y - r, q === r || q === 30 - r ? ID.sandstein_z : ID.sandstein);
@@ -136,8 +146,13 @@ MC.bauwerke = (() => {
       put(x + 11, y - 1, ID.sandstein_s);
       put(x + 19, y - 4, ID.kette);
       for (let q = 0; q < 31; q++) fuss(x + q, y + 1, ID.sandstein);
-    }
-    if (art === 'ruine') {
+      if (frueher(x)) return;
+      put(x + 14, y - 1, ID.platteS);
+      for (const q of [13, 14, 15]) put(x + q, y, q === 14 ? ID.tnt : ID.terra + 6);
+      put(x + 16, y, ID.tnt);
+      put(x + 12, y, ID.tnt);
+    },
+    ruine({ x, put, Z, fuss }) {
       const y = Math.min(hoehe(x), hoehe(x + 13));
       for (let q = 0; q < 14; q++) {
         fuss(x + q, y, ID.moosbruch);
@@ -148,8 +163,8 @@ MC.bauwerke = (() => {
       }
       put(x + 6, y - 1, ID.truhe);
       put(x + 9, y - 1, Z(99) < 0.5 ? ID.netz : ID.kerze);
-    }
-    if (art === 'tempel') {
+    },
+    tempel({ x, put, fuss }) {
       const y = hoehe(x + 11);
       for (let q = 0; q < 22; q++) {
         fuss(x + q, y, ID.prismarin_z);
@@ -175,8 +190,8 @@ MC.bauwerke = (() => {
       put(x + 8, y - 1, ID.truhe);
       put(x + 13, y - 1, ID.truhe);
       put(x + 10, y - 1, ID.goldb);
-    }
-    if (art === 'wrack') {
+    },
+    wrack({ x, put, Z }) {
       const y = hoehe(x + 11) + 1, hz = los([1, 3, 6], Z(0));
       for (let q = 0; q < 22; q++) {
         const t = q < 3 ? 3 - q : q > 18 ? q - 18 : 0;
@@ -188,18 +203,9 @@ MC.bauwerke = (() => {
       for (let k = 0; k < 7; k++) if (Z(200 + k) > 0.2) put(x + 10, y - 6 - k, STAMM[hz]);
       put(x + 15, y - 1, ID.truhe);
       put(x + 6, y - 1, ID.truhe);
-    }
-    /* Zweite Lieferung. kasten: Wände w und Inhalt i, unten links bei X, Y */
-    const kasten = (X, Y, b0, h, w0, i = 0) => {
-      for (let q = 0; q < b0; q++)
-        for (let k = 0; k < h; k++)
-          put(
-            X + q,
-            Y - k,
-            q === 0 || q === b0 - 1 || k === 0 || k === h - 1 ? (typeof w0 === 'function' ? w0(q, k) : w0) : i
-          );
-    };
-    if (art === 'iglu') {
+    },
+    /* Unter der Falltür liegt ein Keller */
+    iglu({ x, put, Z, fuss, kasten }) {
       const y = hoehe(x + 6);
       for (let q = 0; q < 11; q++) {
         const h = [1, 3, 4, 5, 5, 5, 5, 5, 4, 3, 1][q];
@@ -221,8 +227,8 @@ MC.bauwerke = (() => {
       put(x + 2, y + 15, ID.truhe);
       put(x + 3, y + 15, ID.kessel);
       put(x + 9, y + 15, ID.netz);
-    }
-    if (art === 'dschungel') {
+    },
+    dschungel({ x, put, Z, fuss, kasten }) {
       const y = hoehe(x + 13),
         M0 = (q, k) => (Z(q * 5 + k * 3) < 0.55 ? ID.moosbruch : ID.bruch);
       for (let q = 0; q < 26; q++) fuss(x + q, y, ID.moosbruch);
@@ -242,8 +248,8 @@ MC.bauwerke = (() => {
       put(x + 18, y - 8, ID.ranken);
       put(x + 3, y - 6, ID.ranken);
       put(x + 21, y - 9, ID.ranken);
-    }
-    if (art === 'huette') {
+    },
+    huette({ x, put, kasten }) {
       const y = Math.min(hoehe(x + 1), hoehe(x + 9), SEE - 1);
       for (const q of [1, 9]) for (let k = 0; k < 20 && y - 2 + k <= hoehe(x + q); k++) put(x + q, y - 2 + k, STAMM[1]);
       for (let q = 0; q < 11; q++) put(x + q, y - 3, BRETT[3]);
@@ -257,8 +263,8 @@ MC.bauwerke = (() => {
       put(x + 8, y - 4, ID.truhe);
       put(x + 9, y - 6, 0);
       for (let k = -2; k < 3; k++) put(x, y - 1 + k, ID.leiter);
-    }
-    if (art === 'posten') {
+    },
+    posten({ x, put, fuss, kasten }) {
       const y = hoehe(x + 6);
       for (let q = 0; q < 13; q++) fuss(x + q, y, ID.bruch);
       for (let s0 = 0; s0 < 4; s0++)
@@ -283,8 +289,9 @@ MC.bauwerke = (() => {
       put(x + 6, y - 3, ID.laterne);
       put(x + 6, y - 8, ID.laterne);
       put(x + 6, y - 13, ID.laterne);
-    }
-    if (art === 'anwesen') {
+    },
+    /* Drei Stockwerke mit je vier Zimmern, was darin steht, lost die Saat */
+    anwesen({ x, put, Z, fuss, kasten }) {
       const y = hoehe(x + 23);
       for (let q = 0; q < 46; q++) fuss(x + q, y, ID.bruch);
       for (let s0 = 0; s0 < 3; s0++) {
@@ -325,8 +332,8 @@ MC.bauwerke = (() => {
         put(x + 45, y - k, ID.tuer);
       }
       for (let r = 0; r < 7; r++) for (let q = r * 3; q < 46 - r * 3; q++) put(x + q, y - 19 - r, ID.schieferdach);
-    }
-    if (art === 'monument') {
+    },
+    monument({ x, put, Z }) {
       const y = hoehe(x + 22) + 1;
       for (let r = 0; r < 4; r++)
         for (let q = r * 5; q < 44 - r * 5; q++)
@@ -360,8 +367,8 @@ MC.bauwerke = (() => {
       for (let q = 0; q < 5; q++) for (let k = 0; k < 2; k++) put(x + 10 + q, y - 1 - k, ID.nassschwamm);
       put(x + 21, y - 16, ID.truhe);
       put(x + 35, y - 1, ID.truhe);
-    }
-    if (art === 'portal') {
+    },
+    portal({ x, put, Z }) {
       const y = hoehe(x + 5);
       for (let q = -1; q < 12; q++)
         for (let k = 0; k < 4; k++)
@@ -374,8 +381,8 @@ MC.bauwerke = (() => {
       put(x + 9, y - 1, ID.goldb);
       put(x + 10, y - 1, ID.truhe);
       put(x, y - 1, ID.lava);
-    }
-    if (art === 'brunnen') {
+    },
+    brunnen({ x, put, fuss }) {
       const y = hoehe(x + 4);
       for (let q = 0; q < 9; q++) fuss(x + q, y, ID.sandstein);
       for (let q = 2; q < 7; q++)
@@ -386,14 +393,14 @@ MC.bauwerke = (() => {
       }
       for (let q = 1; q < 8; q++) put(x + q, y - 5, ID.sandstein_p);
       put(x + 4, y - 6, ID.sandstein_g);
-    }
-    if (art === 'pyramide' && !frueher(x)) {
-      const y = hoehe(x + 15) + 2;
-      put(x + 14, y - 1, ID.platteS);
-      for (const q of [13, 14, 15]) put(x + q, y, q === 14 ? ID.tnt : ID.terra + 6);
-      put(x + 16, y, ID.tnt);
-      put(x + 12, y, ID.tnt);
-    }
+    },
+  };
+  function bauen([art, x, , bi], put) {
+    const Z = i => misch(MC.g.s + 42, x, i),
+      fuss = (X, y, m) => {
+        for (let Y = y; Y <= hoehe(X) && Y < y + 14; Y++) put(X, Y, m);
+      };
+    BAU[art]({ x, bi, put, Z, fuss, kasten: kastenMit(put) });
   }
-  return { SW, UW, UH, bauwerk, bauen };
+  return { SW, UW, UH, bauwerk, kastenMit, bauen };
 })();

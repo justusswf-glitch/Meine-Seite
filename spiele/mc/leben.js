@@ -159,9 +159,190 @@ MC.leben = (() => {
           }
       }
   }
+  const SCHWERE = { feuerball: 0, schall: 0, trank: 9, schwebe: 0, strahl: 0, wind: 0, drachenfeuer: 0, atem: 2 };
+  /* Pfeile, Feuerbälle und alles andere, was fliegt und trifft. Abgewehrte (von) treffen andere Tiere */
+  function geschoss(e, M, dt, { dx, dy }) {
+    const { g } = MC;
+    const G = SCHWERE[e.typ];
+    e.vy += (G === undefined ? 5 : G) * dt;
+    if (e.typ === 'schwebe') {
+      const q = Math.hypot(dx, dy + 0.3) || 1;
+      e.vx = lerp(e.vx, (dx / q) * M.v, dt * 2);
+      e.vy = lerp(e.vy, ((dy + 0.3) / q) * M.v, dt * 2);
+    }
+    e.x += e.vx * dt;
+    e.y += e.vy * dt;
+    const X = Math.floor(e.x), Y = Math.floor(e.y - 0.1);
+    if ((solid(X, Y) && !B[at(X, Y)].halb) || e.alter > (e.typ === 'atem' ? 1.6 : 4)) e.weg = 1;
+    if (e.von) {
+      const z = g.crit.find(q => {
+        const N = MOB[q.typ];
+        return !N.gesch && !N.ding && Math.abs(q.x - e.x) < N.w + 0.15 && e.y < q.y && e.y > q.y - N.h;
+      });
+      if (z) {
+        e.weg = 1;
+        z.hp -= 2;
+        z.hit = 0.15;
+        z.zorn = 5;
+        if (z.hp <= 0 && !MOB[z.typ].boss) z.weg = 1;
+      }
+    }
+  }
+  /* Der Eisengolem schlägt Monster in seiner Nähe */
+  function golem(e, dt) {
+    const { g } = MC;
+    if (e.typ === 'eisengolem' && (e.s = (e.s || 0) - dt) <= 0) {
+      const z = g.crit.find(
+        q => MOB[q.typ].feind === 1 && !MOB[q.typ].boss && Math.abs(q.x - e.x) < 2.4 && Math.abs(q.y - e.y) < 2
+      );
+      if (z) {
+        e.s = 1.2;
+        z.hp -= 7;
+        z.vy = -9;
+        z.kb = 0.4;
+        z.hit = 0.15;
+        if (z.hp <= 0) z.weg = 1;
+      }
+    }
+  }
+  /* Wie sich jede Art bewegt. Aus der Lage: p der nächste Spieler, dx, dy, d wie weit er weg ist, boese greift an,
+     flucht läuft weg, nass im Wasser, w Richtung, schnell Tempo */
+  const GANG = {
+    fest(e, M, dt) {
+      e.vx = e.vy = 0;
+      e.gr = true;
+    },
+    flug(e, M, dt, { p, dx, boese, flucht, w }) {
+      const zy = boese ? p.y - (M.schuss ? 4 : 1.4) : e.y + Math.sin(e.p * 2) * 1.2;
+      e.vx = lerp(e.vx, (M.schuss && boese && Math.abs(dx) < 5 ? -w * 0.4 : w || e.f * 0.6) * M.v, dt * 3);
+      if (e.kb <= 0)
+        e.vy = lerp(
+          e.vy,
+          clamp((zy - e.y) * 1.5, -3, 3) + (solid(Math.floor(e.x), Math.floor(e.y + 0.6)) ? -2 : 0),
+          dt * 3
+        );
+      // umdrehen nur, wer noch auf die Wand zufliegt: Der Schwung hält länger an als ein Bild
+      if (e.wall && !boese && !flucht && e.vx * e.f > 0) e.f = e.r = -e.f;
+    },
+    schwimm(e, M, dt, { dy, boese, flucht, nass, w, schnell }) {
+      if (nass) {
+        e.vx = lerp(e.vx, w * M.v * schnell || e.f * 0.5, dt * 3);
+        e.vy = lerp(e.vy, boese ? clamp(dy, -2, 2) : Math.sin(e.p) * 0.5, dt * 3);
+        if (!fluessig(Math.floor(e.x), Math.floor(e.y - M.h)) && e.vy < 0) e.vy = 0.6;
+        if (e.wall && !boese && !flucht && e.vx * e.f > 0) e.r = e.f = -e.f;
+      } else {
+        e.vy = Math.min(16, e.vy + 26 * dt);
+        if (e.gr && Math.random() < dt * 3) {
+          e.vy = -4;
+          e.vx = rnd(-2, 2);
+        }
+      }
+    },
+    huepf(e, M, dt, { w }) {
+      if (e.gr) {
+        e.vx *= 0.8;
+        if ((e.sp2 = (e.sp2 || 0.5) - dt) <= 0 && (w || M.feind)) {
+          e.sp2 = rnd(0.6, 1.3);
+          e.vy = -7.4;
+          e.vx = (w || pick([-1, 1])) * M.v;
+        }
+      }
+    },
+    lauf(e, M, dt, { p, boese, w, schnell }) {
+      e.vx = lerp(e.vx, (e.zu > 0 ? 0 : w) * M.v * schnell, Math.min(1, dt * 8));
+      if (e.wall && w) {
+        if (M.klettert && boese) e.vy = -4;
+        else if (e.gr) e.vy = -8.6;
+        else if (!boese && Math.random() < dt * 2) e.f = e.r = -e.f;
+      }
+      // Wer ihn ansieht, hält ihn auf
+      if (e.typ === 'knarz' && boese && (p.f || 1) === Math.sign(e.x - p.x)) e.vx = 0;
+      /* Friedliche laufen nicht über Kanten */
+      if (
+        !boese &&
+        e.gr &&
+        w &&
+        !solid(Math.floor(e.x + w * 0.7), Math.floor(e.y + 0.5)) &&
+        !solid(Math.floor(e.x + w * 0.7), Math.floor(e.y + 1.5)) &&
+        !solid(Math.floor(e.x + w * 0.7), Math.floor(e.y + 2.5))
+      ) {
+        e.vx = 0;
+        e.r = e.f = -e.f;
+      }
+    },
+  };
+  /* Alles, was auf Beinen steht, fällt und treibt im Wasser oben. Nach einem Treffer fliegt es erst einmal */
+  function amBoden(e, M, dt, lage) {
+    const { p, d, boese, nass } = lage;
+    e.vy = Math.min(16, e.vy + 26 * dt);
+    if (nass) e.vy = Math.max(-2.4, e.vy - 44 * dt);
+    if (e.kb <= 0) GANG[M.art === 'huepf' ? 'huepf' : 'lauf'](e, M, dt, lage);
+    if (e.typ === 'enderman' && boese && d > 6 && Math.random() < dt * 0.5) {
+      const X = Math.floor(p.x + rnd(-4, 4)), Y = dach(X);
+      if (Math.abs(Y - p.y) < 8 && !hits(X + 0.5, Y - 0.01, M.w, M.h, 1)) {
+        e.x = X + 0.5;
+        e.y = Y - 0.01;
+      }
+    }
+  }
+  function schiessen(e, M, dt, { p, dx, d, boese, nass }, neu) {
+    if (
+      M.schuss &&
+      boese &&
+      d < 14 &&
+      (M.art !== 'schwimm' || nass) &&
+      (e.s = (e.s === undefined ? 1.2 : e.s) - dt) <= 0
+    ) {
+      e.s = M.boss ? 3.2 : rnd(1.8, 2.8);
+      const G = MOB[M.schuss],
+        q = neuTier(M.schuss, e.x + Math.sign(dx) * 0.3, e.y - M.h * 0.7),
+        L = Math.hypot(dx, p.y - 1 - q.y) || 1;
+      q.vx = (dx / L) * G.v;
+      q.vy =
+        ((p.y - 1 - q.y) / L) * G.v -
+        (M.schuss === 'pfeil' || M.schuss === 'spucke' ? (0.6 * L) / 4 : M.schuss === 'trank' ? L * 0.6 : 0);
+      neu.push(q);
+    }
+  }
+  /* Creeper: erst zischen, dann knallen. Wer weit genug weggeht, entkommt */
+  function zuenden(e, M, dt, { d, boese }) {
+    if (M.knall && boese) {
+      if (d < 2.4 && !(e.zu > 0)) e.zu = 1.3;
+      if (e.zu > 0) {
+        e.zu -= dt;
+        if (d > 4.5) e.zu = 0;
+        else if (e.zu <= 0) {
+          e.weg = 1;
+          um.sag('knall', e.x, e.y - 0.8, 2);
+        }
+      }
+    }
+  }
+  /* Weg ist, wer weit weg ist. Monster der Nacht verschwinden im Hellen. */
+  function bleibt(e, dt, ps) {
+    const M = MOB[e.typ];
+    return (
+      !e.weg &&
+      e.y < WY + 4 &&
+      ps.some(
+        p =>
+          Math.abs(e.x - p.x) < (e.typ === 'drache' || M.ding ? 260 : M.boss ? 90 : 46) &&
+          Math.abs(e.y - p.y) < (M.ding || M.boss ? 200 : 60)
+      ) &&
+      !(
+        M.feind === 1 &&
+        !M.boss &&
+        M.wo !== 'glut' &&
+        M.wo !== 'wasser' &&
+        M.wo !== 'ende' &&
+        !M.ort &&
+        Math.random() < dt * 0.5 &&
+        hell(Math.floor(e.x), Math.max(0, Math.floor(e.y - 0.5))) > 0.75
+      )
+    );
+  }
   /* ps sind alle Spieler der Welt, online rechnet das der Server. um.sag sagt Bescheid: knall x y r, wenn ein Creeper
      hochgeht */
-  const SCHWERE = { feuerball: 0, schall: 0, trank: 9, schwebe: 0, strahl: 0, wind: 0, drachenfeuer: 0, atem: 2 };
   function critters(dt, ps) {
     const { g } = MC;
     for (const p of ps) if (Math.random() < dt * 0.7) erscheine(p);
@@ -178,30 +359,7 @@ MC.leben = (() => {
       e.zorn -= dt;
       const dx = p.x - e.x, dy = p.y - 1 - (e.y - M.h / 2), d = Math.hypot(dx, dy);
       if (M.gesch) {
-        const G = SCHWERE[e.typ];
-        e.vy += (G === undefined ? 5 : G) * dt;
-        if (e.typ === 'schwebe') {
-          const q = Math.hypot(dx, dy + 0.3) || 1;
-          e.vx = lerp(e.vx, (dx / q) * M.v, dt * 2);
-          e.vy = lerp(e.vy, ((dy + 0.3) / q) * M.v, dt * 2);
-        }
-        e.x += e.vx * dt;
-        e.y += e.vy * dt;
-        const X = Math.floor(e.x), Y = Math.floor(e.y - 0.1);
-        if ((solid(X, Y) && !B[at(X, Y)].halb) || e.alter > (e.typ === 'atem' ? 1.6 : 4)) e.weg = 1;
-        if (e.von) {
-          const z = g.crit.find(q => {
-            const N = MOB[q.typ];
-            return !N.gesch && !N.ding && Math.abs(q.x - e.x) < N.w + 0.15 && e.y < q.y && e.y > q.y - N.h;
-          });
-          if (z) {
-            e.weg = 1;
-            z.hp -= 2;
-            z.hit = 0.15;
-            z.zorn = 5;
-            if (z.hp <= 0 && !MOB[z.typ].boss) z.weg = 1;
-          }
-        }
+        geschoss(e, M, dt, { dx, dy });
         continue;
       }
       if (M.art === 'drache') {
@@ -219,155 +377,27 @@ MC.leben = (() => {
         // wer schon beim Spieler steht, bleibt stehen, sonst dreht er sich in jedem Bild um
         da = boese && Math.abs(dx) < 0.25;
       if ((boese || flucht) && !da) e.f = dx > 0 === boese ? 1 : -1;
-      if (e.typ === 'eisengolem' && (e.s = (e.s || 0) - dt) <= 0) {
-        const z = g.crit.find(
-          q => MOB[q.typ].feind === 1 && !MOB[q.typ].boss && Math.abs(q.x - e.x) < 2.4 && Math.abs(q.y - e.y) < 2
-        );
-        if (z) {
-          e.s = 1.2;
-          z.hp -= 7;
-          z.vy = -9;
-          z.kb = 0.4;
-          z.hit = 0.15;
-          if (z.hp <= 0) z.weg = 1;
-        }
-      }
+      if (e.typ === 'eisengolem') golem(e, dt);
       e.b = boese ? 1 : 0;
       if ((e.j -= dt) <= 0 && !boese) {
         e.j = rnd(1.2, 4);
         e.r = pick([-1, 0, 0, 1]);
         if (e.r) e.f = e.r;
       }
-      const w = da ? 0 : boese || flucht ? e.f : e.r || 0, schnell = flucht ? 1.7 : boese ? 1 : 0.6;
+      const w = da ? 0 : boese || flucht ? e.f : e.r || 0,
+        schnell = flucht ? 1.7 : boese ? 1 : 0.6,
+        lage = { p, dx, dy, d, boese, flucht, nass, w, schnell };
       const zg_ = nass ? zug(Math.floor(e.x), Math.floor(e.y - 0.3)) : 0;
-      if (M.art === 'fest') {
-        e.vx = e.vy = 0;
-        e.gr = true;
-      } else if (M.art === 'flug') {
-        const zy = boese ? p.y - (M.schuss ? 4 : 1.4) : e.y + Math.sin(e.p * 2) * 1.2;
-        e.vx = lerp(e.vx, (M.schuss && boese && Math.abs(dx) < 5 ? -w * 0.4 : w || e.f * 0.6) * M.v, dt * 3);
-        if (e.kb <= 0)
-          e.vy = lerp(
-            e.vy,
-            clamp((zy - e.y) * 1.5, -3, 3) + (solid(Math.floor(e.x), Math.floor(e.y + 0.6)) ? -2 : 0),
-            dt * 3
-          );
-        // umdrehen nur, wer noch auf die Wand zufliegt: Der Schwung hält länger an als ein Bild
-        if (e.wall && !boese && !flucht && e.vx * e.f > 0) e.f = e.r = -e.f;
-      } else if (M.art === 'schwimm') {
-        if (nass) {
-          e.vx = lerp(e.vx, w * M.v * schnell || e.f * 0.5, dt * 3);
-          e.vy = lerp(e.vy, boese ? clamp(dy, -2, 2) : Math.sin(e.p) * 0.5, dt * 3);
-          if (!fluessig(Math.floor(e.x), Math.floor(e.y - M.h)) && e.vy < 0) e.vy = 0.6;
-          if (e.wall && !boese && !flucht && e.vx * e.f > 0) e.r = e.f = -e.f;
-        } else {
-          e.vy = Math.min(16, e.vy + 26 * dt);
-          if (e.gr && Math.random() < dt * 3) {
-            e.vy = -4;
-            e.vx = rnd(-2, 2);
-          }
-        }
-      } else {
-        e.vy = Math.min(16, e.vy + 26 * dt);
-        if (nass) e.vy = Math.max(-2.4, e.vy - 44 * dt);
-        if (e.kb <= 0) {
-          if (M.art === 'huepf') {
-            if (e.gr) {
-              e.vx *= 0.8;
-              if ((e.sp2 = (e.sp2 || 0.5) - dt) <= 0 && (w || M.feind)) {
-                e.sp2 = rnd(0.6, 1.3);
-                e.vy = -7.4;
-                e.vx = (w || pick([-1, 1])) * M.v;
-              }
-            }
-          } else {
-            e.vx = lerp(e.vx, (e.zu > 0 ? 0 : w) * M.v * schnell, Math.min(1, dt * 8));
-            if (e.wall && w) {
-              if (M.klettert && boese) e.vy = -4;
-              else if (e.gr) e.vy = -8.6;
-              else if (!boese && Math.random() < dt * 2) e.f = e.r = -e.f;
-            }
-            // Wer ihn ansieht, hält ihn auf
-            if (e.typ === 'knarz' && boese && (p.f || 1) === Math.sign(e.x - p.x)) e.vx = 0;
-            /* Friedliche laufen nicht über Kanten */
-            if (
-              !boese &&
-              e.gr &&
-              w &&
-              !solid(Math.floor(e.x + w * 0.7), Math.floor(e.y + 0.5)) &&
-              !solid(Math.floor(e.x + w * 0.7), Math.floor(e.y + 1.5)) &&
-              !solid(Math.floor(e.x + w * 0.7), Math.floor(e.y + 2.5))
-            ) {
-              e.vx = 0;
-              e.r = e.f = -e.f;
-            }
-          }
-        }
-        if (e.typ === 'enderman' && boese && d > 6 && Math.random() < dt * 0.5) {
-          const X = Math.floor(p.x + rnd(-4, 4)), Y = dach(X);
-          if (Math.abs(Y - p.y) < 8 && !hits(X + 0.5, Y - 0.01, M.w, M.h, 1)) {
-            e.x = X + 0.5;
-            e.y = Y - 0.01;
-          }
-        }
-      }
-      if (
-        M.schuss &&
-        boese &&
-        d < 14 &&
-        (M.art !== 'schwimm' || nass) &&
-        (e.s = (e.s === undefined ? 1.2 : e.s) - dt) <= 0
-      ) {
-        e.s = M.boss ? 3.2 : rnd(1.8, 2.8);
-        const G = MOB[M.schuss],
-          q = neuTier(M.schuss, e.x + Math.sign(dx) * 0.3, e.y - M.h * 0.7),
-          L = Math.hypot(dx, p.y - 1 - q.y) || 1;
-        q.vx = (dx / L) * G.v;
-        q.vy =
-          ((p.y - 1 - q.y) / L) * G.v -
-          (M.schuss === 'pfeil' || M.schuss === 'spucke' ? (0.6 * L) / 4 : M.schuss === 'trank' ? L * 0.6 : 0);
-        neu.push(q);
-      }
-      if (M.knall && boese) {
-        if (d < 2.4 && !(e.zu > 0)) e.zu = 1.3;
-        if (e.zu > 0) {
-          e.zu -= dt;
-          if (d > 4.5) e.zu = 0;
-          else if (e.zu <= 0) {
-            e.weg = 1;
-            um.sag('knall', e.x, e.y - 0.8, 2);
-          }
-        }
-      }
+      (M.art === 'fest' || M.art === 'flug' || M.art === 'schwimm' ? GANG[M.art] : amBoden)(e, M, dt, lage);
+      schiessen(e, M, dt, lage, neu);
+      zuenden(e, M, dt, lage);
       if (M.boss && boese && e.gr && Math.random() < dt * 0.4) e.vy = -11;
       if (fluessig(Math.floor(e.x), Math.floor(e.y - 0.3)) === ID.lava && M.wo !== 'glut' && !M.boss) e.weg = 1;
       if (zg_) e.vx += zg_ * dt * 9;
       body(e, dt, M.w, M.h, M.art !== 'flug');
     }
     g.crit.push(...neu);
-    /* Weg ist, wer weit weg ist. Monster der Nacht verschwinden im Hellen. */
-    g.crit = g.crit.filter(e => {
-      const M = MOB[e.typ];
-      return (
-        !e.weg &&
-        e.y < WY + 4 &&
-        ps.some(
-          p =>
-            Math.abs(e.x - p.x) < (e.typ === 'drache' || M.ding ? 260 : M.boss ? 90 : 46) &&
-            Math.abs(e.y - p.y) < (M.ding || M.boss ? 200 : 60)
-        ) &&
-        !(
-          M.feind === 1 &&
-          !M.boss &&
-          M.wo !== 'glut' &&
-          M.wo !== 'wasser' &&
-          M.wo !== 'ende' &&
-          !M.ort &&
-          Math.random() < dt * 0.5 &&
-          hell(Math.floor(e.x), Math.max(0, Math.floor(e.y - 0.5))) > 0.75
-        )
-      );
-    });
+    g.crit = g.crit.filter(e => bleibt(e, dt, ps));
   }
   /* st: Stufe des Schwerts, z: seine Verzauberungen. Wahr, wenn das Tier besiegt ist */
   function treffer(e, p, st, z = {}) {

@@ -5,7 +5,7 @@ MC.untergrund = (() => {
   const { GLUT, WEIT } = MC.werte;
   const { B, ID, ZAUN, BRETT, SPEND } = MC.bloecke;
   const { misch, n2, frueher, zweite } = MC.oberflaeche;
-  const { UW, UH } = MC.bauwerke;
+  const { UW, UH, kastenMit } = MC.bauwerke;
 
   /* Unter der Erde. was: [Art, x, y, Breite, Höhe], y ist der Boden */
   const UNTEN = {
@@ -50,23 +50,9 @@ MC.untergrund = (() => {
           if (n2(s + 134, (x + q * UNTEN[art][0]) / 110, (y - k * UNTEN[art][1]) / 48) > 0.33) return null;
     return [art, x, y, ...UNTEN[art]];
   }
-  function untergrund(i, j, put) {
-    const w = wasUnten(i, j);
-    if (!w) return;
-    const s = MC.g.s,
-      [art, x, y] = w,
-      Z = (a, c = 0) => misch(s + 53, x + a, y + c),
-      neu = !(frueher(x - 8) || frueher(x + 62)),
-      kasten = (X, Y, b0, h, w0, i0 = 0) => {
-        for (let q = 0; q < b0; q++)
-          for (let k = 0; k < h; k++)
-            put(
-              X + q,
-              Y - k,
-              q === 0 || q === b0 - 1 || k === 0 || k === h - 1 ? (typeof w0 === 'function' ? w0(q, k) : w0) : i0
-            );
-      };
-    if (art === 'festung') {
+  /* Wie es dort aussieht. x: linke Ecke, y: Boden, Z(a, c): fester Zufall der Stelle, neu: nicht die erste Fassung */
+  const BAU = {
+    festung({ x, y, put, Z, neu }) {
       for (let q = 0; q < 30; q++)
         for (let h = 0; h < 8; h++) {
           const rand = h === 0 || h === 7 || q % 10 === 0;
@@ -86,9 +72,8 @@ MC.untergrund = (() => {
             if (Z(q, 40) < 0.7) put(x + q, y - 1, ID.netherwarze);
           }
       }
-      return;
-    }
-    if (art === 'kerker') {
+    },
+    kerker({ x, y, put, Z, neu }) {
       for (let q = 0; q < 9; q++)
         for (let h = 0; h < 6; h++)
           put(x + q, y - h, q === 0 || q === 8 || h === 0 || h === 5 ? (Z(q, h) < 0.4 ? ID.moosbruch : ID.bruch) : 0);
@@ -96,9 +81,8 @@ MC.untergrund = (() => {
       put(x + 6, y - 1, Z(1) < 0.5 ? ID.truhe : ID.netz);
       put(x + 7, y - 4, ID.netz);
       if (neu) put(x + 4, y - 1, ID.spawner);
-      return;
-    }
-    if (art === 'mine') {
+    },
+    mine({ x, y, put, Z, neu }) {
       const n = 44;
       for (let q = 0; q < n; q++) {
         const st = q % 7 === 3;
@@ -114,9 +98,8 @@ MC.untergrund = (() => {
         put(q, y - 1, ID.spawner);
         for (const X of [-2, -1, 1, 2]) put(q + X, y - 2, ID.netz);
       }
-      return;
-    }
-    if (art === 'geode') {
+    },
+    geode({ x, y, put, Z }) {
       for (let q = -6; q <= 6; q++)
         for (let h = -6; h <= 6; h++) {
           const d = q * q + h * h;
@@ -135,9 +118,8 @@ MC.untergrund = (() => {
                       : 0
             );
         }
-      return;
-    }
-    if (art === 'fossil') {
+    },
+    fossil({ x, y, put }) {
       const D = ID.knochen;
       for (let q = 0; q < 16; q++) {
         put(x + q, y - 5, D);
@@ -147,9 +129,8 @@ MC.untergrund = (() => {
       put(x + 16, y - 6, D);
       put(x + 17, y - 5, D);
       put(x + 17, y - 6, ID.kohleb);
-      return;
-    }
-    if (art === 'bastion') {
+    },
+    bastion({ x, y, put, Z, kasten }) {
       const W0 = (q, k) => (Z(q, k) < 0.12 ? ID.goldschwarz : Z(q, k) < 0.5 ? ID.schwarzstein_z : ID.schwarzstein_p);
       kasten(x, y, 34, 9, W0);
       kasten(x + 4, y - 8, 26, 9, W0);
@@ -163,10 +144,9 @@ MC.untergrund = (() => {
       put(x + 14, y - 3, ID.kette);
       put(x + 20, y - 6, ID.seelenlaterne);
       put(x + 6, y - 6, ID.seelenlaterne);
-      return;
-    }
+    },
     /* Prüfkammern: Tuff, Kupferlampen und ein Käfig, aus dem Brisen kommen */
-    if (art === 'kammer') {
+    kammer({ x, y, put, Z, kasten }) {
       const W0 = (q, k) => (Z(q, k) < 0.2 ? ID.tuff_z : Z(q, k) < 0.3 ? ID.kupferf : ID.tuff_p);
       for (let r = 0; r < 3; r++) {
         const X = x + r * 15;
@@ -188,10 +168,9 @@ MC.untergrund = (() => {
       put(x + 40, y - 1, ID.kupfergitter);
       put(x + 20, y - 5, ID.platteS);
       put(x + 19, y - 5, SPEND[0]);
-      return;
-    }
+    },
     /* Antike Stadt: das große Tor, Sculk und Seelenlicht. Hier hilft leise sein. */
-    if (art === 'stadt') {
+    stadt({ x, y, put, Z, kasten }) {
       for (let q = 0; q < 60; q++) {
         for (let k = 1; k < 14; k++) if ((q > 2 && q < 57) || k < 9) put(x + q, y - k, 0);
         put(x + q, y, Z(q, 3) < 0.35 ? ID.sculk : Z(q, 4) < 0.5 ? ID.schieferf : ID.schieferz);
@@ -216,7 +195,20 @@ MC.untergrund = (() => {
       put(x + 30, y, ID.katalysator);
       put(x + 31, y - 1, ID.kreischer);
       put(x + 26, y - 1, ID.truhe);
-    }
+    },
+  };
+  function untergrund(i, j, put) {
+    const w = wasUnten(i, j);
+    if (!w) return;
+    const [art, x, y] = w, s = MC.g.s;
+    BAU[art]({
+      x,
+      y,
+      put,
+      Z: (a, c = 0) => misch(s + 53, x + a, y + c),
+      neu: !(frueher(x - 8) || frueher(x + 62)),
+      kasten: kastenMit(put),
+    });
   }
   /* Festung mit dem Endportal: eine alle 1600 Blöcke. Liefert [x, y] oder null, wo noch die alte Landschaft liegt. */
   const FEST = 1600;
