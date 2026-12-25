@@ -4,7 +4,7 @@
    Seite und Server sprechen dieselbe Fassung. */
 const test = require('node:test');
 const assert = require('node:assert');
-const fs = require('node:fs'), path = require('node:path');
+const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const { WURZEL, SEITE, SERVER, ort, lies, seite, server, abdruck } = require('./werkzeug.js');
 const { knopf, fn } = require('./mensch.js');
 
@@ -59,6 +59,35 @@ test('einrichten.sh kopiert genau, was server.swift lädt', () => {
     for (const [, d] of was.matchAll(/"\$QUELLE\/([^"]+)"/g))
       kopiert.push([path.normalize('server/' + d), ziel + path.basename(d)]);
   assert.deepEqual(kopiert.sort(), SERVER.map(d => [ort(d), d]).sort());
+});
+
+/* Kommt eine Datei nicht an, lädt die Seite genau einmal neu. Bleibt es dabei, steht der Hinweis im Menü */
+test('Fehlt eine Datei, lädt die Seite einmal von selbst neu', () => {
+  assert.equal(SEITE[0], 'seite/altbrowser.js', 'nur als erste Datei sieht sie jede fehlende');
+  const notiz = new Map(),
+    menu = { innerHTML: '' };
+  const lade = ({ js, css, an = true }) => {
+    const hoert = {};
+    let neu = 0;
+    vm.runInNewContext(lies('seite/altbrowser.js'), {
+      window: { addEventListener: (was, f) => (hoert[was] = f) },
+      location: { origin: 'https://x.de', reload: () => neu++ },
+      sessionStorage: { getItem: k => notiz.get(k), setItem: (k, v) => notiz.set(k, v), removeItem: k => notiz.delete(k) },
+      document: { querySelectorAll: () => [{ sheet: { cssRules: css ? [] : [1] } }], getElementById: () => menu },
+      ST: { g: an },
+    });
+    if (js) hoert.error({ target: { src: js } });
+    hoert.load();
+    return neu;
+  };
+  const eigene = { js: 'https://x.de/spiele/mc/licht.js?v=1' };
+  assert.equal(lade({}), 0, 'alles da');
+  assert.equal(lade({ js: 'https://anders.de/x.js' }), 0, 'fremde Datei');
+  assert.equal(lade(eigene), 1);
+  assert.equal(lade({ ...eigene, an: false }), 0, 'nicht im Kreis');
+  assert.match(menu.innerHTML, /startet nicht/);
+  assert.equal(lade({}), 0);
+  assert.equal(lade({ css: true }), 1, 'nach einem guten Start wieder bereit, auch für CSS');
 });
 
 const gleich = (a, b, spiel) => Math.abs(a - b) <= spiel * Math.max(1, Math.abs(b));

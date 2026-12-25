@@ -119,7 +119,7 @@ Klassische Skripte ohne Module. Alle teilen sich einen globalen Raum, die Reihen
 4. **Protokoll:** Verstehen sich alte Seite und neuer Server nicht mehr, `FASSUNG` in `gemeinsam/kern.js` erhöhen, Seite und Server lesen sie beide dort. Betrifft es nur Minecraft, reicht die Zahl hinter `U` und `K` (`welten` in `server/mc_welten.js`, `los()` in `spiele/mc/online.js`), dann bleiben die anderen Spiele online. Kennt der Server ein Spiel noch nicht, muss die Seite das sagen, statt kaputtzugehen.
 5. **Gespeichertes:** Spielstände im `localStorage`, Online-Welten und Konten gehören den Spielern. Alte Stände müssen weiter laden oder von selbst umziehen, kein selbst gebauter Block darf verschwinden. Die Reihenfolge der Blöcke in `spiele/mc/bloecke.js` und `dinge.js` ist das Speicherformat: Neues nur hinten anhängen. Umzüge an einer Kopie prüfen.
 6. **Fremde Adressen:** Die Content-Security-Policy in `index.html` erlaubt nur bestimmte Quellen und keine Skripte im HTML.
-7. **`seite/altbrowser.js`** muss auch ein uralter Browser verstehen: kein `const`, keine Pfeilfunktionen, keine Vorlagen mit Backticks.
+7. **`seite/altbrowser.js`** bleibt die erste Datei in `index.html`, sonst entgeht ihr eine fehlende. Es muss auch ein uralter Browser verstehen: kein `const`, keine Pfeilfunktionen, keine Vorlagen mit Backticks.
 8. **Prüfen:** Tests laufen lassen und das Ergebnis im Browser ansehen: Konsole leer, Deutsch und Englisch, Computer und Handybreite. CSS sehen die Tests kaum, `tests/stil.test.js` prüft nur einzelne Regeln.
 
 ## Prüfwerte
@@ -131,6 +131,8 @@ Die Tests spielen mit festem Zufall und vergleichen Spielstand, Bild, Anzeige un
 - **Alte Fassung im Browser:** Nach dem Veröffentlichen liefert GitHub bis zu zehn Minuten lang den alten Stand. Erst frisch laden, dann nach Fehlern suchen.
 - **Kommentar schluckt Code:** Ein `//` mitten in einer langen Zeile hat schon mehrmals Code verschwinden lassen, ohne Fehlermeldung, einmal bis auf die echte Seite. Vor dem Hochladen alle JS-Dateien darauf durchsehen, die Tests suchen nicht danach.
 - **Skripte ohne `defer`:** Steht eine Content-Security-Policy im HTML, lädt Chrome normale Skripte nicht voraus, sondern eins nach dem anderen. Auf dem Handy dauerte das Menü so 26 statt 5 Sekunden. Safari ist nicht betroffen, in Node und ohne gedrosselte Leitung fällt es nicht auf.
+- **Chrome startet gerade erst:** In den ersten Sekunden bricht er laufende Abrufe ab (`ERR_CERT_VERIFIER_CHANGED`), dann fehlen Dateien. `altbrowser.js` lädt deshalb einmal neu. Zeigt sich nur über https, also nicht auf `localhost`.
+- **Viele Prüfläufe:** Nach einigen tausend Abrufen in wenigen Minuten sperrt GitHub den Anschluss eine Weile (`429`). Die echte Seite sparsam laden.
 - **Hintergrund-Tab:** Ist das Fenster verdeckt, rechnet der Browser kaum Bilder. Das sieht im Test wie ein Spielfehler aus.
 - **Nur ein Rechner gleich:** Zufall und Landschaft müssen in Node, Chrome, Safari und im Server (JavaScriptCore) dasselbe ergeben. Ein grüner Test in Node beweist das nicht allein.
 - **Test statt Spiel kaputt:** Viele rote Prüfungen lagen am Prüfaufbau (alter Testserver, Zufall ohne Saat, nachgebauter Browser). Erst nachweisen, dann das Spiel ändern. Umgekehrt muss eine neue Prüfung an einem eingebauten Fehler zeigen, dass sie anschlägt.
