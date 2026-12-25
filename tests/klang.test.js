@@ -3,7 +3,7 @@
    dazu die Noten der Musik und der Weg durch das Mischpult. */
 const test = require('node:test');
 const assert = require('node:assert');
-const { seite, abdruck, vergleiche } = require('./werkzeug.js');
+const { seite, abdruck, vergleiche, mcRegeln } = require('./werkzeug.js');
 
 const hex = n => (n >>> 0).toString(16).padStart(8, '0');
 /* Prüfsumme über jeden fünften Punkt eines gerechneten Klangs */
@@ -18,6 +18,9 @@ const zahlen = o =>
       .sort()
       .map(k => (typeof o[k] === 'function' ? k : [k, o[k]]))
   );
+
+/* Alles, was Minecraft klingen lässt, in einem Objekt */
+const MCKLANG = '({ ...MC.stimmen, ...MC.material, ...MC.toene, ...MC.musik, ...MC.klang })';
 
 test('Klangrezepte von Battlefront', () => {
   const r = seite(), { rechne, SR } = r.js('Snd'), P = r.js('({ ...BF.toene, ...BF.musik })'), zeilen = [];
@@ -34,7 +37,7 @@ test('Klangrezepte von Battlefront', () => {
 });
 
 test('Klangrezepte von Minecraft', () => {
-  const r = seite({ welt: 'mc' }), R = r.js('Snd').rechne, P = r.js('MCK').probe, zeilen = [];
+  const r = seite({ welt: 'mc' }), R = r.js('Snd').rechne, P = r.js(MCKLANG), zeilen = [];
   for (const [n, D] of Object.entries(P.TON))
     zeilen.push(`${n}: ${zahlen(D)} Bereich ${P.kreisTon(n, 1)} ${welle(R(D.d, D.f))}`);
   for (const [n, [laut, rezept]] of Object.entries(P.STIMME)) {
@@ -50,14 +53,14 @@ test('Klangrezepte von Minecraft', () => {
   for (const [n, D] of Object.entries(P.BETT)) zeilen.push(`Umgebung ${n}: ${zahlen(D)} ${welle(R(1, D.f, 22050))}`);
   for (const [n, [d, f]] of Object.entries(P.INSTR))
     zeilen.push(`Instrument ${n}: ${d} ${welle(R(Math.min(d, 1), f(220)))}`);
-  const M = r.js('MCW');
+  const M = mcRegeln(r);
   zeilen.push(`Welcher Block wie klingt: ${abdruck(M.B.map((b, i) => b && P.stoffVon(i)))}`);
   zeilen.push(`Was in welchem Biom klingt: ${abdruck(P.NATUR)}`);
   vergleiche('klang-mc', zeilen);
 });
 
 test('Noten der Musik', () => {
-  const r = seite(), B = r.js('BF.musik'), M = r.js('MCK').probe, zeilen = [];
+  const r = seite(), B = r.js('BF.musik'), M = r.js(MCKLANG), zeilen = [];
   for (let ka = 0; ka < B.STUECK.length; ka++)
     for (const ak of [0, 1, 2]) {
       const noten = [],
@@ -137,10 +140,10 @@ test('Battlefront: jeder Klang am Mischpult, dazu Musik und Umgebung', () => {
 });
 
 test('Minecraft: jeder Klang am Mischpult, dazu die Lautstärkeregler', () => {
-  const { r, zeilen, hoere } = mitTon('mc'), K = r.js('MCK'), P = K.probe, M = r.js('MCW'), ohr = { x: 0, y: 50 };
+  const { r, zeilen, hoere } = mitTon('mc'), K = r.js('MC.klang'), M = mcRegeln(r), ohr = { x: 0, y: 50 };
   M.g = M.neueWelt('überleben', 5);
   K.hoert(ohr);
-  for (const n of Object.keys(P.TON)) hoere(n, () => K.ton(n, 3, 49));
+  for (const n of Object.keys(r.js('MC.toene.TON'))) hoere(n, () => K.ton(n, 3, 49));
   for (const k of ['schaf', 'zombie', 'drache', 'pfeil']) hoere(`Stimme ${k}`, () => K.tier(k, 'au', -4, 50));
   for (const art of ['tritt', 'grab', 'brich', 'setz']) hoere(`Stein ${art}`, () => K.block(3, art, 2, 50));
   r.js('S').vol = { alles: 80, block: 50, natur: 30, musik: 60, tier: 0 };
@@ -172,7 +175,7 @@ function lautester(wege) {
 }
 test('Minecraft: Steht ein Regler auf 0, bleibt es still, auch im Nachhall', () => {
   const laut = vol => {
-    const { r } = mitTon('mc'), K = r.js('MCK'), M = r.js('MCW');
+    const { r } = mitTon('mc'), K = r.js('MC.klang'), M = mcRegeln(r);
     r.js('S').vol = vol;
     M.g = M.neueWelt('überleben', 5);
     K.hoert({ x: 0, y: 50 });

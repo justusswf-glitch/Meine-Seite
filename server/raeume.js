@@ -52,7 +52,10 @@ const dienst = (() => {
   /* Die Landschaft rechnet jeder Browser aus der Saat. Hier liegt nur, was daran geändert wurde, und davon bekommt
      jeder die Stücke um sich herum. */
   // NAH: so viele Stücke zu jeder Seite darf man anfragen
-  const M = MCW,
+  const M = Object.assign(
+      {}, MC.werte, MC.bloecke, MC.tiere, MC.zauber, MC.welt, MC.sichern, MC.koerper, MC.fluss, MC.redstone, MC.abbau,
+      MC.leben, MC.drache, MC.zaehlen
+    ),
     ID = M.ID,
     TIER = Object.keys(M.MOB),
     WELTVOLL = 20,
@@ -71,7 +74,7 @@ const dienst = (() => {
       const d = JSON.parse(alt || 'null');
       if (d && Number.isInteger(d.s)) {
         const um = M.oeffneWelt(mode, d);
-        g = M.g;
+        g = MC.g;
         if (um.v1) {
           neu = true;
           kopie = '-alt2';
@@ -90,7 +93,7 @@ const dienst = (() => {
       } else if (d && d.top.length === 200 && d.m.length === 200 * 58) {
         // Welt der Fassung mit festen Rändern
         g = M.neueWelt(mode, Math.random() * 2 ** 32);
-        M.g = g;
+        MC.g = g;
         M.uebernimm(M.altText(d.m), d.top, 200);
         M.hausWeg();
         neu = true;
@@ -158,7 +161,7 @@ const dienst = (() => {
       }
     };
     const dran = () => {
-      M.g = g;
+      MC.g = g;
       Object.assign(M.um, { setze, sag: melden, tabu: M.tabu });
     };
     // etwas Nachsicht, die Meldung hinkt hinterher
@@ -188,7 +191,7 @@ const dienst = (() => {
     const anders = {
       // was eine Spielerin oder ein Spieler tun kann
       p(p, x, y, f, arm, k = 0) {
-        // k: Kopf hoch oder runter, siehe BLICK in mcwelt.js
+        // k: Kopf hoch oder runter, siehe BLICK in spiele/mc/werte.js
         ganz(k, -KOPF, KOPF);
         x = ganz(x, -WEIT * C, M.GRENZE * C) / C;
         y = ganz(y, -4000, (M.WY + 9) * C) / C;
@@ -311,7 +314,7 @@ const dienst = (() => {
         for (const o of [e, ...M.mitGetroffen(e, V)])
           if (M.treffer(o, p, frei ? 5 : o === e ? st : Math.max(0, st - 2), o === e ? V : {})) tot(p, o, V.pluendern);
       },
-      /* Der eigene Skin, in Stücken: i von n. Entweder einer der Seite (nur der Name) oder ein PNG, siehe SKIN in mcwelt.js.
+      /* Der eigene Skin, in Stücken: i von n. Entweder einer der Seite (nur der Name) oder ein PNG, siehe SKIN in spiele/mc/werte.js.
          Er bleibt im Speicher, solange man da ist, und geht nur an die anderen in derselben Welt */
       skin(p, i, n, arme, text) {
         ganz(n, 1, Math.ceil(HAUTMAX / SKIN.TEIL));
@@ -395,7 +398,8 @@ const dienst = (() => {
         alle(ps.values(), ['fort', p.id]);
         if (!ps.size) {
           g.crit = [];
-          g.ch.clear();
+          MC.g = g;
+          M.wegwerfen();
           haufen.clear();
           this.sichern();
         }
@@ -462,7 +466,7 @@ const dienst = (() => {
       },
       sichern() {
         if (!neu) return;
-        M.g = g;
+        MC.g = g;
         const s = JSON.stringify({
           v: 2, id: g.id,
           ...M.landDaten(),

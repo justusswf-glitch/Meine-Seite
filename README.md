@@ -126,13 +126,35 @@ spiele/fn/3d/               „Letzte Insel“ in 3D, nur im Browser (außer hoe
   online.js, spiel.js         was online mit Höhe anders ist, ein Schritt mit Kamera und Zielen
   webgl.js                    kann der Browser 3D, und was hilft, wenn nicht
   start.js                    Menü, Start und Ende
-mcwelt.js                   Minecraft: Regeln, Blöcke, Rezepte, Tiere und die Landschaft aus der Saat, auch auf dem Server
-mcbild.js                   Minecraft: malt Blöcke, Dinge, Werkzeug, Tiere und Figuren
-mcnamen.js                  Minecraft: wie unsere Blöcke, Dinge und Klänge in Minecraft und in Texturpaketen heißen
-mcpaket.js                  Minecraft: liest Spieldateien und Texturpakete und merkt sie sich im Browser
-mcoriginal.js               Minecraft: tauscht Texturen, Klänge, Himmel, Schrift und Knöpfe aus, dazu die Paketauswahl
-mcklang.js                  Minecraft: Stimmen, Schritte, Umgebungsgeräusche und Musik, alles aus Code
-mc.js                       Minecraft-Welt: „Meine Kraft“, mit Einstellungen und Skins
+spiele/mc/                  Minecraft-Welt: „Meine Kraft“. Diese Regeln laufen auch auf dem Server:
+  werte.js                    Maße der Welt, Grenzen für Skins und Blick
+  bloecke.js, dinge.js        alle Blöcke und Gegenstände als Tabellen, die Reihenfolge ist das Speicherformat
+  rezepte.js, zauber.js       Werkzeug, Rüstung, Rezepte, Erfahrung und Verzaubern
+  tiere.js, landschaften.js   Tiere, Monster und Landschaften als Tabellen
+  oberflaeche.js              Höhe und Landschaft an jeder Stelle, allein aus der Saat, in drei Fassungen
+  baeume.js, bauwerke.js, untergrund.js, ende.js   was auf, unter und hinter der Welt steht
+  erzeugen.js                 baut daraus ein Stück Landschaft
+  welt.js, sichern.js         Blöcke lesen und setzen, Welt anlegen, sichern und laden
+  licht.js, koerper.js        Tageslicht und Lampen, Laufen und Anstoßen
+  fluss.js, redstone.js       Wasser, Lava und rutschender Sand, dazu alles mit Redstone
+  abbau.js                    Abbauen, Setzen, Sprengen und Wachsen
+  leben.js, drache.js         Tiere und Monster, der Enderdrache und der Weg ins Ende
+  zaehlen.js                  zählt für Erfolge und Bestenliste
+spiele/mc/                  „Meine Kraft“, nur im Browser:
+  malen.js, stoffe.js, dingbilder.js, texturen.js   malt Blöcke, Dinge und Werkzeug und merkt sich die Bilder
+  figuren.js, tierbilder.js, ferne.js   Skins und Spielfigur, Tiere und Monster, Wolken und Berge
+  namen.js, paket.js          wie unsere Blöcke in Minecraft heißen, liest Spieldateien und Texturpakete
+  original.js                 tauscht Texturen, Klänge, Himmel, Schrift und Knöpfe aus, dazu die Paketauswahl
+  stimmen.js, material.js, toene.js, musik.js, klang.js   Stimmen, Schritte, Geräusche, Musik, und wann was spielt
+  ziele.js, fortschritte.js   Ziele oben links und Fortschritte je Welt
+  speicher.js, welten.js      Welten im Browser sichern, und das Menü dafür
+  figur.js, schritt.js        Tasche und Leben der eigenen Figur, Bewegung und alles, was weitergeht
+  graben.js, benutzen.js, kampf.js   Abbauen und Setzen, Rechtsklick, Schläge und TNT
+  anzeige.js, inventar.js     Leisten und Meldungen, Handwerk und Zaubertisch
+  einstellungen.js, skins.js  Einstellungen in Reitern, eigene Skins
+  bild.js                     ein ganzes Bild, von hinten nach vorn
+  online.js                   die gemeinsame Welt auf dem Server
+  spiel.js                    Start, Menü, Knöpfe und Eingabe
 app.js                      Weltwechsel, Menüs, Statistik, Essensrechner, Quiz
 altbrowser.js               Hinweis, wenn der Browser zu alt für die Seite ist
 stats.json                  Aktuelle Fortnite-Werte

@@ -3,7 +3,7 @@
    früher. */
 const test = require('node:test');
 const assert = require('node:assert');
-const { seite, abdruck, nimm, zeile, vergleiche } = require('./werkzeug.js');
+const { seite, abdruck, nimm, zeile, vergleiche, mcRegeln } = require('./werkzeug.js');
 const { knopf, mc } = require('./mensch.js');
 const { TIER, WELT, stand } = mc;
 
@@ -17,7 +17,7 @@ function neueWelt(r, saat, m, name = 'Probe') {
   knopf(r, 'anlegen', { m });
 }
 test('Minecraft: Landschaft aus acht Saaten', () => {
-  const r = seite({ welt: 'mc' }), M = r.js('MCW'), zeilen = [];
+  const r = seite({ welt: 'mc' }), M = mcRegeln(r), zeilen = [];
   const stuecke = (von, bis) => {
     const l = [];
     for (let c = von; c <= bis; c++) {
@@ -44,7 +44,7 @@ test('Minecraft: Landschaft aus acht Saaten', () => {
 
 test('Minecraft: Tabellen für Blöcke, Rezepte, Tiere und Verzauberungen', () => {
   const r = seite({ welt: 'mc' }),
-    M = r.js('MCW'),
+    M = mcRegeln(r),
     nurWerte = o => JSON.parse(JSON.stringify(o));
   vergleiche('mc-tabellen', [
     `${M.ANZ} Nummern, Blöcke ${abdruck(nurWerte(M.B))}`, `${M.REZ.length} Rezepte ${abdruck(nurWerte(M.REZ))}`,
@@ -59,7 +59,8 @@ const zeichen = q => (!q ? '.' : q.fl ? q.pg : q.stu !== undefined ? q.stu.toStr
 
 /* Kleine Aufbauten in der Luft, danach läuft die Zeit und das Feld wird abgelesen */
 test('Minecraft: Wasser, Lava und Redstone', () => {
-  const r = seite({ welt: 'mc' }), M = r.js('MCW'), { ID, B } = M, zeilen = [];
+  const r = seite({ welt: 'mc' }), M = mcRegeln(r), { ID, B } = M, zeilen = [];
+  M.um.sag = () => {}; // hier spielt niemand, der etwas hören könnte
   const gang = (s, wer = []) => {
     for (let i = 0; i < s * 20; i++) M.gang(0.05, wer);
   };
@@ -106,7 +107,7 @@ test('Minecraft: Wasser, Lava und Redstone', () => {
 function spiele(r, saat, sekunden, { takt = 10, jede = null } = {}) {
   const { spiel: G, ST } = r, zeilen = [], tue = mc.steuere(r, saat);
   for (let i = 0; i <= sekunden * 30; i++) {
-    const g = r.js('MCW.g');
+    const g = r.js('MC.g');
     if (i % (takt * 30) === 0) {
       const malen = i % (takt * 60) === 0 ? () => G.draw(ST.c) : null;
       zeilen.push(zeile(r, `${String((i / 30) | 0).padStart(3)} s ${mc.kurz(g)}`, stand(r), malen));
@@ -125,7 +126,7 @@ function spiele(r, saat, sekunden, { takt = 10, jede = null } = {}) {
 test('Minecraft: Überleben mit Handwerk', () => {
   const r = seite({ welt: 'mc', saat: 11 });
   neueWelt(r, 4711, 'überleben');
-  const M = r.js('MCW'),
+  const M = mcRegeln(r),
     { ID } = M,
     rezept = f => M.REZ.findIndex(f);
   const PLAN = [
@@ -151,7 +152,7 @@ test('Minecraft: Überleben mit Handwerk', () => {
 test('Minecraft: Kreativ durch alle Reiche, mit Wächter und Drache', () => {
   const r = seite({ welt: 'mc', saat: 12 });
   neueWelt(r, 'Haus am See', 'kreativ');
-  const M = r.js('MCW'), orte = [[0, 0], [700, 0], [-1500, 0], [40, 190], [40, 235], [M.ENDX, 0], [5000, 0]];
+  const M = mcRegeln(r), orte = [[0, 0], [700, 0], [-1500, 0], [40, 190], [40, 235], [M.ENDX, 0], [5000, 0]];
   const zeilen = spiele(r, 12, 140, {
     jede: (g, i) => {
       if (i % 600 === 0) {
@@ -172,7 +173,8 @@ test('Minecraft: Kreativ durch alle Reiche, mit Wächter und Drache', () => {
 });
 
 test('Minecraft: Jedes Tier bewegt sich wie bisher', () => {
-  const r = seite({ welt: 'mc', saat: 13 }), M = r.js('MCW'), zeilen = [];
+  const r = seite({ welt: 'mc', saat: 13 }), M = mcRegeln(r), zeilen = [];
+  M.um.sag = () => {}; // hier spielt niemand, der etwas hören könnte
   for (const typ of Object.keys(M.MOB)) {
     r.TEST.saeen(13);
     M.g = M.neueWelt('überleben', 42);
@@ -243,7 +245,7 @@ test('Minecraft: Sichern und Laden, Welten von früher', () => {
   assert.ok(!a.TEST.speicher.has(ALT), 'die alte Welt ist in die Liste umgezogen');
   const aid = JSON.parse(a.TEST.speicher.get(LISTE))[0].id;
   knopf(a, 'go', { id: aid });
-  const M = a.js('MCW');
+  const M = mcRegeln(a);
   assert.equal(M.at(2, 10 + M.ALTY), 7, 'das alte Brett steht noch');
   zeilen.push(
     `Erste Fassung: bei ${M.g.p.x}/${M.g.p.y.toFixed(2)}, Ziel ${M.g.goal} | ${abdruck(stand(a))} ` +
@@ -260,7 +262,7 @@ test('Minecraft: Sichern und Laden, Welten von früher', () => {
   const f = seite({ welt: 'mc', saat: 24, speicher: { [LISTE]: [eintrag], [ALT + '-frueher1']: d } });
   knopf(f, 'go', { id: 'frueher1' });
   knopf(f, 'neuland', { id: 'frueher1' });
-  const F = f.js('MCW');
+  const F = mcRegeln(f);
   zeilen.push(
     `Vor dem Umbau: ${abdruck(stand(f))} ` + `Boden ${abdruck(Array.from({ length: 400 }, (_, i) => F.dach(i - 200)))}`
   );

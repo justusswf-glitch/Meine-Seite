@@ -1771,7 +1771,7 @@ const SPRACHE = (() => {
       localStorage.setItem(KEY, W.lang);
     } catch (_) {}
   });
-  /* Namen, die in ihrer eigenen Datei zweisprachig stehen (Minecraft: mcwelt.js) */
+  /* Namen, die in ihrer eigenen Datei zweisprachig stehen (Minecraft: Blöcke, Dinge, Tiere und Landschaften in spiele/mc/) */
   const dazu = (de, en) => {
     if (!genau.has(de)) {
       genau.set(de, en);

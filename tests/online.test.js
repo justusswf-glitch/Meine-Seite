@@ -188,12 +188,12 @@ function tiefbau(k, saat, sekunden) {
           .map(n => [n, s.TEST.dateien[n]])
       );
       zeilen.push(
-        `${String(i / 30).padStart(3)} s ${seiten.map(q => `${mc.kurz(q.js('MCW.g'))} ${abdruck(mc.stand(q))}`).join(' / ')}` +
+        `${String(i / 30).padStart(3)} s ${seiten.map(q => `${mc.kurz(q.js('MC.g'))} ${abdruck(mc.stand(q))}`).join(' / ')}` +
           ` | gespeichert ${gebaut} | Nachrichten ${leitung.netz()}`
       );
     }
     seiten.forEach((q, n) => {
-      const g = q.js('MCW.g');
+      const g = q.js('MC.g');
       assert.ok(g.on, 'die Verbindung hält');
       tue[n](g, i);
       // oben hinaus: der Server nimmt nur Höhen bis -40 an

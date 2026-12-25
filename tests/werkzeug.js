@@ -62,8 +62,9 @@ function seite({ welt = 'bf', saat = 1, speicher = {}, stand = {}, ton = false, 
     if (d !== fehlt)
       try {
         r.lade(d);
-        // spätere Dateien holen sich spiel schon beim Laden
+        // spätere Dateien holen sich diese Namen schon beim Laden
         if (d === 'spiele/bf/klang.js') hoere(r, r.js('BF.klang'), ['spiel']);
+        if (d === 'spiele/mc/klang.js') hoere(r, r.js('MC.klang'), ['ton', 'tier', 'block']);
       } catch (e) {
         if (!fehlt) throw e;
       }
@@ -74,6 +75,11 @@ function seite({ welt = 'bf', saat = 1, speicher = {}, stand = {}, ton = false, 
   hoereAlle(r);
   return r;
 }
+
+/* Alle Regeln von Minecraft in einem Objekt, g ist die laufende Welt */
+const MCREGELN = SERVER.filter(d => d.startsWith('spiele/mc/')).map(d => 'MC.' + path.basename(d, '.js'));
+const mcRegeln = r =>
+  r.js(`Object.defineProperty(Object.assign({}, ${MCREGELN}), 'g', { get: () => MC.g, set: g => (MC.g = g) })`);
 
 /* Statt Ton: Welcher Klang wird wann gerufen? Das hält fest, dass jedes Ereignis seinen Klang behält */
 const zahlen = a => a.map(v => (typeof v === 'number' ? v.toFixed(2) : typeof v === 'string' ? v : '')).join();
@@ -92,7 +98,6 @@ function hoere(r, o, namen) {
 function hoereAlle(r) {
   const mit = (o, namen) => hoere(r, o, namen);
   mit(r.js('Snd'), ['tone']);
-  mit(r.js('MCK'), ['ton', 'tier', 'block']);
   const sfx = r.js('FN.klang.sfx');
   mit(sfx, Object.keys(sfx));
 }
@@ -206,4 +211,4 @@ function vergleiche(name, zeilen) {
   );
 }
 
-module.exports = { WURZEL, SEITE, SERVER, ort, lies, seite, server, verbinde, abdruck, nimm, zeile, vergleiche };
+module.exports = { WURZEL, SEITE, SERVER, ort, lies, seite, server, verbinde, abdruck, nimm, zeile, vergleiche, mcRegeln };

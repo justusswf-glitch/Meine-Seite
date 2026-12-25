@@ -1,19 +1,19 @@
 'use strict';
 /* Wofür: zeigt und spielt auf Wunsch die echten Texturen, Klänge, Knöpfe, Schrift und den Himmel von Minecraft, aus dem
    eigenen Spiel oder aus Texturpaketen. Ausgeschaltet sieht und klingt alles wie sonst.
-   Bietet: MCO mit zeig (Schalter in den Einstellungen). Legt sich als Weiche vor tex, url und wand in MCB und vor
-   Snd.puffer.
-   Braucht: klang.js, mcwelt.js, mcbild.js, mcnamen.js und mcpaket.js davor, mcklang.js und mc.js danach. Läuft nur auf
-   der Seite. Fehlt die Datei, bleibt es bei unseren eigenen Texturen und Klängen. */
-const MCO = (() => {
-  const { BILD, KLANG, KLANGDATEI } = MCN,
-    an = { bild: 0, klang: 0, ...load(MCP.NAME) },
+   Bietet: zeig (Schalter in den Einstellungen). Legt sich als Weiche vor tex, url, wand und start in texturen.js und
+   vor Snd.puffer, dazu kommt dort himmel.
+   Braucht: gemeinsam/klang.js, texturen.js, namen.js und paket.js davor, die Klänge danach. Läuft nur auf der Seite.
+   Fehlt die Datei, bleibt es bei unseren eigenen Texturen und Klängen. */
+MC.original = (() => {
+  const { BILD, KLANG, KLANGDATEI } = MC.namen,
+    an = { bild: 0, klang: 0, ...load(MC.paket.NAME) },
     O = { an, daten: null, klang: null, pakete: [], fertig: new Map() },
     unser = Snd.puffer;
   /* ---------- Klänge: Nur der fertige Klang wird getauscht, Regler, Entfernung und Hall bleiben ---------- */
   O.schalte = (k, v) => {
     an[k] = v ? 1 : 0;
-    lege(MCP.NAME, an);
+    lege(MC.paket.NAME, an);
   };
   /* Lautheit: das lauteste Stück von 50 Millisekunden */
   const laut = b => {
@@ -71,9 +71,9 @@ const MCO = (() => {
   };
 
   /* ---------- Texturen ---------- */
-  const tex = MCB.tex,
-    url = MCB.url,
-    wand = MCB.wand;
+  const tex = MC.texturen.tex,
+    url = MC.texturen.url,
+    wand = MC.texturen.wand;
   let bilder = {},
     urls = {},
     waende = {};
@@ -98,7 +98,7 @@ const MCO = (() => {
                   const x = q.klang.ev[e];
                   return !x ? l : x.statt ? x.l : [...l, ...x.l];
                 },
-                o ? o.ev[e] || [] : MCP.lang(KLANGDATEI[e]),
+                o ? o.ev[e] || [] : MC.paket.lang(KLANGDATEI[e]),
               ),
             hol(n) {
               const q = p.find(q => q.klang.r.has(n));
@@ -119,7 +119,7 @@ const MCO = (() => {
     const d = pix(c),
       o = d.data,
       u = pix(tex(i)).data,
-      f = rgbAus(MCW.B[i].c || '#ffffff'),
+      f = rgbAus(MC.bloecke.B[i].c || '#ffffff'),
       unser = p => u[(((((p / 4 / k) | 0) * 16) / k) | 0) * 64 + (((((p / 4) % k) * 16) / k) | 0) * 4 + 3];
     let bunt = 0,
       n = 0,
@@ -230,7 +230,7 @@ const MCO = (() => {
         if (g.length > 1) for (const i of g) (gleich[l[i].toDataURL()] ||= []).push(i);
         for (const e of Object.values(gleich)) {
           if (new Set(e.map(i => tex(+i).toDataURL())).size < 2) continue;
-          const w = e.map(i => MCW.B[i].n);
+          const w = e.map(i => MC.bloecke.B[i].n);
           let erster = 0;
           e.forEach((i, k) => {
             if (w.indexOf(w[k]) !== w.lastIndexOf(w[k]) || erster++) delete l[i];
@@ -240,19 +240,19 @@ const MCO = (() => {
         console.warn(n, e.message);
       }
     const zahl = Object.keys(l).length;
-    if (l[MCW.ID.schiefer]) l[MCW.ID.kristall] = kristall(l[MCW.ID.schiefer]);
-    l[MCW.ID.kristallb] = kristallblock();
+    if (l[MC.bloecke.ID.schiefer]) l[MC.bloecke.ID.kristall] = kristall(l[MC.bloecke.ID.schiefer]);
+    l[MC.bloecke.ID.kristallb] = kristallblock();
     bilder = l;
     urls = {};
     waende = {};
     return zahl;
   }
   const hat = n => O.an.bild && bilder[n];
-  MCB.tex = n => hat(n) || tex(n);
-  MCB.url = n => (hat(n) ? (urls[n] ||= bilder[n].toDataURL()) : url(n));
-  MCB.wand = n => {
+  MC.texturen.tex = n => hat(n) || tex(n);
+  MC.texturen.url = n => (hat(n) ? (urls[n] ||= bilder[n].toDataURL()) : url(n));
+  MC.texturen.wand = n => {
     if (!hat(n)) return wand(n);
-    return (waende[n] ||= MCB.hoehle(bilder[n]));
+    return (waende[n] ||= MC.texturen.hoehle(bilder[n]));
   };
 
   /* ---------- Himmel ---------- */
@@ -292,7 +292,7 @@ const MCO = (() => {
     if (da <= seit(ein, aus)) return 1;
     return da < seit(ein, weg) ? 1 - seit(aus, m) / Math.max(1, seit(aus, weg)) : 0;
   };
-  MCB.himmel = (c, { w, hz, tag, cx }) => {
+  MC.texturen.himmel = (c, { w, hz, tag, cx }) => {
     if (!H || !H.da || !O.an.bild) return null;
     if (tag < alterTag - 0.5) phase = (phase + 1) % 8;
     alterTag = tag;
@@ -327,7 +327,7 @@ const MCO = (() => {
       mond: (x, y, q) => scheibe(H.b['mond' + phase] || H.b.mond0, x, y, q * 2.8),
     };
   };
-  MCB.himmel.ende = (c, w, h, cx, cy) => {
+  MC.texturen.himmel.ende = (c, w, h, cx, cy) => {
     if (!H || !H.b.ende || !O.an.bild) return false;
     const b = H.b.ende,
       g = 256,
@@ -496,7 +496,7 @@ ${w} option { background: #000; }
     schriftDa = null;
     if (q.length)
       try {
-        schriftDa = await new FontFace('McOriginal', MCP.schriftAus(q)).load();
+        schriftDa = await new FontFace('McOriginal', MC.paket.schriftAus(q)).load();
         document.fonts.add(schriftDa);
       } catch (e) {
         console.warn('schrift', e.message);
@@ -543,9 +543,9 @@ ${w} .einst .tog b { flex: none; padding-inline: 4px; }
     const an = da() && !!O.an.bild;
     W.toggleAttribute('data-orig', an);
     // auch das Bild auf dem Reiter Minecraft: Gras, wie man es kennt
-    if (an) W.style.setProperty('--t-reiter', `url(${MCB.tex(369).toDataURL()})`);
+    if (an) W.style.setProperty('--t-reiter', `url(${MC.texturen.tex(369).toDataURL()})`);
     if (!unsere.earth) return; // die Welt mc war noch nicht offen
-    const dunkel = (n, a) => `url(${getoent(MCB.tex(n), `rgba(12,9,8,${a})`).toDataURL()})`,
+    const dunkel = (n, a) => `url(${getoent(MC.texturen.tex(n), `rgba(12,9,8,${a})`).toDataURL()})`,
       T = an
         ? {
             earth: grund || dunkel(2, 0.62),
@@ -557,8 +557,8 @@ ${w} .einst .tog b { flex: none; padding-inline: 4px; }
         : unsere;
     for (const k in T) W.style.setProperty('--t-' + k, T[k]);
   }
-  const start = MCB.start;
-  MCB.start = () => {
+  const start = MC.texturen.start;
+  MC.texturen.start = () => {
     start();
     merkeUnsere();
     uiAn();
@@ -641,7 +641,7 @@ ${w} .einst .tog b { flex: none; padding-inline: 4px; }
       // nur eins von beiden gewählt: Das andere bleibt, wie es war
       if (O.daten && !z.klang) z.klang = O.daten.klang;
       if (O.daten && !z.bilder.size) Object.assign(z, O.daten, { klang: z.klang });
-      await MCP.merke(z);
+      await MC.paket.merke(z);
       if (z.bilder.size) O.schalte('bild', 1);
       if (z.klang) O.schalte('klang', 1);
       await nimm(z);
@@ -652,12 +652,12 @@ ${w} .einst .tog b { flex: none; padding-inline: 4px; }
   /* Texturpakete: Das zuletzt eingeschaltete liegt oben und gilt zuerst */
   const HOECHST = 12,
     sichern = () =>
-      MCP.merkePakete(O.pakete).catch(() => psag('Speichern ging nicht, nach dem Neuladen sind die Pakete weg.'));
+      MC.paket.merkePakete(O.pakete).catch(() => psag('Speichern ging nicht, nach dem Neuladen sind die Pakete weg.'));
   async function paket(quelle) {
     const kurz = quelle.name.replace(/§./g, '').slice(0, 40);
     try {
       psag(`Lese ${kurz} …`);
-      const p = await MCP.ausPaket(quelle, Object.values(BILD), v => psag(`Lese ${kurz} … ${Math.round(v * 100)} %`));
+      const p = await MC.paket.ausPaket(quelle, Object.values(BILD), v => psag(`Lese ${kurz} … ${Math.round(v * 100)} %`));
       const l = [{ ...p, an: true }, ...O.pakete.filter(q => q.name !== p.name)];
       if (l.length > HOECHST) throw Error(`Es gehen höchstens ${HOECHST} Pakete, entfern erst eins.`);
       O.pakete = l;
@@ -672,7 +672,7 @@ ${w} .einst .tog b { flex: none; padding-inline: 4px; }
   }
   async function mcWeg() {
     try {
-      await MCP.weg();
+      await MC.paket.weg();
     } catch (e) {
       return psag(`Ging nicht: ${e.message}`);
     }
@@ -695,7 +695,7 @@ ${w} .einst .tog b { flex: none; padding-inline: 4px; }
   let bildAdressen = new Map();
   const iconVon = p => {
     if (!bildAdressen.has(p))
-      bildAdressen.set(p, p.icon ? URL.createObjectURL(new Blob([p.icon], { type: 'image/png' })) : MCB.url(3));
+      bildAdressen.set(p, p.icon ? URL.createObjectURL(new Blob([p.icon], { type: 'image/png' })) : MC.texturen.url(3));
     return bildAdressen.get(p);
   };
   const inhalt = p =>
@@ -781,7 +781,7 @@ ${w} .einst .tog b { flex: none; padding-inline: 4px; }
     }
     const M_ = d.querySelector('.pkm');
     if (M_) M_.hidden = !!(O.daten && O.daten.klang && O.daten.bilder.size);
-    unten.querySelector('img').src = MCB.url(1);
+    unten.querySelector('img').src = MC.texturen.url(1);
     unten.querySelector('b').textContent =
       O.daten && O.daten.bilder.size ? 'Minecraft ' + O.daten.version : 'Unsere Texturen';
     an.replaceChildren(...A.map((p, i) => karte(p, i, A.length)), unten);
@@ -803,7 +803,7 @@ ${w} .einst .tog b { flex: none; padding-inline: 4px; }
   async function eigenesPaket() {
     const alles = new Map(),
       text = t => new TextEncoder().encode(t),
-      lege = async (n, c) => alles.set(n, new Uint8Array(await MCP.png(c)));
+      lege = async (n, c) => alles.set(n, new Uint8Array(await MC.paket.png(c)));
     alles.set('pack.mcmeta', text(JSON.stringify({
       pack: {
         description: SPRACHE.t('Die Texturen aus Meine Kraft'), pack_format: 34, supported_formats: [34, 9999],
@@ -830,7 +830,7 @@ ${w} .einst .tog b { flex: none; padding-inline: 4px; }
     }
     // sonst läge der grüne Rand aus dem Original über unserem Gras
     await lege('assets/minecraft/textures/block/grass_block_side_overlay.png', leinwand(16));
-    return MCP.packe(alles);
+    return MC.paket.packe(alles);
   }
   O.eigenesPaket = eigenesPaket;
   async function speichere() {
@@ -889,7 +889,7 @@ ${w} .einst .tog b { flex: none; padding-inline: 4px; }
       a.onchange = async () => {
         const l = [...a.files];
         a.value = '';
-        if (l.length) await los(() => MCP.ausOrdner(MCP.alsOrdner(l), Object.values(BILD), MCP.EREIGNIS, psag));
+        if (l.length) await los(() => MC.paket.ausOrdner(MC.paket.alsOrdner(l), Object.values(BILD), MC.paket.EREIGNIS, psag));
       };
     }
     const z = d.querySelector('#origZ');
@@ -948,9 +948,9 @@ ${w} .einst .tog b { flex: none; padding-inline: 4px; }
     const l = [...e.dataTransfer.items].map(x => [x.webkitGetAsEntry && x.webkitGetAsEntry(), x.getAsFile()]);
     for (const [d, f] of l) {
       if (d && d.isDirectory) {
-        if (await MCP.istMinecraft(d)) await los(() => MCP.ausOrdner(d, Object.values(BILD), MCP.EREIGNIS, psag));
+        if (await MC.paket.istMinecraft(d)) await los(() => MC.paket.ausOrdner(d, Object.values(BILD), MC.paket.EREIGNIS, psag));
         else await paket(d);
-      } else if (f && /\.jar$/i.test(f.name)) await los(() => MCP.ausJarDatei(f, Object.values(BILD)));
+      } else if (f && /\.jar$/i.test(f.name)) await los(() => MC.paket.ausJarDatei(f, Object.values(BILD)));
       else if (f && /\.zip$/i.test(f.name)) await paket(f);
       else sag('Ging nicht: Zieh einen Minecraft-Ordner oder ein Texturpaket (.zip) auf die Seite.');
     }
@@ -958,9 +958,9 @@ ${w} .einst .tog b { flex: none; padding-inline: 4px; }
   O.zeig = zeig;
   // ohne diese Dinge (sehr alter Browser, Tests) bleibt es bei unseren Texturen
   if (typeof indexedDB === 'object' && typeof FontFace === 'function')
-    MCP.ladePakete()
+    MC.paket.ladePakete()
       .then(l => (O.pakete = Array.isArray(l) ? l : []))
-      .then(() => MCP.lade())
+      .then(() => MC.paket.lade())
       .then(z => (z ? nimm(z) : O.pakete.length ? anwenden() : 0))
       .catch(e => console.warn('gespeichert', e.message));
   return O;

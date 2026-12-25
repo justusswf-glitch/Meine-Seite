@@ -2057,7 +2057,7 @@ footer.band { padding-block: 26px; font-size: 0.88em; color: var(--dim); }
   [data-w='fn'] .box.title .nzk { display: inline-grid; vertical-align: top; }
 }
 
-/* ---------- Minecraft: Texturpakete wählen (mcoriginal.js) ---------- */
+/* ---------- Minecraft: Texturpakete wählen (spiele/mc/original.js) ---------- */
 #origB { width: 100%; margin-top: 8px; }
 #pk { display: flex; flex-direction: column; }
 #pk > * { flex: none; }

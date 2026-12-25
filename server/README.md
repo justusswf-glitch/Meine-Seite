@@ -19,7 +19,7 @@ Seite auf GitHub Pages  →  justus-api.master3307.org (Cloudflare-Tunnel)  → 
 
 Einmal eingerichtet, startet alles bei jeder Anmeldung am Mac von selbst und nach einem Absturz neu. Schläft der Mac, ist der Server nicht erreichbar.
 
-**Wichtig:** Server und Seite rechnen mit denselben Regeln. Nach jeder Änderung an `gemeinsam/`, `spiele/`, `mcwelt.js`, `erfolge.js` oder in diesem Ordner einmal `./einrichten.sh` ausführen. Ändert sich `FASSUNG` in `gemeinsam/kern.js`, müssen Seite und Server gleichzeitig neu sein, sonst meldet die Seite, dass beide nicht zusammenpassen.
+**Wichtig:** Server und Seite rechnen mit denselben Regeln. Nach jeder Änderung an `gemeinsam/`, `spiele/`, `erfolge.js` oder in diesem Ordner einmal `./einrichten.sh` ausführen. Ändert sich `FASSUNG` in `gemeinsam/kern.js`, müssen Seite und Server gleichzeitig neu sein, sonst meldet die Seite, dass beide nicht zusammenpassen.
 
 Zum Ausprobieren ohne Mac gibt es `node tests/testserver.js`, siehe [README](../README.md#mit-online-modus).
 
@@ -31,7 +31,7 @@ Zum Ausprobieren ohne Mac gibt es `node tests/testserver.js`, siehe [README](../
 | `raeume.js` | Regeln der Online-Räume: Warteraum, Teams, Fortnite-Runden (2D und 3D getrennt), Minecraft-Welten, Battlefront-Trupps |
 | `../spiele/fn/` | Regeln für Fortnite, dieselben Dateien wie auf der Seite. Was in 3D anders ist (Höhe, Springen, Gleiter, Schüsse), steht in `3d/hoehe.js` |
 | `../spiele/bf/` | Regeln für Battlefront, dieselben Dateien wie auf der Seite |
-| `../mcwelt.js` | Regeln und Landschaft für Minecraft, dieselbe Datei wie auf der Seite. Gespeichert werden je Welt nur die Saat und die geänderten Blöcke |
+| `../spiele/mc/` | Regeln und Landschaft für Minecraft, dieselben Dateien wie auf der Seite. Gespeichert werden je Welt nur die Saat und die geänderten Blöcke |
 | `konten.js` | Konten, Anmeldung, Rundenprüfung, Erfolge und Bestenliste |
 | `../erfolge.js` | Erfolge und Grenzen je Spiel, dieselbe Datei wie auf der Seite |
 | `umgebung.js` | Ersetzt im Server, was die Spiele sonst vom Browser bekommen |

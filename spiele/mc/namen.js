@@ -1,9 +1,9 @@
 'use strict';
 /* Wofür: welcher unserer Blöcke, Gegenstände und Klänge im echten Minecraft wie heißt. Nur Namen, keine Dateien daraus.
-   Bietet: MCN mit BILD, KLANG, KLANGDATEI, FRUEHER, DINGE, SPAETER und HOLZ.
-   Braucht: nichts. Läuft nur auf der Seite, gebraucht von mcpaket.js und mcoriginal.js. */
-const MCN = (() => {
-  /* Nummer in MCW.B → Bild unter textures/ */
+   Bietet: BILD, KLANG, KLANGDATEI, FRUEHER, DINGE, SPAETER und HOLZ.
+   Braucht: nichts. Läuft nur auf der Seite, gebraucht von paket.js und original.js. */
+MC.namen = (() => {
+  /* Nummer in B (bloecke.js) → Bild unter textures/ */
   const BILD = {
     1: 'block/podzol_side', 2: 'block/dirt', 3: 'block/stone', 4: 'block/deepslate', 5: 'block/oak_log',
     6: 'block/oak_leaves', 7: 'block/oak_planks', 8: 'block/coal_ore', 9: 'block/iron_ore', 11: 'block/torch',

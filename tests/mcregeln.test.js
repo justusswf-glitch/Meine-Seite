@@ -3,7 +3,7 @@
    Bildrate, ruhige Monster, Rennen über Stufen, Höhengrenze, die Schalter und das Weiterreichen der Skins. */
 const test = require('node:test');
 const assert = require('node:assert');
-const { seite, server, verbinde, abdruck, vergleiche } = require('./werkzeug.js');
+const { seite, server, verbinde, abdruck, vergleiche, mcRegeln } = require('./werkzeug.js');
 const { knopf } = require('./mensch.js');
 
 /* Eine Welt mit ebenem Steinboden auf Höhe 40 und freiem Himmel, die Figur steht bei x = 0.5 darauf */
@@ -14,11 +14,10 @@ function ebene({ m = 'überleben', mcs } = {}) {
   $('wN').value = 'Probe';
   $('wS').value = '42';
   knopf(r, 'anlegen', { m });
-  const M = r.js('MCW'), g = M.g;
+  const M = mcRegeln(r), g = M.g;
   for (let x = -30; x <= 60; x++) for (let y = 20; y <= 44; y++) M.set(x, y, y >= 40 ? 3 : 0);
   Object.assign(g.p, { x: 0.5, y: 40, vx: 0, vy: 0 });
-  g.crit = [];
-  M.critters = () => {};
+  Object.defineProperty(g, 'crit', { get: () => [], set() {} }); // hier stört kein Tier
   const lauf = (s, hz = 60, je = () => {}) => {
     for (let i = 0; i < s * hz; i++) {
       r.spiel.update(1 / hz);
@@ -40,7 +39,7 @@ test('Minecraft: Wer steht, steht bei jeder Bildrate', () => {
 });
 
 test('Minecraft: Ein Monster am Spieler dreht sich nicht ständig um', () => {
-  const r = seite({ welt: 'mc', saat: 5 }), M = r.js('MCW');
+  const r = seite({ welt: 'mc', saat: 5 }), M = mcRegeln(r);
   M.g = M.neueWelt('überleben', 42);
   M.g.day = 0.75;
   const y = M.oben(0), p = { x: 0.5, y: y - 0.01, vx: 0, vy: 0, f: 1, hp: 10, inv: 0 }, e = M.neuTier('zombie', 3.5, y - 1);
@@ -162,7 +161,7 @@ test('Minecraft: Ein Skin aus der alten Fassung bleibt, neben denen von Justus',
   const alt = 'data:image/png;base64,alt',
     r = seite({ welt: 'mc', saat: 5, speicher: { 'was-justus-zockt-skin': JSON.stringify(alt) } }),
     menue = () => r.js('document').getElementById('menu').innerHTML;
-  r.js('MCO').zeig = () => {}; // das nachgebaute Dokument kennt die Paketauswahl nicht
+  r.js('MC.original').zeig = () => {}; // das nachgebaute Dokument kennt die Paketauswahl nicht
   r.js('GAMES').mc.act('einst', { dataset: {} });
   r.js('GAMES').mc.act('et', { dataset: { i: 'skin' } });
   assert.deepEqual([...menue().matchAll(/data-act="eskin" data-i="(\w+)" aria-pressed="(\w+)"/g)].map(m => m[1] + m[2]), [
@@ -205,7 +204,7 @@ test('Minecraft: Die Figur schaut dahin, wohin man zeigt', () => {
 
 test('Minecraft: Hinter dem Menü rückt das Land bei jeder Bildrate gleichmäßig weiter', () => {
   for (const hz of [60, 75, 144, 240]) {
-    const r = seite({ welt: 'mc', saat: 5 }), g = r.js('MCW').g, feld = r.js('GAMES').mc, T = 48, s = [];
+    const r = seite({ welt: 'mc', saat: 5 }), g = r.js('MC.g'), feld = r.js('GAMES').mc, T = 48, s = [];
     let x = g.cx;
     for (let i = 0; i < hz * 3; i++) {
       feld.idle(1 / hz);
@@ -226,7 +225,7 @@ test('Minecraft: Das eigene Texturpaket ist ein gültiges zip', async () => {
       roh.push(...l);
     }
   };
-  r.js('MCP').packe([['a.txt', Buffer.from('123456789')], ['b/ü.txt', Buffer.from('')]]);
+  r.js('MC.paket').packe([['a.txt', Buffer.from('123456789')], ['b/ü.txt', Buffer.from('')]]);
   const z = Buffer.concat(roh.map(b => (b.buffer ? Buffer.from(b.buffer, b.byteOffset, b.byteLength) : Buffer.from(b))));
   assert.equal(z.readUInt32LE(14), 0xcbf43926, 'die bekannte Prüfsumme von 123456789');
   const ende = z.length - 22, inhalt = z.readUInt32LE(ende + 16);
@@ -239,8 +238,8 @@ test('Minecraft: Das eigene Texturpaket ist ein gültiges zip', async () => {
 /* Alles Geladene ist fremd, und wer etwas Fremdes hineinmalt, wird es auch. So fiele jeder Umweg auf */
 test('Minecraft: Im eigenen Texturpaket steckt nichts Geladenes', async () => {
   const KEY = 'was-justus-zockt-original',
-    r = seite({ welt: 'mc', saat: 5, fehlt: 'mcoriginal.js', speicher: { [KEY]: { bild: 1, klang: 1 } } }),
-    G = r.js('globalThis'), MCB = r.js('MCB'), MCP = r.js('MCP'), namen = Object.values(r.js('MCN').BILD);
+    r = seite({ welt: 'mc', saat: 5, fehlt: 'spiele/mc/original.js', speicher: { [KEY]: { bild: 1, klang: 1 } } }),
+    G = r.js('globalThis'), TEX = r.js('MC.texturen'), paket = r.js('MC.paket'), namen = Object.values(r.js('MC.namen').BILD);
   Object.assign(G, {
     TextEncoder, indexedDB: {}, FontFace: class {},
     createImageBitmap: async () => ({ width: 16, height: 16, fremd: true, close() {} }),
@@ -255,17 +254,17 @@ test('Minecraft: Im eigenen Texturpaket steckt nichts Geladenes', async () => {
   });
   const gemalt = [];
   let inhalt;
-  Object.assign(MCP, {
+  Object.assign(paket, {
     lade: async () => quelle(0),
     ladePakete: async () => [quelle(1)],
     png: async c => (gemalt.push(c), new ArrayBuffer(4)),
     packe: l => (inhalt = [...l.keys()]),
   });
-  r.lade('mcoriginal.js');
-  const fremde = () => Object.keys(r.js('MCN').BILD).filter(i => MCB.tex(+i).fremd).length;
+  r.lade('spiele/mc/original.js');
+  const fremde = () => Object.keys(r.js('MC.namen').BILD).filter(i => TEX.tex(+i).fremd).length;
   for (let i = 0; i < 200 && !fremde(); i++) await new Promise(setImmediate);
   assert.ok(fremde() > 300, `im Spiel sind die geladenen Texturen an: ${fremde()}`);
-  await r.js('MCO').eigenesPaket();
+  await r.js('MC.original').eigenesPaket();
   assert.ok(gemalt.length > 300, `${gemalt.length} Bilder im Paket`);
   assert.equal(gemalt.filter(c => c.fremd).length, 0, 'keins davon ist geladen');
   const erlaubt = /^(pack\.(mcmeta|png)|assets\/minecraft\/textures\/(block|item)\/[a-z0-9_]+\.png)$/;
@@ -278,7 +277,7 @@ const stueck = (M, c) => {
   return abdruck([[...s.m], [...s.top], [...s.bi]]);
 };
 test('Minecraft: Die neue Landschaft entsteht überall gleich und ohne hängendes Wasser', () => {
-  const M = seite({ welt: 'mc' }).js('MCW'), zeilen = [];
+  const M = mcRegeln(seite({ welt: 'mc' })), zeilen = [];
   for (const s of [1, 42, 4711, -77]) {
     M.g = M.neueWelt('überleben', s);
     const vor = [], zurueck = [];
@@ -296,7 +295,7 @@ test('Minecraft: Die neue Landschaft entsteht überall gleich und ohne hängende
   vergleiche('mc-landschaft3', zeilen);
 });
 test('Minecraft: Jede Landschaft ist zu finden, meist nach höchstens 7000 Blöcken', () => {
-  const M = seite({ welt: 'mc' }).js('MCW'), SAATEN = 100, in7000 = Array(41).fill(0);
+  const M = mcRegeln(seite({ welt: 'mc' })), SAATEN = 100, in7000 = Array(41).fill(0);
   for (let i = 0; i < SAATEN; i++) {
     M.g = M.neueWelt('überleben', i * 7919 + 3);
     const da = new Set();
@@ -309,7 +308,7 @@ test('Minecraft: Jede Landschaft ist zu finden, meist nach höchstens 7000 Blöc
   assert.deepEqual(selten, [], `in weniger als der Hälfte von ${SAATEN} Welten`);
 });
 test('Minecraft: Der Startplatz ist frei, und es gibt Eingänge zu Höhlen', () => {
-  const M = seite({ welt: 'mc' }).js('MCW');
+  const M = mcRegeln(seite({ welt: 'mc' }));
   let ein = 0;
   for (let s = 1; s <= 60; s++) {
     M.g = M.neueWelt('überleben', s * 104729);
@@ -321,7 +320,7 @@ test('Minecraft: Der Startplatz ist frei, und es gibt Eingänge zu Höhlen', () 
 });
 test('Minecraft: Eine Welt von früher fragt vor dem Umbau, und alles Gebaute bleibt', () => {
   const L = 'was-justus-zockt-welten', A = 'was-justus-zockt-welt-frueher1';
-  const q = seite({ welt: 'mc', saat: 3 }), M = q.js('MCW');
+  const q = seite({ welt: 'mc', saat: 3 }), M = mcRegeln(q);
   // eine Welt der zweiten Fassung mit einem Bau weit weg vom Start
   M.g = M.neueWelt('überleben', 4711);
   M.g.v2 = [-M.WEIT, M.WEIT];
@@ -337,7 +336,7 @@ test('Minecraft: Eine Welt von früher fragt vor dem Umbau, und alles Gebaute bl
     welt: 'mc', saat: 4,
     speicher: { [L]: [{ id: 'frueher1', n: 'Alt', m: 'u', t: 1, z: 20, f: 0 }], [A]: JSON.parse(d) },
   });
-  const vorher = r.TEST.speicher.get(A), N = r.js('MCW');
+  const vorher = r.TEST.speicher.get(A), N = mcRegeln(r);
   knopf(r, 'go', { id: 'frueher1' });
   assert.match(r.js('document').getElementById('menu').innerHTML, /Neues Land/);
   r.spiel.idle(1 / 60);
@@ -362,7 +361,7 @@ test('Minecraft: Eine Welt der allerersten Fassung zieht Feld für Feld um', () 
     for (let x = 0; x < B; x++) feld.push(y === 8 && x > 50 ? 7 : y < 15 || ((y === 28 || y === 29) && x > 20 && x < 60) ? 0 : 3);
   const alt = { m: String.fromCharCode(...feld.map(n => n + 65)), top: Array(B).fill(15), mode: 'überleben', p: [41.5, 14.99, 4] };
   for (const saat of [1, 2, 3, 4]) {
-    const r = seite({ welt: 'mc', saat, speicher: { [A]: alt } }), M = r.js('MCW');
+    const r = seite({ welt: 'mc', saat, speicher: { [A]: alt } }), M = mcRegeln(r);
     r.js('toMenu')();
     knopf(r, 'go', { id: JSON.parse(r.TEST.speicher.get('was-justus-zockt-welten'))[0].id });
     const falsch = feld.filter((n, i) => i < 56 * B && M.at((i % B) - 38, Math.floor(i / B) + M.ALTY) !== n);
@@ -370,7 +369,7 @@ test('Minecraft: Eine Welt der allerersten Fassung zieht Feld für Feld um', () 
   }
 });
 test('Minecraft online: Der Server hebt die alten Welten einmal auf und baut dann um', () => {
-  const M = seite({ welt: 'mc' }).js('MCW');
+  const M = mcRegeln(seite({ welt: 'mc' }));
   M.g = M.neueWelt('überleben', 4711);
   M.g.v2 = [-M.WEIT, M.WEIT];
   M.set(700, 40, 7);

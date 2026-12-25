@@ -3,7 +3,7 @@
    jede Karte und jedes Schiff, die ganze Insel. Festgehalten wird jeder Zeichenbefehl. */
 const test = require('node:test');
 const assert = require('node:assert');
-const { seite, vergleiche } = require('./werkzeug.js');
+const { seite, vergleiche, mcRegeln } = require('./werkzeug.js');
 
 const hex = n => (n >>> 0).toString(16).padStart(8, '0');
 /* male(name, f) ruft f mit einer leeren Zeichenfläche und hält fest, was gemalt wird */
@@ -23,7 +23,8 @@ function maler(r) {
 }
 
 test('Minecraft: jeder Block, jedes Ding, jedes Werkzeug, jedes Tier', () => {
-  const r = seite({ welt: 'mc', malt: true }), B = r.js('MCB'), M = r.js('MCW'), { zeilen, male } = maler(r);
+  const r = seite({ welt: 'mc', malt: true }), M = mcRegeln(r), { zeilen, male } = maler(r);
+  const B = r.js('({ ...MC.texturen, ...MC.figuren, ...MC.tierbilder })');
   M.B.forEach((b, n) => {
     if (b && n)
       male(`${n} ${b.n}`, () => {
@@ -49,7 +50,8 @@ test('Minecraft: jeder Block, jedes Ding, jedes Werkzeug, jedes Tier', () => {
 });
 
 test('Battlefront: jede Karte in jedem Akt, jedes Schiff, jeder Brocken', () => {
-  const r = seite({ malt: true }), B = r.js('({ ...BF.karten, ...BF.wetter, ...BF.flugkoerper, ...BF.brocken })'), { zeilen, male } = maler(r);
+  const r = seite({ malt: true }), { zeilen, male } = maler(r);
+  const B = r.js('({ ...BF.karten, ...BF.wetter, ...BF.flugkoerper, ...BF.brocken })');
   B.IDS.forEach((name, ka) => {
     male('Vorschau ' + name, () => B.vorschau(ka));
     for (const ak of [0, 1, 2])

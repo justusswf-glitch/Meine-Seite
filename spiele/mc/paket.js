@@ -1,11 +1,11 @@
 'use strict';
 /* Wofür: liest Texturen, Klänge, Schrift und Himmel aus dem eigenen Minecraft (Java Edition) und aus Texturpaketen.
    Nichts davon wird verschickt, es bleibt in der Datenbank dieses Browsers (IndexedDB).
-   Bietet: MCP mit ausOrdner, alsOrdner, ausJarDatei, ausPaket, schriftAus und dem Speicher (merke, lade, weg, merkePakete,
+   Bietet: ausOrdner, alsOrdner, ausJarDatei, ausPaket, schriftAus und dem Speicher (merke, lade, weg, merkePakete,
    ladePakete).
-   Braucht: mcnamen.js. Läuft nur auf der Seite. Fehlt die Datei, bleibt es bei unseren eigenen Texturen und Klängen. */
-const MCP = (() => {
-  const { KLANG, KLANGDATEI, FRUEHER, DINGE, SPAETER, HOLZ } = MCN,
+   Braucht: namen.js. Läuft nur auf der Seite. Fehlt die Datei, bleibt es bei unseren eigenen Texturen und Klängen. */
+MC.paket = (() => {
+  const { KLANG, KLANGDATEI, FRUEHER, DINGE, SPAETER, HOLZ } = MC.namen,
     EREIGNIS = [...new Set(Object.values(KLANG))];
   const MAXBILD = 8e6,
     MAXKLANG = 3e6,
@@ -166,7 +166,7 @@ const MCP = (() => {
       }
     return best;
   }
-  /* 'block/oak_log' → erst dieser Name, dann die von früher (siehe mcnamen.js) */
+  /* 'block/oak_log' → erst dieser Name, dann die von früher (siehe namen.js) */
   function namenVon(n) {
     const [, art, k] = /^(block|item)\/(.+)$/.exec(n) || [];
     if (!art) return [n];

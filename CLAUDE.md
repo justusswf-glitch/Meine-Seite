@@ -24,7 +24,7 @@ Der ganze Code wird in Phasen neu geordnet. **Vor jeder größeren Änderung kl�
 | 1 | alles einheitlich formatiert | fertig, Commit `298dbdd` |
 | 2 | gemeinsamer Stamm in `gemeinsam/` | fertig, Commit `37d555f` |
 | 3 | „Letzte Insel“ in 2D und 3D zusammenführen, danach `fn.js` aufteilen | fertig, Commit `20224be` |
-| 4 | Battlefront, Minecraft, Seite und CSS nach demselben Muster | läuft, Battlefront ist fertig |
+| 4 | Battlefront, Minecraft, Seite und CSS nach demselben Muster | läuft, die drei Spiele sind aufgeteilt |
 
 Ziel ist dieser Baum: `gemeinsam/` (kern, buehne, klang, netz, sprache), `spiele/bf/`, `spiele/fn/` mit `3d/`, `spiele/mc/`, `seite/`, `stil/` und `server/`.
 
@@ -48,7 +48,7 @@ Regeln für den Umbau:
 ## Grundsätze
 
 - Reines HTML, CSS und JavaScript. Kein Framework, kein Build-Schritt, keine Pakete, auch nicht für die Tests. Auch 3D ist selbst geschrieben (WebGL2): C++/WebAssembly und three.js wurden geprüft und verworfen.
-- Keine Bild- und Klangdateien: Grafik, Klänge und Musik entstehen im Browser aus Code. Einzige Ausnahme sind die zwei Skins von Justus, sie stehen als Text in `SKINS` in `mcbild.js`.
+- Keine Bild- und Klangdateien: Grafik, Klänge und Musik entstehen im Browser aus Code. Einzige Ausnahme sind die zwei Skins von Justus, sie stehen als Text in `SKINS` in `spiele/mc/figuren.js`.
 - Jede Welt hat ihr eigenes Aussehen, gesteuert über `data-w` (`bf`, `fn`, `mc`) am `<html>`.
 - Schriften: nur freie, nie die Originale aus den Spielen. Sie kommen von Google Fonts und jsDelivr, das hat Justus so entschieden. Minecraft behält Jersey, Monocraft war fehlerhaft und wurde zurückgenommen.
 - Texte, Kommentare, Dokumentation und Commits sind auf Deutsch, mit echten Umlauten. Namen im Code sind oft deutsch und kurz.
@@ -62,7 +62,7 @@ Regeln für den Umbau:
 - **Klang:** geschichtete, moderne Klänge statt 8-Bit-Piepsen, passend zum Spiel. Keine Dauergeräusche, die knistern oder rauschen.
 - **Battlefront:** Wellen im Koop sind schwerer als allein, Bosse sollen fordern. Der Tages-Einsatz ist für alle gleich, also nur der eigene Zufall mit fester Saat, `Math.random` höchstens für Optik. Ein verpasster Tag beendet die Serie, Frist ist 0 Uhr deutscher Zeit.
 - **Letzte Insel:** 2D bleibt, wie es ist, 3D kommt dazu. Beide haben eigene Online-Räume, aber dieselbe Bestenliste und dieselben Erfolge. Die Bewegungswerte stehen nur in `GANG` in `spiele/fn/werte.js`, 2D, 3D und Server lesen sie dort. Wer zu dritt Squad spielt, trifft trotzdem auf volle Squads. Bäume sparsam setzen, sie stören im Kampf. Jedes neue Ding auf der Insel braucht auch ein 3D-Modell. In 3D sind Licht und die FPS-Anzeige Justus besonders wichtig.
-- **Minecraft:** Es orientiert sich am Original. Umgebungsgeräusche laufen nur in der passenden Landschaft, Brandung nur am offenen Meer. Jedes Tier und Monster hat eine eigene Stimme, jeder Klang gehört zu genau einem Lautstärkeregler. Kein Starthaus und kein „Zuhause“ mehr, stattdessen X und Y. Fortschritte zählen je Welt. Auf Deutsch heißt das Spiel „Meine Kraft“, auf Englisch „Minecraft“, der Titel des Tabs bleibt. Einstellungen stehen in Reitern (`EINST` in `mc.js`), Vorgaben in `VOR`, abgefragt mit `wahl()`.
+- **Minecraft:** Es orientiert sich am Original. Umgebungsgeräusche laufen nur in der passenden Landschaft, Brandung nur am offenen Meer. Jedes Tier und Monster hat eine eigene Stimme, jeder Klang gehört zu genau einem Lautstärkeregler. Kein Starthaus und kein „Zuhause“ mehr, stattdessen X und Y. Fortschritte zählen je Welt. Auf Deutsch heißt das Spiel „Meine Kraft“, auf Englisch „Minecraft“, der Titel des Tabs bleibt. Einstellungen stehen in Reitern (`EINST` in `spiele/mc/einstellungen.js`), Vorgaben in `VOR`, abgefragt mit `wahl()`.
 - **Original-Dateien:** Mojang erlaubt nicht, Texturen, Klänge oder Schriften aus Minecraft weiterzugeben. Sie kommen nur vom Rechner des Spielers und bleiben in seinem Browser (IndexedDB). Nichts davon, auch kein Texturpaket, gehört ins Repository, auf den Server, in Tests oder zu anderen Spielern. Unser eigenes Paket heißt „Tiefbau-Texturen“, nie mit „Minecraft“ im Namen, und enthält nur selbst Gemaltes, das prüft ein Test in `tests/mcregeln.test.js`.
 - **Online:** Pause oder ein Tab-Wechsel hält das Spiel nicht an, der Server läuft weiter.
 - **Server aus:** Er läuft nur, wenn Justus' Mac an ist. Allein spielen muss immer gehen, die Seite sagt verständlich, was gerade fehlt.
@@ -87,23 +87,23 @@ Der echte Spielserver läuft nur auf macOS (Swift). Eine lokale Seite nimmt mit 
 Klassische Skripte ohne Module. Alle teilen sich einen globalen Raum, die Reihenfolge in `index.html` zählt. Die Liste aller Dateien steht im README.
 
 - `gemeinsam/` ist der Stamm für alle Spiele und weiß nichts über einzelne Spiele: `kern.js` (Helfer, Zufall, Speicher `S`, `GAMES`), `klang.js` (Klangbausteine und Mischpult), `buehne.js` (Spielfeld `ST`, Menü, Eingabe), `netz.js` (Leitung, Warteraum), `sprache.js`. Jedes Spiel trägt sich mit `GAMES.bf`, `GAMES.fn` oder `GAMES.mc` ein und bringt seine Klänge und Texte selbst mit. Was dort schon steht, nicht noch einmal bauen.
-- Je Spiel getrennt: Regeln, Bilder und Klänge. Battlefront steht in `spiele/bf/` (`BF`), „Letzte Insel“ in `spiele/fn/` (`FN`), Minecraft noch in `mcwelt.js`, `mcbild.js`, `mcklang.js` und `mc.js`.
-- **Texturen aus Minecraft:** `mcoriginal.js` (`MCO`) legt sich über `MCB.tex`, `MCB.url`, `MCB.wand` und `Snd.puffer`. `mcpaket.js` (`MCP`) liest die Dateien, `mcnamen.js` (`MCN`) übersetzt Nummern in Namen. Ohne diese drei Dateien und ausgeschaltet muss alles genau aussehen wie vorher. Ein neuer Block braucht einen Eintrag in `MCN.BILD`, sonst behält er unser Bild.
-- **Skins:** Eigene liegen als Liste unter `was-justus-zockt-skin` (`haeute()` in `mc.js`), ein alter einzelner Skin zieht von selbst um. Jede Zeichenfläche mit der Klasse `figur` zeigt die drehbare Figur (`zeigeSkin()`).
-- In `spiele/bf/` und `spiele/fn/` hat jede Datei einen Namensraum: `BF.werte`, `FN.schuss` und so weiter. Der Zustand der laufenden Runde liegt direkt auf `BF` und `FN` (`BF.g` und `FN.g` sind die Runde, `t` die Zeit). Er wechselt bei jedem Start und auf dem Server bei jedem Raum, darum erst in der Funktion holen, nie beim Laden.
+- Je Spiel getrennt: Regeln, Bilder und Klänge. Battlefront steht in `spiele/bf/` (`BF`), „Letzte Insel“ in `spiele/fn/` (`FN`), Minecraft in `spiele/mc/` (`MC`).
+- **Texturen aus Minecraft:** `original.js` in `spiele/mc/` legt sich über `tex`, `url`, `wand` und `start` in `MC.texturen` und über `Snd.puffer`. Diese vier darum immer mit vollem Namen rufen, nie beim Laden holen. `paket.js` liest die Dateien, `namen.js` übersetzt Nummern in Namen. Ohne diese drei Dateien und ausgeschaltet muss alles genau aussehen wie vorher. Ein neuer Block braucht einen Eintrag in `BILD` (`namen.js`), sonst behält er unser Bild.
+- **Skins:** Eigene liegen als Liste unter `was-justus-zockt-skin` (`haeute()` in `spiele/mc/skins.js`), ein alter einzelner Skin zieht von selbst um. Jede Zeichenfläche mit der Klasse `figur` zeigt die drehbare Figur (`zeigeSkin()`).
+- In `spiele/` hat jede Datei einen Namensraum: `BF.werte`, `FN.schuss`, `MC.welt` und so weiter. Der Zustand der laufenden Runde liegt direkt auf `BF`, `FN` und `MC` (`g` ist die Runde oder Welt, `t` die Zeit). Er wechselt bei jedem Start und auf dem Server bei jedem Raum, darum erst in der Funktion holen, nie beim Laden.
 - Eine Datei holt sich Namen aus früher geladenen Dateien oben mit `const { … } = FN.datei`. Was erst später geladen wird, ruft sie als `FN.datei.name` auf.
 - **Neue Gegnerart in Battlefront:** je ein Eintrag in `ART` (`werte.js`, nur hinten anhängen), `START` (`gegner.js`), `FLUG` (`flug.js`) und ein Bild in `flugkoerper.js`. Was man von einem Ereignis sieht und hört, steht für allein und Koop einmal in `zeige` (`effekte.js`).
-- Die Regeln malen und klingen nicht, sie rufen `melde(…)`. Was man davon sieht und hört, steht in `effekte.js`. Was in „Letzte Insel“ in 2D und 3D wirklich verschieden ist, liegt in `g.raum`: `flach` in `runde.js`, `raum` in `3d/hoehe.js`. Was nur der Browser braucht, hängen `online.js`, `effekte.js` und `spiel.js` an `flach` an, ihre Gegenstücke in `3d/` an `raum`.
+- Die Regeln malen und klingen nicht, sie rufen `melde(…)`. Was man davon sieht und hört, steht in `effekte.js`. In Minecraft heißt das `um.sag(…)` (`fluss.js`), die Antwort darauf steht in `benutzen.js` und auf dem Server in `raeume.js`. Was in „Letzte Insel“ in 2D und 3D wirklich verschieden ist, liegt in `g.raum`: `flach` in `runde.js`, `raum` in `3d/hoehe.js`. Was nur der Browser braucht, hängen `online.js`, `effekte.js` und `spiel.js` an `flach` an, ihre Gegenstücke in `3d/` an `raum`.
 - `3d/eingabe.js` und `3d/start.js` legen sich als Weichen vor die Methoden von `GAMES.fn`. Fehlt eine 3D-Datei, muss 2D unverändert laufen, `tests/laden.test.js` prüft das mit jeder einzeln.
 - Gibt es eine Datei in 2D und in 3D, heißt der Namensraum der 3D-Datei mit 3: `FN.bauten3`, `FN.anzeige3`, `FN.online3`, `FN.spiel3`. `FN.grafik` immer mit vollem Namen rufen, viele Namen darin gibt es auch anderswo.
 
 ### Dateien, die auch auf dem Server laufen
 
-`kern.js`, `klang.js` und `buehne.js` aus `gemeinsam/`, dazu `mcwelt.js`, `erfolge.js` und die Regeln aus `spiele/` (im Kopf der Datei steht „Läuft auch auf dem Server“, die Liste steht in `server/server.swift`) laufen unverändert auf der Seite **und** auf dem Server. Darum:
+`kern.js`, `klang.js` und `buehne.js` aus `gemeinsam/`, dazu `erfolge.js` und die Regeln aus `spiele/` (im Kopf der Datei steht „Läuft auch auf dem Server“, die Liste steht in `server/server.swift`) laufen unverändert auf der Seite **und** auf dem Server. Darum:
 
 - Beim Laden kein Bild, kein Ton und kein Zugriff auf das Dokument. Was der Server statt des Browsers bekommt, steht in `server/umgebung.js`.
 - Der Server entscheidet und prüft alles, was von außen kommt. Neue Bewegungen, Werte oder Nachrichten brauchen ihre Prüfung in `server/raeume.js`. Ehrliche Spieler dürfen dabei nicht zurückgesetzt werden, auch nicht bei 30 oder 144 Bildern je Sekunde.
-- Die Landschaft in `mcwelt.js` muss überall gleich entstehen. Beim Erzeugen nur `+ - * /` und ganze Zahlen, kein `Math.sin` oder `Math.pow`. Für Tageslicht und Bewegung sind sie erlaubt.
+- Die Landschaft in Minecraft (`oberflaeche.js` bis `erzeugen.js`) muss überall gleich entstehen. Beim Erzeugen nur `+ - * /` und ganze Zahlen, kein `Math.sin` oder `Math.pow`. Für Tageslicht und Bewegung sind sie erlaubt.
 - **Drei Fassungen der Landschaft:** `g.v1` und `g.v2` (von, bis) halten rund um alte Bauten die erste und zweite Fassung fest, überall sonst gilt die dritte (`neueForm()`, `neuesBiom()`, `hohl()`, `eingang()`). Die ersten beiden dürfen sich nie mehr ändern, `mc-landschaft` prüft die zweite. Wer die dritte ändert, nachdem sie veröffentlicht ist, braucht eine vierte mit `g.v3`. Eigene Welten fragen vor dem Umbau (`frageMenue()`), der Server hebt die alte Datei vorher als `-alt4` auf.
 - Der Server rechnet auf macOS ohne JIT, also viel langsamer als Browser und Node. Teure Schleifen in den Regeln vermeiden.
 - Runden allein im Browser kann der Server nur auf Plausibilität prüfen. Neue Werte für Bestenliste oder Erfolge brauchen eine Obergrenze in `erfolge.js`.
@@ -111,10 +111,10 @@ Klassische Skripte ohne Module. Alle teilen sich einen globalen Raum, die Reihen
 ## Checkliste bei Änderungen
 
 1. **Version hochzählen:** Für jede geänderte JS- oder CSS-Datei in `index.html` das `?v=` um eins erhöhen. Sonst sehen Besucher den alten Stand. Die Tests prüfen nur, dass eine Nummer da ist, nicht, ob sie erhöht wurde.
-2. **Englisch:** Jeder neue sichtbare Text braucht einen Eintrag in `gemeinsam/sprache.js`. Bleibt er auf Englisch gleich, gehört er in `tests/namen.txt`. In `mcwelt.js` steht der englische Name direkt dabei (`'Fackel|Torch'`).
+2. **Englisch:** Jeder neue sichtbare Text braucht einen Eintrag in `gemeinsam/sprache.js`. Bleibt er auf Englisch gleich, gehört er in `tests/namen.txt`. In den Tabellen von `spiele/mc/` steht der englische Name direkt dabei (`'Fackel|Torch'`).
 3. **Neue Datei:** In `index.html` eintragen, in die Liste im README und hier. Läuft sie auf dem Server, auch in `server/server.swift` und in die `cp`-Zeilen von `server/einrichten.sh`.
-4. **Protokoll:** Verstehen sich alte Seite und neuer Server nicht mehr, `FASSUNG` in `gemeinsam/kern.js` erhöhen, Seite und Server lesen sie beide dort. Betrifft es nur Minecraft, reicht die Zahl hinter `U` und `K` (`welten` in `server/raeume.js`, `los()` in `mc.js`), dann bleiben die anderen Spiele online. Kennt der Server ein Spiel noch nicht, muss die Seite das sagen, statt kaputtzugehen.
-5. **Gespeichertes:** Spielstände im `localStorage`, Online-Welten und Konten gehören den Spielern. Alte Stände müssen weiter laden oder von selbst umziehen, kein selbst gebauter Block darf verschwinden. Die Reihenfolge der Blöcke in `mcwelt.js` ist das Speicherformat: Neues nur hinten anhängen. Umzüge an einer Kopie prüfen.
+4. **Protokoll:** Verstehen sich alte Seite und neuer Server nicht mehr, `FASSUNG` in `gemeinsam/kern.js` erhöhen, Seite und Server lesen sie beide dort. Betrifft es nur Minecraft, reicht die Zahl hinter `U` und `K` (`welten` in `server/raeume.js`, `los()` in `spiele/mc/online.js`), dann bleiben die anderen Spiele online. Kennt der Server ein Spiel noch nicht, muss die Seite das sagen, statt kaputtzugehen.
+5. **Gespeichertes:** Spielstände im `localStorage`, Online-Welten und Konten gehören den Spielern. Alte Stände müssen weiter laden oder von selbst umziehen, kein selbst gebauter Block darf verschwinden. Die Reihenfolge der Blöcke in `spiele/mc/bloecke.js` und `dinge.js` ist das Speicherformat: Neues nur hinten anhängen. Umzüge an einer Kopie prüfen.
 6. **Fremde Adressen:** Die Content-Security-Policy in `index.html` erlaubt nur bestimmte Quellen und keine Skripte im HTML.
 7. **`altbrowser.js`** muss auch ein uralter Browser verstehen: kein `const`, keine Pfeilfunktionen, keine Vorlagen mit Backticks.
 8. **Prüfen:** Tests laufen lassen und das Ergebnis im Browser ansehen: Konsole leer, Deutsch und Englisch, Computer und Handybreite. CSS sehen die Tests nicht.
@@ -133,7 +133,7 @@ Die Tests spielen mit festem Zufall und vergleichen Spielstand, Bild, Anzeige un
 - **Hohe Bildraten:** Bei 144 bis 240 Bildern je Sekunde sind die Schritte so klein, dass Vergleiche mit festen Grenzen kippen (Figur flackert zwischen Boden und Luft). Neue Bewegung bei 30, 60 und 240 prüfen, siehe `tests/mcregeln.test.js`.
 - **Klang am Regler vorbei:** Auch der Nachhall muss hinter dem Lautstärkeregler abzweigen. `tests/klang.test.js` verfolgt dafür jeden Klang bis zum Ausgang.
 - **Startmenü abgeschnitten:** Passt es nicht ins Spielfeld, wächst `#stage` im Menü mit. Neue Zeilen im Startmenü trotzdem bei 1366 × 650 und auf dem Handy ansehen.
-- **Zittern in Minecraft:** Kommt von halben Bildpunkten. Die Zeichenfläche wird genau so groß gezeigt, wie sie gemalt ist, die Kamera im Menü rückt je Bild gleich viele ganze Bildpunkte, Wolken und Berge (`MCB.ferne()`) liegen auf einem groben Raster und hängen kaum an der Höhe der Kamera.
+- **Zittern in Minecraft:** Kommt von halben Bildpunkten. Die Zeichenfläche wird genau so groß gezeigt, wie sie gemalt ist, die Kamera im Menü rückt je Bild gleich viele ganze Bildpunkte, Wolken und Berge (`spiele/mc/ferne.js`) liegen auf einem groben Raster und hängen kaum an der Höhe der Kamera.
 - **CSS-Klassen** gelten für die ganze Seite. Gleiche Namen in zwei Bereichen haben schon das Layout zerschossen.
 
 ## Bekannte Fehler, noch nicht behoben

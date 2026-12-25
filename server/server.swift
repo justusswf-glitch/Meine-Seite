@@ -220,7 +220,13 @@ final class Server {
             "spiele/bf/verbesserungen.js", "spiele/bf/tag.js", "spiele/bf/nachricht.js", "spiele/fn/werte.js",
             "spiele/fn/gelaende.js", "spiele/fn/leute.js", "spiele/fn/bewegung.js", "spiele/fn/beute.js",
             "spiele/fn/schuss.js", "spiele/fn/ki.js", "spiele/fn/boss.js", "spiele/fn/insel.js", "spiele/fn/runde.js",
-            "spiele/fn/3d/hoehe.js", "mcwelt.js", "erfolge.js", "raeume.js", "konten.js",
+            "spiele/fn/3d/hoehe.js", "spiele/mc/werte.js", "spiele/mc/bloecke.js", "spiele/mc/dinge.js",
+            "spiele/mc/rezepte.js", "spiele/mc/tiere.js", "spiele/mc/zauber.js", "spiele/mc/landschaften.js",
+            "spiele/mc/oberflaeche.js", "spiele/mc/bauwerke.js", "spiele/mc/untergrund.js", "spiele/mc/ende.js",
+            "spiele/mc/baeume.js", "spiele/mc/erzeugen.js", "spiele/mc/welt.js", "spiele/mc/sichern.js",
+            "spiele/mc/licht.js", "spiele/mc/koerper.js", "spiele/mc/fluss.js", "spiele/mc/redstone.js",
+            "spiele/mc/abbau.js", "spiele/mc/leben.js", "spiele/mc/drache.js", "spiele/mc/zaehlen.js", "erfolge.js",
+            "raeume.js", "konten.js",
         ] {
             let datei = o.programm.appendingPathComponent(name)
             guard let code = try? String(contentsOf: datei, encoding: .utf8) else {

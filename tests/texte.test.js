@@ -3,12 +3,15 @@
    gleich bleiben (Namen wie EMP, dazu Farben, Tasten und Ähnliches), stehen in tests/namen.txt. */
 const test = require('node:test');
 const assert = require('node:assert');
-const { SEITE, SERVER, ort, lies, seite } = require('./werkzeug.js');
+const { SEITE, SERVER, ort, lies, seite, mcRegeln } = require('./werkzeug.js');
 
-/* mcwelt.js bringt die englischen Namen selbst mit ('Fackel|Torch') und hat unten einen eigenen Test. mcbild.js enthält
-   nur Bilder, mcnamen.js nur Dateinamen aus dem Original */
-const OHNE = ['sprache.js', 'mcwelt.js', 'mcbild.js', 'mcnamen.js', 'umgebung.js'];
-const DATEIEN = [...new Set([...SEITE, ...SERVER.map(ort)])].filter(d => !OHNE.includes(d.split('/').pop()));
+/* Die Tabellen von Minecraft bringen die englischen Namen selbst mit ('Fackel|Torch') und haben unten einen eigenen Test.
+   namen.js enthält nur Dateinamen aus dem Original, dingbilder.js nur gemalte Muster */
+const TABELLEN = ['bloecke', 'dinge', 'rezepte', 'tiere', 'zauber', 'landschaften', 'namen', 'dingbilder'].map(
+  n => `spiele/mc/${n}.js`
+);
+const OHNE = [...TABELLEN, 'gemeinsam/sprache.js', 'server/umgebung.js'];
+const DATEIEN = [...new Set([...SEITE, ...SERVER.map(ort)])].filter(d => !OHNE.includes(d));
 
 /* Alle Zeichenketten einer JS-Datei. Einsetzungen in Vorlagen werden {}, ihr Inhalt wird extra gelesen */
 function ketten(s) {
@@ -162,7 +165,7 @@ test('Das Plus vor einer Zahl bleibt auf Englisch stehen', () => {
 
 test('Minecraft: Blöcke, Tiere, Landschaften und Rezepte haben einen englischen Namen', () => {
   const r = seite({ welt: 'mc', speicher: { 'was-justus-zockt-sprache': 'en' } }),
-    M = r.js('MCW'),
+    M = mcRegeln(r),
     t = r.js('SPRACHE.t');
   const dinge = [...M.B, ...Object.values(M.MOB), ...M.BIOM, ...Object.values(M.VZ), ...Object.values(M.GR)].filter(
     Boolean

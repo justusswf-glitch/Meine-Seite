@@ -4,7 +4,7 @@
    Bietet: knopf() für Menüs und je Spiel stand (was im Spielstand verglichen wird), kurz (eine lesbare Zeile) und die
    Steuerung.
    Braucht: werkzeug.js. Zieht ein Feld im Spielstand um, wird es nur hier nachgezogen. */
-const { nimm } = require('./werkzeug.js');
+const { nimm, mcRegeln } = require('./werkzeug.js');
 
 /* Menüknöpfe drücken wie auf der Seite */
 function knopf(r, a, daten = {}) {
@@ -175,7 +175,7 @@ const mc = (() => {
   ];
 
   function stand(r) {
-    const M = r.js('MCW'), g = M.g;
+    const M = mcRegeln(r), g = M.g;
     return [nimm(g, WELT), nimm(g.p, FIGUR), g.crit.map(e => nimm(e, TIER)), g.tnt.length, M.alsText()];
   }
 
