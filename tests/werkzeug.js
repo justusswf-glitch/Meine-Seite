@@ -18,7 +18,7 @@ const lies = datei => fs.readFileSync(path.join(WURZEL, datei), 'utf8');
 const SEITE = [...lies('index.html').matchAll(/<script src="([^"?]+)/g)].map(m => m[1]);
 const LISTE = /for name in \[([^\]]+)\]/.exec(lies('server/server.swift'))[1];
 const SERVER = [...LISTE.matchAll(/"([^"]+)"/g)].map(m => m[1]);
-/* umgebung, raeume und konten liegen in server/, alles andere teilt sich der Server mit der Seite */
+/* Die Räume und konten.js liegen in server/, alles andere teilt sich der Server mit der Seite */
 const ort = name => (fs.existsSync(path.join(WURZEL, 'server', name)) ? 'server/' + name : name);
 
 /* ---------- Räume ---------- */

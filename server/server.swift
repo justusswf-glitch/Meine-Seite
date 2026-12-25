@@ -2,7 +2,7 @@
 //
 // Nimmt Verbindungen nur von diesem Mac an (127.0.0.1, der Cloudflare-Tunnel reicht sie durch),
 // prüft sie und gibt die Nachrichten an die Spielregeln weiter. Die Regeln sind JavaScript und
-// liegen im Programmordner: dieselben Dateien wie auf der Seite, dazu raeume.js und konten.js.
+// liegen im Programmordner: dieselben Dateien wie auf der Seite, dazu die Räume und konten.js.
 //
 // Konten: Passwörter kommen nur hier an und werden mit PBKDF2-HMAC-SHA256 (600.000 Runden,
 // eigenes Salz je Konto) gerechnet, auf einer eigenen Reihe, damit das Spiel nicht ruckelt.
@@ -226,7 +226,8 @@ final class Server {
             "spiele/mc/baeume.js", "spiele/mc/erzeugen.js", "spiele/mc/welt.js", "spiele/mc/sichern.js",
             "spiele/mc/licht.js", "spiele/mc/koerper.js", "spiele/mc/fluss.js", "spiele/mc/redstone.js",
             "spiele/mc/abbau.js", "spiele/mc/leben.js", "spiele/mc/drache.js", "spiele/mc/zaehlen.js", "erfolge.js",
-            "raeume.js", "konten.js",
+            "leitung.js", "mc_welten.js", "fn_warteraum.js", "fn_bewegung.js", "fn_runde.js", "bf_trupps.js",
+            "bf_stellung.js", "raeume.js", "konten.js",
         ] {
             let datei = o.programm.appendingPathComponent(name)
             guard let code = try? String(contentsOf: datei, encoding: .utf8) else {

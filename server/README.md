@@ -28,7 +28,14 @@ Zum Ausprobieren ohne Mac gibt es `node tests/testserver.js`, siehe [README](../
 | Datei | Aufgabe |
 |---|---|
 | `server.swift` | Das Programm: nimmt Verbindungen an, setzt die Grenzen, speichert die Welten |
-| `raeume.js` | Regeln der Online-Räume: Warteraum, Teams, Fortnite-Runden (2D und 3D getrennt), Minecraft-Welten, Battlefront-Trupps |
+| `raeume.js` | Anmelden, Nachrichten an den richtigen Raum verteilen, Takt |
+| `leitung.js` | Was alle Räume brauchen: wer da ist, senden, Eingaben prüfen, Vorrat gegen Fluten |
+| `mc_welten.js` | Die zwei gemeinsamen Minecraft-Welten |
+| `fn_warteraum.js` | Warteraum und Teams für Fortnite, 2D und 3D getrennt |
+| `fn_runde.js` | Eine laufende Fortnite-Runde |
+| `fn_bewegung.js` | Prüft jede gemeldete Bewegung in Fortnite, in 2D und mit Höhe |
+| `bf_trupps.js` | Halle und Trupps für Battlefront |
+| `bf_stellung.js` | Eine gemeinsame Battlefront-Stellung |
 | `../spiele/fn/` | Regeln für Fortnite, dieselben Dateien wie auf der Seite. Was in 3D anders ist (Höhe, Springen, Gleiter, Schüsse), steht in `3d/hoehe.js` |
 | `../spiele/bf/` | Regeln für Battlefront, dieselben Dateien wie auf der Seite |
 | `../spiele/mc/` | Regeln und Landschaft für Minecraft, dieselben Dateien wie auf der Seite. Gespeichert werden je Welt nur die Saat und die geänderten Blöcke |
