@@ -160,7 +160,7 @@ spiele/mc/                  „Meine Kraft“, nur im Browser:
   spiel.js                    Start, Menü, Knöpfe und Eingabe
 seite/extras.js             Fortnite-Statistik, Essensrechner, Quiz
 seite/start.js              Weltwechsel, Knöpfe im Menü und am Spielfeld, gespeicherter Stand
-seite/altbrowser.js         lädt neu, wenn eine Datei fehlt; Hinweis, wenn der Browser zu alt ist
+seite/altbrowser.js         lädt einmal neu, wenn eine Datei fehlt; Hinweis, wenn das nicht hilft oder der Browser zu alt ist
 stats.json                  Aktuelle Fortnite-Werte
 server/                     Spielserver für den Online-Modus, läuft nicht auf GitHub
 tests/                      Prüfungen für Seite und Server, starten mit: node --test

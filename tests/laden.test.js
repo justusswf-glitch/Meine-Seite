@@ -61,33 +61,52 @@ test('einrichten.sh kopiert genau, was server.swift lädt', () => {
   assert.deepEqual(kopiert.sort(), SERVER.map(d => [ort(d), d]).sort());
 });
 
-/* Kommt eine Datei nicht an, lädt die Seite genau einmal neu. Bleibt es dabei, steht der Hinweis im Menü */
-test('Fehlt eine Datei, lädt die Seite einmal von selbst neu', () => {
+/* Kommt eine Datei nicht an, lädt die Seite genau einmal neu. Bleibt es dabei, steht statt der halben Seite ein Hinweis */
+test('Fehlt eine Datei, lädt die Seite einmal von selbst neu, danach kommt ein Hinweis', () => {
   assert.equal(SEITE[0], 'seite/altbrowser.js', 'nur als erste Datei sieht sie jede fehlende');
   const notiz = new Map(),
     menu = { innerHTML: '' };
-  const lade = ({ js, css, an = true }) => {
+  let hinweis, knopf, rest;
+  const lade = ({ js, css, an = true, sprache }) => {
     const hoert = {};
     let neu = 0;
+    hinweis = null;
+    knopf = { focus() {} };
+    rest = [{ setAttribute: a => (rest[0][a] = true) }];
     vm.runInNewContext(lies('seite/altbrowser.js'), {
       window: { addEventListener: (was, f) => (hoert[was] = f) },
       location: { origin: 'https://x.de', reload: () => neu++ },
       sessionStorage: { getItem: k => notiz.get(k), setItem: (k, v) => notiz.set(k, v), removeItem: k => notiz.delete(k) },
-      document: { querySelectorAll: () => [{ sheet: { cssRules: css ? [] : [1] } }], getElementById: () => menu },
+      localStorage: { getItem: () => sprache },
+      document: {
+        querySelectorAll: () => [{ sheet: { cssRules: css ? [] : [1] } }],
+        getElementById: () => menu,
+        createElement: () => ({ style: {}, setAttribute() {}, getElementsByTagName: () => [knopf] }),
+        body: { children: rest, appendChild: d => (hinweis = d.innerHTML) },
+      },
       ST: { g: an },
     });
     if (js) hoert.error({ target: { src: js } });
     hoert.load();
+    lade.klick = () => (knopf.onclick(), neu);
     return neu;
   };
   const eigene = { js: 'https://x.de/spiele/mc/licht.js?v=1' };
   assert.equal(lade({}), 0, 'alles da');
   assert.equal(lade({ js: 'https://anders.de/x.js' }), 0, 'fremde Datei');
   assert.equal(lade(eigene), 1);
-  assert.equal(lade({ ...eigene, an: false }), 0, 'nicht im Kreis');
-  assert.match(menu.innerHTML, /startet nicht/);
+  assert.equal(hinweis, null);
+  assert.equal(lade(eigene), 0, 'nicht im Kreis');
+  assert.match(hinweis, />Nicht alles ist angekommen<.*>Neu laden</);
+  assert.ok(rest[0].inert, 'die halbe Seite dahinter ist nicht mehr bedienbar');
+  assert.equal(lade.klick(), 1, 'der Knopf lädt neu');
+  lade({ ...eigene, sprache: 'en' });
+  assert.match(hinweis, />Something didn’t load<.*>Reload</);
   assert.equal(lade({}), 0);
+  assert.equal(hinweis, null);
   assert.equal(lade({ css: true }), 1, 'nach einem guten Start wieder bereit, auch für CSS');
+  lade({ an: false });
+  assert.match(menu.innerHTML, /startet nicht/, 'alles da, aber der Browser ist zu alt');
 });
 
 const gleich = (a, b, spiel) => Math.abs(a - b) <= spiel * Math.max(1, Math.abs(b));
