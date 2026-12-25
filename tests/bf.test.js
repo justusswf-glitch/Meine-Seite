@@ -9,10 +9,10 @@ const { bf } = require('./mensch.js');
    spätere Wellen */
 function runde({ saat, karte = 0, faehigkeit = 0, stufe = 1, art = 'start', sekunden = 180, halte = 0, takt = 20 }) {
   const r = seite({ welt: 'bf', saat, stand: { bfK: karte, bfF: faehigkeit, lvl: { bf: stufe, fn: 1 } } });
-  const { spiel: G, ST } = r, zeilen = [], dt = 1 / 30, knopf = r.js('document').getElementById('menu');
+  const { spiel: G, ST } = r, BF = r.js('BF'), zeilen = [], dt = 1 / 30, knopf = r.js('document').getElementById('menu');
   G.act(art, knopf);
   for (let i = 0; i <= sekunden * 30; i++) {
-    const g = G.regeln.g, aus = ST.mode === 'over';
+    const { g } = BF, aus = ST.mode === 'over';
     if (i % (takt * 30) === 0 || aus) {
       const malen = i % (takt * 60) === 0 && !aus ? () => G.draw(ST.c) : null;
       zeilen.push(zeile(r, `${String((i / 30) | 0).padStart(3)} s ${bf.kurz(g)}`, bf.stand(g), malen));

@@ -24,6 +24,7 @@ Der ganze Code wird in Phasen neu geordnet. **Vor jeder größeren Änderung kl�
 | 1 | alles einheitlich formatiert | fertig, Commit `298dbdd` |
 | 2 | gemeinsamer Stamm in `gemeinsam/` | fertig, Commit `37d555f` |
 | 3 | „Letzte Insel“ in 2D und 3D zusammenführen, danach `fn.js` aufteilen | fertig, Commit `20224be` |
+| 4 | Battlefront, Minecraft, Seite und CSS nach demselben Muster | läuft, Battlefront ist fertig |
 
 Ziel ist dieser Baum: `gemeinsam/` (kern, buehne, klang, netz, sprache), `spiele/bf/`, `spiele/fn/` mit `3d/`, `spiele/mc/`, `seite/`, `stil/` und `server/`.
 
@@ -86,18 +87,19 @@ Der echte Spielserver läuft nur auf macOS (Swift). Eine lokale Seite nimmt mit 
 Klassische Skripte ohne Module. Alle teilen sich einen globalen Raum, die Reihenfolge in `index.html` zählt. Die Liste aller Dateien steht im README.
 
 - `gemeinsam/` ist der Stamm für alle Spiele und weiß nichts über einzelne Spiele: `kern.js` (Helfer, Zufall, Speicher `S`, `GAMES`), `klang.js` (Klangbausteine und Mischpult), `buehne.js` (Spielfeld `ST`, Menü, Eingabe), `netz.js` (Leitung, Warteraum), `sprache.js`. Jedes Spiel trägt sich mit `GAMES.bf`, `GAMES.fn` oder `GAMES.mc` ein und bringt seine Klänge und Texte selbst mit. Was dort schon steht, nicht noch einmal bauen.
-- Je Spiel getrennt: Regeln (`bf.js`, `mcwelt.js`, für „Letzte Insel“ siehe unten), Bilder (`bfbild.js`, `mcbild.js`) und Klänge (`bfklang.js`, `mcklang.js`).
+- Je Spiel getrennt: Regeln, Bilder und Klänge. Battlefront steht in `spiele/bf/` (`BF`), „Letzte Insel“ in `spiele/fn/` (`FN`), Minecraft noch in `mcwelt.js`, `mcbild.js`, `mcklang.js` und `mc.js`.
 - **Texturen aus Minecraft:** `mcoriginal.js` (`MCO`) legt sich über `MCB.tex`, `MCB.url`, `MCB.wand` und `Snd.puffer`. `mcpaket.js` (`MCP`) liest die Dateien, `mcnamen.js` (`MCN`) übersetzt Nummern in Namen. Ohne diese drei Dateien und ausgeschaltet muss alles genau aussehen wie vorher. Ein neuer Block braucht einen Eintrag in `MCN.BILD`, sonst behält er unser Bild.
 - **Skins:** Eigene liegen als Liste unter `was-justus-zockt-skin` (`haeute()` in `mc.js`), ein alter einzelner Skin zieht von selbst um. Jede Zeichenfläche mit der Klasse `figur` zeigt die drehbare Figur (`zeigeSkin()`).
-- „Letzte Insel“ steht in `spiele/fn/`, je Datei ein Namensraum: `FN.werte`, `FN.schuss` und so weiter. Der Zustand der laufenden Runde liegt direkt auf `FN` (`FN.g` ist die Runde, `FN.t` die Zeit). Er wechselt bei jedem Start und auf dem Server bei jedem Raum, darum erst in der Funktion holen, nie beim Laden.
+- In `spiele/bf/` und `spiele/fn/` hat jede Datei einen Namensraum: `BF.werte`, `FN.schuss` und so weiter. Der Zustand der laufenden Runde liegt direkt auf `BF` und `FN` (`BF.g` und `FN.g` sind die Runde, `t` die Zeit). Er wechselt bei jedem Start und auf dem Server bei jedem Raum, darum erst in der Funktion holen, nie beim Laden.
 - Eine Datei holt sich Namen aus früher geladenen Dateien oben mit `const { … } = FN.datei`. Was erst später geladen wird, ruft sie als `FN.datei.name` auf.
-- Die Regeln malen und klingen nicht, sie rufen `melde(…)`. Was man davon sieht und hört, steht in `effekte.js`. Was in 2D und 3D wirklich verschieden ist, liegt in `g.raum`: `flach` in `runde.js`, `raum` in `3d/hoehe.js`. Was nur der Browser braucht, hängen `online.js`, `effekte.js` und `spiel.js` an `flach` an, ihre Gegenstücke in `3d/` an `raum`.
+- **Neue Gegnerart in Battlefront:** je ein Eintrag in `ART` (`werte.js`, nur hinten anhängen), `START` (`gegner.js`), `FLUG` (`flug.js`) und ein Bild in `flugkoerper.js`. Was man von einem Ereignis sieht und hört, steht für allein und Koop einmal in `zeige` (`effekte.js`).
+- Die Regeln malen und klingen nicht, sie rufen `melde(…)`. Was man davon sieht und hört, steht in `effekte.js`. Was in „Letzte Insel“ in 2D und 3D wirklich verschieden ist, liegt in `g.raum`: `flach` in `runde.js`, `raum` in `3d/hoehe.js`. Was nur der Browser braucht, hängen `online.js`, `effekte.js` und `spiel.js` an `flach` an, ihre Gegenstücke in `3d/` an `raum`.
 - `3d/eingabe.js` und `3d/start.js` legen sich als Weichen vor die Methoden von `GAMES.fn`. Fehlt eine 3D-Datei, muss 2D unverändert laufen, `tests/laden.test.js` prüft das mit jeder einzeln.
 - Gibt es eine Datei in 2D und in 3D, heißt der Namensraum der 3D-Datei mit 3: `FN.bauten3`, `FN.anzeige3`, `FN.online3`, `FN.spiel3`. `FN.grafik` immer mit vollem Namen rufen, viele Namen darin gibt es auch anderswo.
 
 ### Dateien, die auch auf dem Server laufen
 
-`kern.js`, `klang.js` und `buehne.js` aus `gemeinsam/`, dazu `bf.js`, `mcwelt.js`, `erfolge.js` und aus `spiele/fn/` alle Regeln (`werte`, `gelaende`, `leute`, `bewegung`, `beute`, `schuss`, `ki`, `boss`, `insel`, `runde` und `3d/hoehe`) laufen unverändert auf der Seite **und** auf dem Server. Darum:
+`kern.js`, `klang.js` und `buehne.js` aus `gemeinsam/`, dazu `mcwelt.js`, `erfolge.js` und die Regeln aus `spiele/` (im Kopf der Datei steht „Läuft auch auf dem Server“, die Liste steht in `server/server.swift`) laufen unverändert auf der Seite **und** auf dem Server. Darum:
 
 - Beim Laden kein Bild, kein Ton und kein Zugriff auf das Dokument. Was der Server statt des Browsers bekommt, steht in `server/umgebung.js`.
 - Der Server entscheidet und prüft alles, was von außen kommt. Neue Bewegungen, Werte oder Nachrichten brauchen ihre Prüfung in `server/raeume.js`. Ehrliche Spieler dürfen dabei nicht zurückgesetzt werden, auch nicht bei 30 oder 144 Bildern je Sekunde.

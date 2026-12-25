@@ -62,6 +62,8 @@ function seite({ welt = 'bf', saat = 1, speicher = {}, stand = {}, ton = false, 
     if (d !== fehlt)
       try {
         r.lade(d);
+        // spätere Dateien holen sich spiel schon beim Laden
+        if (d === 'spiele/bf/klang.js') hoere(r, r.js('BF.klang'), ['spiel']);
       } catch (e) {
         if (!fehlt) throw e;
       }
@@ -69,27 +71,27 @@ function seite({ welt = 'bf', saat = 1, speicher = {}, stand = {}, ton = false, 
   r.spiel = r.js('GAMES.' + welt);
   r.ST = r.js('ST');
   r.S = r.js('S');
-  hoere(r);
+  hoereAlle(r);
   return r;
 }
 
 /* Statt Ton: Welcher Klang wird wann gerufen? Das hält fest, dass jedes Ereignis seinen Klang behält */
-function hoere(r) {
-  const mit = (o, namen) => {
-    for (const k of namen) {
-      const alt = o[k];
-      o[k] = function (...a) {
-        r.TEST.merke('klang', k + zahlen(a));
-        r.klaenge = (r.klaenge || 0) + 1;
-        return alt.apply(o, a);
-      };
-      // klang.test.js erkennt daran, ob ein Klang einen Ort will
-      Object.defineProperty(o[k], 'length', { value: alt.length });
-    }
-  };
-  const zahlen = a => a.map(v => (typeof v === 'number' ? v.toFixed(2) : typeof v === 'string' ? v : '')).join();
+const zahlen = a => a.map(v => (typeof v === 'number' ? v.toFixed(2) : typeof v === 'string' ? v : '')).join();
+function hoere(r, o, namen) {
+  for (const k of namen) {
+    const alt = o[k];
+    o[k] = function (...a) {
+      r.TEST.merke('klang', k + zahlen(a));
+      r.klaenge = (r.klaenge || 0) + 1;
+      return alt.apply(o, a);
+    };
+    // klang.test.js erkennt daran, ob ein Klang einen Ort will
+    Object.defineProperty(o[k], 'length', { value: alt.length });
+  }
+}
+function hoereAlle(r) {
+  const mit = (o, namen) => hoere(r, o, namen);
   mit(r.js('Snd'), ['tone']);
-  mit(r.js('BFK'), ['spiel']);
   mit(r.js('MCK'), ['ton', 'tier', 'block']);
   const sfx = r.js('FN.klang.sfx');
   mit(sfx, Object.keys(sfx));

@@ -161,13 +161,13 @@ const konten = (() => {
     for (let d = h - 40; d < h; d++) if ((AUF[d] || 0) < RUHE) f.push(d);
     return f;
   };
-  /* Was an einem Tag im Tages-Einsatz höchstens geht; rechnet bf.js aus denselben Wellen wie im Browser */
+  /* Was an einem Tag im Tages-Einsatz höchstens geht; rechnet spiele/bf/tag.js aus denselben Wellen wie im Browser */
   function grenze(t) {
     if (!GR.has(t)) {
       if (GR.size >= 4) GR.delete(GR.keys().next().value);
       let G = null;
       try {
-        G = GAMES.bf.regeln.grenze(t);
+        G = BF.tag.grenze(t);
       } catch (e) {
         wirt.log('Tagesgrenze ging nicht: ' + e);
       }

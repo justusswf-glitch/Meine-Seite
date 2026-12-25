@@ -74,9 +74,28 @@ gemeinsam/buehne.js         Stamm: Spielfeld, Bildschleife, Menü, Eingabe
 gemeinsam/netz.js           Stamm: Verbindung zum Spielserver, Warteraum, Positionen der anderen
 erfolge.js                  Erfolge, Grenzen und Bestenlisten-Werte, gleich auf Seite und Server
 konto.js                    Konto, Freunde, Profil, Bestenliste und Erfolge auf der Seite
-bf.js                       Battlefront-Welt: „Stellung halten“, Regeln auch auf dem Server
-bfbild.js                   Battlefront: malt Karten, Schiffe und Katastrophen
-bfklang.js                  Battlefront: Klänge, Umgebungsgeräusche und Musik, alles aus Code
+spiele/bf/                  Battlefront-Welt: „Stellung halten“. Diese Regeln laufen auch auf dem Server:
+  werte.js                    Karten, Gegner, Kapseln, Katastrophen und Fähigkeiten als Tabellen
+  stand.js                    neue Runde, neues Geschütz, Hitze und Tempo
+  gegner.js, flug.js          wie jede Gegnerart erscheint und schießt, und wie sie sich verhält
+  treffer.js                  Schaden, Abschüsse, Kapseln, Brocken, Flug der Kugeln
+  geschuetz.js                Feuern, Kühlen, Railgun, EMP
+  faehigkeiten.js             Fähigkeiten und die Verstärkung
+  wellen.js                   was in welcher Welle kommt, Katastrophen, Ablauf
+  verbesserungen.js           die Karten zwischen den Wellen
+  tag.js                      Tages-Einsatz: Karte, Serie, Grenzen
+  rueckblick.js, nachricht.js   Koop: späte Schüsse, und wie Nachrichten aussehen
+spiele/bf/                  „Stellung halten“, nur im Browser:
+  malen.js, natur.js, metall.js   Werkzeug zum Malen: Rauschen und Licht, Himmel und Land, Blech
+  karten.js, wetter.js        die sechs Karten, und was sich darin bewegt
+  flugkoerper.js, brocken.js  Bilder aller Gegner, Geschütze und Brocken
+  toene.js, musik.js, klang.js   alle Klänge, Instrumente und Stücke, Abspielen
+  landschaft.js, schiffe.js, katastrophen.js, bild.js   ein ganzes Bild, von hinten nach vorn
+  anzeige.js, effekte.js      Leisten und Meldungen, und was man von einem Ereignis sieht und hört
+  auswahl.js, runde.js        Verbesserung wählen, Start und Ende allein
+  bedienung.js                Railgun, Kühlen, EMP und Fähigkeit auslösen
+  halle.js, koop.js           Koop vor dem Start und im Spiel
+  menue.js, spiel.js          Startmenü und Vorführung, Knöpfe und Eingabe
 spiele/fn/                  Fortnite-Welt: „Letzte Insel“. Diese Regeln laufen auch auf dem Server:
   werte.js                    Waffen, Farben, Stufen, Sturm, Bewegungswerte und Landschaften
   gelaende.js                 Umrisse, Hügel, Höhe und Wasser an einer Stelle, Raster der Hindernisse

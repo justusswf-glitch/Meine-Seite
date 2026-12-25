@@ -49,7 +49,7 @@ test('Minecraft: jeder Block, jedes Ding, jedes Werkzeug, jedes Tier', () => {
 });
 
 test('Battlefront: jede Karte in jedem Akt, jedes Schiff, jeder Brocken', () => {
-  const r = seite({ malt: true }), B = r.js('BFB'), { zeilen, male } = maler(r);
+  const r = seite({ malt: true }), B = r.js('({ ...BF.karten, ...BF.wetter, ...BF.flugkoerper, ...BF.brocken })'), { zeilen, male } = maler(r);
   B.IDS.forEach((name, ka) => {
     male('Vorschau ' + name, () => B.vorschau(ka));
     for (const ak of [0, 1, 2])

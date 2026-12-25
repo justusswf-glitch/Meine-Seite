@@ -20,7 +20,7 @@ const zahlen = o =>
   );
 
 test('Klangrezepte von Battlefront', () => {
-  const r = seite(), { rechne, SR } = r.js('Snd'), P = r.js('BFK').probe, zeilen = [];
+  const r = seite(), { rechne, SR } = r.js('Snd'), P = r.js('({ ...BF.toene, ...BF.musik })'), zeilen = [];
   for (const [n, D] of Object.entries(P.TON))
     zeilen.push(
       `${n}: ${zahlen(D)} ` + Array.from({ length: D.n }, (_, i) => welle(rechne(D.d, D.f, SR, i))).join(' ')
@@ -57,7 +57,7 @@ test('Klangrezepte von Minecraft', () => {
 });
 
 test('Noten der Musik', () => {
-  const r = seite(), B = r.js('BFK').probe, M = r.js('MCK').probe, zeilen = [];
+  const r = seite(), B = r.js('BF.musik'), M = r.js('MCK').probe, zeilen = [];
   for (let ka = 0; ka < B.STUECK.length; ka++)
     for (const ak of [0, 1, 2]) {
       const noten = [],
@@ -113,8 +113,8 @@ test('Letzte Insel: jeder Klang am Mischpult', () => {
 });
 
 test('Battlefront: jeder Klang am Mischpult, dazu Musik und Umgebung', () => {
-  const { r, zeilen, hoere } = mitTon('bf'), B = r.js('BFK');
-  for (const n of Object.keys(B.probe.TON))
+  const { r, zeilen, hoere } = mitTon('bf'), B = r.js('BF.klang');
+  for (const n of Object.keys(r.js('BF.toene.TON')))
     hoere(n, () => {
       const q = B.spiel(n, 0.4, { v: 0.8, r: 1.1 });
       r.weiter(50);

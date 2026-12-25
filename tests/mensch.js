@@ -122,6 +122,7 @@ const bf = (() => {
   /* Zielt auf das Dringendste, feuert dauernd und benutzt Kühlen, Railgun, EMP, Fähigkeit und Verstärkung nach festem
      Plan */
   function schuetze(r, g, i) {
+    const { KW, KH } = r.js('BF.werte');
     const { spiel: G, ST } = r, k = Math.min(ST.h / 520, ST.w / 440), ruhe = g.fest ? null : k, u = g.tu[0];
     const wert = (x, y, plus) => y + plus - Math.abs(x - 430) * 0.1;
     let ziel = null, best = -1e9;
@@ -143,10 +144,10 @@ const bf = (() => {
     const maus = { pointerType: 'mouse', pointerId: 1, button: 0, buttons: 1 };
     if (ziel) {
       /* Feste Welt (Tages-Einsatz): Sie liegt unten in der Mitte des Bildes */
-      const K = Math.min(ST.h / G.regeln.KH, ST.w / G.regeln.KW);
+      const K = Math.min(ST.h / KH, ST.w / KW);
       const [x, y] = ruhe
         ? [ziel[0] * k, ziel[1] * k]
-        : [(ziel[0] + (ST.w / K - G.regeln.KW) / 2) * K, (ziel[1] + ST.h / K - G.regeln.KH) * K];
+        : [(ziel[0] + (ST.w / K - KW) / 2) * K, (ziel[1] + ST.h / K - KH) * K];
       G.move(x, y, maus);
       if (i % 300 === 1) G.down(x, y, maus);
     }

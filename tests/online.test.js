@@ -152,10 +152,10 @@ test('Online: Battlefront im Trupp', () => {
   for (let i = 0; i < 30 * 30 && !leitung.letzte[1].start; i++) leitung.weiter(1000 * DT);
   assert.ok(leitung.letzte[0].start && leitung.letzte[1].start, 'die Runde startet');
   for (let i = 0; i <= 210 * 30; i++) {
-    const g = s.js('GAMES.bf.regeln.g'),
+    const g = s.js('BF.g'),
       aus = seiten.every(q => q.ST.mode === 'over');
     if (i % 300 === 0 || aus) {
-      const blick = seiten.map(q => abdruck(bf.stand(q.spiel.regeln.g))).join(' ');
+      const blick = seiten.map(q => abdruck(bf.stand(q.js('BF.g')))).join(' ');
       zeilen.push(
         `${String((i / 30) | 0).padStart(3)} s ${bf.kurz(g)} ${abdruck(bf.stand(g))} | Seiten ${blick}` +
           ` | Nachrichten ${leitung.netz()}`
@@ -166,7 +166,7 @@ test('Online: Battlefront im Trupp', () => {
     for (const q of seiten) {
       if (q.ST.mode === 'pick') {
         if (i % 20 === 0) q.spiel.pickKey('Digit' + (1 + ((i / 20) % 3)));
-      } else if (q.ST.mode === 'play') bf.schuetze(q, q.spiel.regeln.g, i);
+      } else if (q.ST.mode === 'play') bf.schuetze(q, q.js('BF.g'), i);
       if (q.ST.mode === 'play') q.spiel.update(DT);
       else q.spiel.idle(DT);
     }

@@ -1,16 +1,11 @@
 'use strict';
-/* Töne und Musik für „Stellung halten“. Es gibt keine Klangdateien: Jeder Klang wird Punkt für Punkt aus Schwingungen,
-   Rauschen und Filtern gerechnet, in mehreren Schichten (Knall, Körper, Tiefe, Nachhall), und dann als fertiger Klang
-   abgespielt. Bausteine und Mischpult stehen in gemeinsam/klang.js. Läuft nur im Browser.
-   Gerechnet wird im Leerlauf, solange das Menü offen ist. Was noch fehlt, wenn es gebraucht wird, entsteht in dem
-   Moment. */
-const BFK = (() => {
-  const {
-      SR, hertz, rau, z01, ab, auf, bis, sinus, saege, filter, braun, knister, metall, saegen, glas, einzeln,
-      stereo, puffer, hole, vorrat, zu, pult, stumm, voll, quelle,
-    } = Snd,
-    { sin, exp, tanh, min, max, floor } = Math,
-    PI2 = Math.PI * 2;
+/* „Stellung halten“: jeder Klang aus Schwingungen, Rauschen und Filtern gerechnet, in mehreren Schichten (Knall,
+   Körper, Tiefe, Nachhall). Dazu die endlosen Geräusche je Karte und Katastrophe. Bausteine stehen in
+   gemeinsam/klang.js.
+   Läuft nur im Browser. */
+BF.toene = (() => {
+  const { SR, rau, z01, ab, auf, bis, sinus, saege, filter, braun, knister, metall, saegen, glas } = Snd;
+  const { sin, exp, tanh, min, max, floor } = Math;
 
   /* ---------- Die Klänge ----------
      T(Name, Dauer, Lautstärke, {n: Fassungen, h: Anteil Hall, j: Streuung der Tonhöhe, min: Sekunden bis zum nächsten,
@@ -203,7 +198,7 @@ const BFK = (() => {
     return t => {
       const f = 180 + 900 * ab(t, 0.35);
       return (
-        (a(f) * 0.6 + b(f * 1.5) * 0.4) * (0.6 + 0.4 * sin(PI2 * (9 * t - 3 * t * t))) * auf(t, 0.05) * ab(t, 0.4) +
+        (a(f) * 0.6 + b(f * 1.5) * 0.4) * (0.6 + 0.4 * sin(TAU * (9 * t - 3 * t * t))) * auf(t, 0.05) * ab(t, 0.4) +
         n(rau(), f * 4, 4) * ab(t, 0.3) * 0.8
       );
     };
@@ -289,7 +284,7 @@ const BFK = (() => {
     return t => {
       if (t < 0.7)
         return (
-          p(2600 - (1700 * t) / 0.7) * 0.22 * (t / 0.7) * (0.6 + 0.4 * sin(PI2 * 18 * t)) +
+          p(2600 - (1700 * t) / 0.7) * 0.22 * (t / 0.7) * (0.6 + 0.4 * sin(TAU * 18 * t)) +
           n(rau(), 300 + 2500 * t, 1) * 0.25 * (t / 0.7) ** 2
         );
       const q = t - 0.7, e = auf(q, 0.012) * (1 - bis(q, 1.1, 1.7));
@@ -355,7 +350,7 @@ const BFK = (() => {
     return t => {
       const F = 300 + 560 * bis(t, 0, 1.1) ** 2, x = s(F);
       return (
-        tanh(1.8 * (f(x, F * 2.2, 3) + 0.7 * g(x, F * 4.1, 4)) * (0.65 + 0.35 * sin(PI2 * (8 * t + 9 * t * t)))) *
+        tanh(1.8 * (f(x, F * 2.2, 3) + 0.7 * g(x, F * 4.1, 4)) * (0.65 + 0.35 * sin(TAU * (8 * t + 9 * t * t)))) *
         auf(t, 0.15) *
         (1 - bis(t, 1.2, 1.35))
       );
@@ -366,7 +361,7 @@ const BFK = (() => {
     return t =>
       (a(1300 + 900 * bis(t, 0, 1.3)) + 0.4 * b(2610 + 1800 * bis(t, 0, 1.3))) *
       auf(t, 0.1) *
-      (0.5 + 0.5 * sin(PI2 * (5 * t + 8 * t * t)));
+      (0.5 + 0.5 * sin(TAU * (5 * t + 8 * t * t)));
   });
   T('heil', 0.6, 0.07, { h: 0.3, min: 0.12 }, glas([[880, 0, 0.6], [1319, 0.05, 0.6], [1760, 0.1, 0.6]], 0.12));
   T('stoer', 1, 0.15, { h: 0.15, min: 0.4 }, () => {
@@ -576,8 +571,8 @@ const BFK = (() => {
       const p = t % 1.4, q = (t + 0.6) % 2.1;
       return (
         n(rau(), 600 + 200 * a(0.2), 1) * 0.35 +
-        g(4250) * (p < 0.42 ? max(0, sin(PI2 * 24 * p)) * 0.11 : 0) +
-        c(3720) * (q < 0.3 ? max(0, sin(PI2 * 31 * q)) * 0.08 : 0) +
+        g(4250) * (p < 0.42 ? max(0, sin(TAU * 24 * p)) * 0.11 : 0) +
+        c(3720) * (q < 0.3 ? max(0, sin(TAU * 31 * q)) * 0.08 : 0) +
         d(118) * 0.05
       );
     };
@@ -623,431 +618,5 @@ const BFK = (() => {
       lawine: 'beben',
       nebel: 'wind',
     };
-
-  /* ---------- Instrumente ----------
-     [Dauer, Klang(Frequenz), endlos]. Jede dritte Tonhöhe wird gerechnet, die dazwischen spielt der Browser etwas
-     schneller oder langsamer. */
-  const INSTR = {
-    flaeche: [
-      4.4,
-      f => () => {
-        const s = saegen(6, 0.011), g = filter(), h = filter(1), w = sinus();
-        return () => {
-          const x = s(f) + 0.35 * s(f * 0.5);
-          return g(x, 650 + 260 * w(0.23), 0.6) * 0.8 + h(x, 1150 + 200 * w(0.31), 2) * 0.35;
-        };
-      },
-      1,
-    ],
-    chor: [
-      4.4,
-      f => () => {
-        const s = saegen(6, 0.018), a = filter(1), b = filter(1), c = filter(1), v = sinus(), r = filter(1);
-        return () => {
-          const x = s(f * (1 + 0.005 * v(4.7))) + 0.08 * rau();
-          return a(x, 640, 5) + 0.6 * b(x, 1080, 7) + 0.28 * c(x, 2650, 8) + r(rau(), 3200, 1) * 0.02;
-        };
-      },
-      1,
-    ],
-    streich: [
-      0.55,
-      f => () => {
-        const s = saegen(5, 0.009), g = filter(), b = filter(1), n = filter(1);
-        return t =>
-          g(s(f), f * 1.6 + f * 9 * ab(t, 0.09), 0.8) * auf(t, 0.008) * ab(t, 0.13) +
-          b(s(f), 480, 2) * ab(t, 0.1) * 0.25 +
-          n(rau(), 2600, 1.5) * ab(t, 0.012) * 0.3;
-      },
-    ],
-    horn: [
-      2.6,
-      f => () => {
-        const b = blech(f), c = blech(f * 1.003);
-        return t => tanh(1.2 * (b(t) + c(t))) * (1 - bis(t, 1.7, 2.6));
-      },
-    ],
-    stoss: [
-      0.8,
-      f => () => {
-        const b = blech(f), c = blech(f * 0.5);
-        return t => tanh(2 * (b(t) + 0.8 * c(t))) * (1 - bis(t, 0.12, 0.7));
-      },
-    ],
-    bass: [
-      0.5,
-      f => () => {
-        const s = saegen(2, 0.008), k = sinus(), g = filter();
-        return t =>
-          tanh(1.7 * (g(s(f), f * 2 + f * 14 * ab(t, 0.06), 1.1) * 0.7 + k(f) * 0.8)) * auf(t, 0.004) * ab(t, 0.17);
-      },
-    ],
-    zupf: [
-      0.6,
-      f => () => {
-        const a = saegen(3, 0.012), g = filter(), k = sinus();
-        return t =>
-          (g(a(f), f * 1.5 + 3400 * ab(t, 0.05), 1.8) + 0.3 * k(f * 2) * ab(t, 0.05)) * auf(t, 0.003) * ab(t, 0.13);
-      },
-    ],
-    glocke: [
-      2.4,
-      f => () => {
-        const a = sinus(), m = sinus(), b = sinus();
-        return t =>
-          a(f, 0.22 * m(f * 3.53) * ab(t, 0.25)) * auf(t, 0.003) * ab(t, 0.6) + 0.25 * b(f * 2.01) * ab(t, 0.3);
-      },
-    ],
-  };
-  /* Schlagzeug: Dauer, Klang */
-  const SCHLAG = {
-    kick: [
-      0.5,
-      () => {
-        const s = sinus(), n = filter(1);
-        return t => tanh(2 * s(42 + 150 * ab(t, 0.022)) * ab(t, 0.13)) + n(rau(), 3000, 1) * ab(t, 0.004) * 0.5;
-      },
-    ],
-    taiko: [
-      1.3,
-      () => {
-        const s = sinus(), q = sinus(), n = filter(), b = filter(1);
-        return t =>
-          tanh(
-            1.8 *
-              (s(52 + 58 * ab(t, 0.05)) * ab(t, 0.3) +
-                0.4 * q(97 + 40 * ab(t, 0.03)) * ab(t, 0.14) +
-                n(rau(), 240 + 2200 * ab(t, 0.02)) * ab(t, 0.05))
-          ) +
-          b(rau(), 180, 2) * ab(t, 0.35) * 0.25;
-      },
-    ],
-    tom: [
-      0.7,
-      () => {
-        const s = sinus(), n = filter(1);
-        return t => tanh(1.6 * (s(98 + 90 * ab(t, 0.03)) * ab(t, 0.16) + n(rau(), 900, 1) * ab(t, 0.02)));
-      },
-    ],
-    snare: [
-      0.5,
-      () => {
-        const s = sinus(), n = filter(2), m = filter(1);
-        return t =>
-          tanh(
-            1.5 *
-              (s(178 + 70 * ab(t, 0.02)) * ab(t, 0.06) +
-                n(rau(), 1900) * ab(t, 0.1) * 0.8 +
-                m(rau(), 900, 1) * ab(t, 0.05))
-          );
-      },
-    ],
-    hut: [
-      0.12,
-      () => {
-        const n = filter(2);
-        return t => n(rau(), 7800) * ab(t, 0.022);
-      },
-    ],
-    becken: [
-      2.6,
-      () => {
-        const n = filter(2), m = metall([[3170, 0.1, 0.5], [4430, 0.1, 0.6], [5870, 0.08, 0.4], [7230, 0.07, 0.5]]);
-        return t => n(rau(), 4200) * auf(t, 0.004) * ab(t, 0.7) * 0.7 + m(t) * 0.4;
-      },
-    ],
-    steig: [
-      2,
-      () => {
-        const n = filter(1);
-        return t => n(rau(), 500 + 7000 * (t / 2) ** 2, 1.6) * (t / 2) ** 2;
-      },
-    ],
-    herz: [
-      0.5,
-      () => {
-        const s = sinus();
-        return t => s(40 + 42 * ab(t, 0.03)) * (ab(t, 0.07) + (t > 0.17 ? 0.7 * ab(t - 0.17, 0.07) : 0));
-      },
-    ],
-  };
-  /* ---------- Musik ----------
-     Eigene Stücke, je Karte eins, im Browser gespielt. Alle 16tel ruft takt() den nächsten Schritt auf. Wie dicht es
-     klingt, hängt von der Lage ab:
-     0 Ruhe zwischen den Wellen, 1 bis 3 je nach Welle und Zahl der Gegner, 4 Boss. Im zweiten und dritten Akt liegt
-     alles höher.
-     g: Grundton (MIDI), l: Tonleiter, b: Schläge pro Minute, a: Akkorde als Stufen der Leiter (je zwei Takte), i:
-     Instrument der Läufe, m: Muster der Läufe, th: Thema */
-  const MOLL = [0, 2, 3, 5, 7, 8, 10],
-    DORISCH = [0, 2, 3, 5, 7, 9, 10],
-    PHRYG = [0, 1, 4, 5, 7, 8, 10],
-    HARM = [0, 2, 3, 5, 7, 8, 11];
-  const STUECK = [
-    { g: 38, l: MOLL, b: 98, a: [0, 5, 2, 6], i: 'zupf', m: [0, 4, 2, 4, 7, 4, 2, 4], th: 0 },
-    { g: 40, l: PHRYG, b: 102, a: [0, 1, 0, 6], i: 'streich', m: [0, 0, 4, 0, 5, 4, 2, 1], th: 2 },
-    { g: 36, l: HARM, b: 110, a: [0, 0, 5, 4], i: 'streich', m: [0, 2, 4, 0, 2, 4, 7, 4], th: 1 },
-    { g: 33, l: DORISCH, b: 94, a: [0, 3, 0, 6], i: 'glocke', m: [0, 4, 7, 9, 7, 4, 2, 4], th: 0 },
-    { g: 42, l: MOLL, b: 116, a: [0, 5, 3, 6], i: 'streich', m: [0, 7, 4, 7, 2, 7, 4, 7], th: 1 },
-    { g: 43, l: MOLL, b: 104, a: [0, 2, 6, 3], i: 'zupf', m: [0, 2, 4, 7, 9, 7, 4, 2], th: 2 },
-  ];
-  /* Themen: je Akkord [Schritt, Ton über dem Grundton des Akkords, Länge], 32 Schritte lang */
-  const THEMA = [
-    [
-      [[0, 4, 12], [12, 2, 4], [16, 0, 16]], [[0, 2, 12], [12, 4, 4], [16, 3, 8], [24, 2, 8]],
-      [[0, 4, 12], [12, 6, 4], [16, 7, 16]], [[0, 7, 8], [8, 4, 8], [16, 2, 8], [24, 1, 8]],
-    ],
-    [
-      [[0, 0, 8], [8, 2, 8], [16, 4, 16]], [[0, 4, 12], [12, 5, 4], [16, 4, 16]], [[0, 0, 8], [8, 4, 8], [16, 7, 16]],
-      [[0, 7, 6], [6, 6, 2], [8, 4, 8], [16, 2, 16]],
-    ],
-    [
-      [[0, 0, 6], [6, 1, 2], [8, 2, 8], [16, 4, 16]], [[0, 4, 6], [6, 2, 2], [8, 1, 8], [16, 0, 16]],
-      [[0, 4, 6], [6, 5, 2], [8, 7, 8], [16, 4, 16]], [[0, 2, 8], [8, 4, 8], [16, 0, 16]],
-    ],
-  ];
-  // Boss: eigene Akkorde, je einen Takt, und ein Motiv im tiefen Blech
-  const BOSSA = [0, 0, 5, 4],
-    RIFF = [[0, 0], [3, 0], [6, 1], [8, 0], [11, 0], [12, 4], [14, 2]];
-  const TROMMEL = {
-    kick: ['', '', 'x.......x.......', 'x...x...x...x...', 'x..x..x.x..x..x.'],
-    taiko: ['', 'x...............', 'x..x..x.....x...', 'x..x..x...x.x...', 'x.xx..x.x.xx.xx.'],
-    snare: ['', '', '....x.......x...', '....x.......x..x', '....x..x....x..x'],
-    hut: ['', '', '..x...x...x...x.', 'x.x.x.x.x.x.x.x.', 'x.xxx.xxx.xxx.xx'],
-  },
-    TVOL = { kick: 0.36, taiko: 0.27, snare: 0.17, hut: 0.05 },
-    BASS = ['', 'x.......x.......', 'x..x..x.x..x..x.', 'x.xxx.xxx.xxx.xx', 'x.xxx.xxx.xxx.xx'];
-  /* Ein Schritt. z: n Schritt seit dem Anfang, st Dichte, ka Karte, ak Akt, d Sekunden je Schritt. aus:
-     note(Instrument, Ton, Lautstärke, Sekunden, Seite) und schlag(Name, Lautstärke) */
-  function schritt(z, aus) {
-    const P = STUECK[z.ka] || STUECK[0],
-      { n, st, d } = z,
-      boss = st === 4,
-      s = n % 16,
-      takt = floor(n / 16),
-      lang = boss ? 16 : 32,
-      ak = boss ? BOSSA[takt % 4] : P.a[floor(n / 32) % 4],
-      q = n % lang,
-      g = P.g + [0, 2, 3][z.ak || 0],
-      leiter = boss ? HARM : P.l,
-      // dichte Stellen sind nicht viel lauter als ruhige
-      ton = (stufe, okt = 0) => g + 12 * okt + leiter[(((ak + stufe) % 7) + 7) % 7] + 12 * floor((ak + stufe) / 7),
-      teil = floor(n / 128) % 2,
-      hv = 0.85 + 0.3 * Math.random(),
-      lv = [1.3, 1.3, 1, 0.8, 0.7][st],
-      note = (i, m, v, l, x) => aus.note(i, m, v * lv, l, x),
-      schlag = (k, v) => aus.schlag(k, v * lv);
-    if (q === 0)
-      for (const [x, o, p] of [[0, 1, 0], [2, 1, -0.5], [4, 1, 0.5], ...(st === 0 ? [[7, 1, 0.2]] : [])])
-        note((z.st === 0 && teil) || boss ? 'chor' : 'flaeche', ton(x, o), st === 0 ? 0.2 : 0.1, lang * d, p);
-    if (st === 0) {
-      for (const [a, x, l] of THEMA[P.th][floor(n / 32) % 4]) if (q === a) note('glocke', ton(x, 2), 0.24, l * d, 0.25);
-      return;
-    }
-    if (BASS[st][s] === 'x') note('bass', ton(0, 0), (s % 4 ? 0.24 : 0.34) * hv * (st > 2 ? 0.8 : 1), d * 3);
-    if (!boss && (st > 1 || s % 2 === 0)) {
-      const x = P.m[(st > 1 ? n : n / 2) % 8];
-      note(P.i, ton(x, 2), (s % 4 ? 0.15 : 0.23) * hv, d * 2, s % 2 ? 0.45 : -0.45);
-    }
-    if (boss) {
-      for (const [a, x] of RIFF) if (s === a) note('stoss', ton(x, 1), 0.24 * hv, d * 3);
-      note('streich', ton([0, 2, 4, 2][n % 4], 2), (s % 4 ? 0.1 : 0.17) * hv, d * 2, s % 2 ? 0.5 : -0.5);
-      if (takt % 8 > 3)
-        for (const [a, x, l] of THEMA[1][takt % 4])
-          if (a < 16 && s === a) note('horn', ton(x, 1), 0.24, min(l, 16) * d, 0.15);
-    } else if (teil || st === 3)
-      for (const [a, x, l] of THEMA[P.th][floor(n / 32) % 4])
-        if (q === a) {
-          note(st === 1 ? 'glocke' : 'horn', ton(x, st === 1 ? 2 : 1), st === 1 ? 0.12 : 0.26, l * d, 0.1);
-          if (st === 3) note('chor', ton(x, 2), 0.05, l * d, -0.2);
-        }
-    const voll = takt % 8 === 7 && s >= 8; // Übergang am Ende von acht Takten
-    for (const k in TROMMEL) if (TROMMEL[k][st][s] === 'x' && !(voll && k === 'snare')) schlag(k, TVOL[k] * hv);
-    if (voll && st > 1 && (s % 2 === 0 || s > 12)) schlag(s < 12 ? 'tom' : 'snare', (0.14 + 0.02 * s) * hv);
-    if (takt % 8 === 6 && s === 8 && st > 1) schlag('steig', 0.14);
-    if (takt % 8 === 0 && s === 0 && st > 1) schlag('becken', 0.2);
-  }
-
-  /* ---------- Abspielen: über das Mischpult aus gemeinsam/klang.js ---------- */
-  let P = null,
-    M = null,
-    L = null,
-    uhr = 0,
-    donner = 0,
-    alarm = 0,
-    zeitF = 1;
-  const letzte = {};
-  const klang = (n, i) => ['k' + n + i, einzeln(TON[n].d, TON[n].f, i)],
-    bett = n => ['b' + n, stereo(7.4, BETT[n].f)],
-    schl = n => ['s' + n, einzeln(...SCHLAG[n])],
-    instr = (n, m) => {
-      const [d, f, e] = INSTR[n], F = f(hertz(m));
-      return ['m' + n + m, e ? stereo(d, F) : einzeln(d, F)];
-    };
-  /* Klang n abspielen. x: links -1 bis rechts 1. o: v lauter oder leiser, r höher oder tiefer, at Sekunden später. Gibt
-     etwas zum Anhalten zurück. */
-  function spiel(n, x = 0, o = {}) {
-    const D = TON[n];
-    if (!D || !(P = pult())) return null;
-    const { c, duck } = P, t = c.currentTime + (o.at || 0);
-    if (!o.at) {
-      if (t - (letzte[n] ?? -9) < D.min) return null;
-      letzte[n] = t;
-    }
-    if (voll() && D.v < 0.3) return null;
-    if (D.du) {
-      duck.gain.cancelScheduledValues(t);
-      duck.gain.setTargetAtTime(0.42, t, 0.03);
-      duck.gain.setTargetAtTime(1, t + D.du, 0.35);
-    }
-    const q = quelle(
-      puffer(klang(n, floor(Math.random() * D.n))),
-      P.fx,
-      D.v * (o.v || 1),
-      x,
-      D.h,
-      (o.r || 1) * (1 + (Math.random() - 0.5) * D.j * 2) * zeitF,
-      t
-    );
-    return {
-      stopp() {
-        q.g.gain.setTargetAtTime(0, c.currentTime, 0.03);
-        q.s.stop(c.currentTime + 0.2);
-      },
-    };
-  }
-  const pegel = () => (S.mus === false || !M ? 0 : ST.mode === 'pause' ? 0.12 : 0.32);
-  /* Musik: Was noch nicht gerechnet ist, bleibt still, statt das Spiel anzuhalten */
-  const AUS = {
-    note(n, m, v, len, x = 0) {
-      const b = Math.round(m / 3) * 3, e = INSTR[n][2], p = hole('m' + n + b);
-      if (!p) return;
-      const q = quelle(p, P.tief, e ? 0 : v, x, 0, 2 ** ((m - b) / 12), M.t), g = q.g.gain;
-      if (e) {
-        q.s.loop = true;
-        g.setTargetAtTime(v, M.t, 0.35);
-        g.setTargetAtTime(0, M.t + len, 0.3);
-        q.s.stop(M.t + len + 1.6);
-      } else if (n === 'horn') {
-        g.setTargetAtTime(0, M.t + len, 0.12);
-        q.s.stop(M.t + len + 0.8);
-      }
-    },
-    schlag(n, v) {
-      const p = hole('s' + n);
-      if (p) quelle(p, P.tief, v, 0, 0, 1, M.t);
-    },
-  };
-  const umgebung = Snd.umgebung({
-    bett,
-    ziel: () => P.natur,
-    laut: (n, v) => v * BETT[n].v,
-    ein: 0.8,
-    aus: 0.5,
-    rest: 2.5,
-  });
-  const dichte = l =>
-    l.ph !== 'kampf' || ST.mode === 'pick'
-      ? 0
-      : l.boss
-        ? 4
-        : min(3, max(l.hp < 25 ? 3 : 1, 1 + (l.w >= 3) + (l.w >= 7 || l.en >= 12)));
-  /* Läuft alle 50 ms, solange eine Runde läuft, und plant die Musik ein Stück voraus */
-  function takt() {
-    const da = ST.g === GAMES.bf && L && (ST.mode === 'play' || ST.mode === 'pick' || ST.mode === 'pause');
-    if (!da) {
-      if (P) {
-        M = null;
-        zu(P.musik.gain, 0, 0.4);
-        umgebung({});
-      }
-      clearInterval(uhr);
-      uhr = 0;
-      L = null;
-      zeitF = 1;
-      return;
-    }
-    if (!S.snd) {
-      if (stumm()) umgebung({});
-      return;
-    }
-    if (document.hidden || !(P = pult())) return;
-    const l = L(), t = P.c.currentTime, ruhe = ST.mode === 'pause';
-    if (!l) return;
-    zeitF = l.zl > 0 ? 0.8 : 1;
-    zu(P.musik.gain, pegel(), 0.25);
-    zu(P.tief.frequency, ruhe ? 420 : l.zl > 0 ? 900 : l.hp < 25 && l.ph === 'kampf' ? 5200 : 16000, 0.15);
-    zu(P.natur.gain, ruhe ? 0.3 : 1, 0.3);
-    const ev = l.ph === 'kampf' ? EVBETT[l.ev] : null,
-      soll = { [l.ka === 3 && l.ak === 2 ? 'lava' : KARTENBETT[l.ka] || 'wind']: ev ? 0.6 : 1 };
-    if (ev) soll[ev] = 1;
-    umgebung(soll);
-    if (!ruhe) {
-      if (((l.ev === 'blitz' && l.ph === 'kampf') || (l.ka === 4 && l.ak > 0)) && t > donner) {
-        if (donner) spiel('donner', Math.random() * 1.4 - 0.7, { v: 0.5 + Math.random() * 0.6 });
-        donner = t + 3 + Math.random() * 7;
-      }
-      if (l.hp < 25 && l.ph === 'kampf' && t > alarm) {
-        alarm = t + 1.7;
-        spiel('alarm');
-      }
-    }
-    if (M.t < t) M.t = t + 0.06; // Anfang, oder die Seite hing kurz
-    while (M.t < t + 0.22) {
-      if (M.n % 8 === 0) {
-        const st = dichte(l);
-        if (st !== M.st) {
-          if ((st > 0 && M.st <= 0) || st === 4) {
-            AUS.schlag('becken', 0.22);
-            AUS.schlag('taiko', 0.5);
-          }
-          if ((st === 4) !== (M.st === 4) || M.st < 0) M.n = 0;
-          M.st = st;
-        }
-        M.d = 15 / ((STUECK[l.ka] || STUECK[0]).b + (st === 4 ? 10 : 0));
-      }
-      if (S.mus !== false) {
-        schritt({ n: M.n, st: M.st, ka: l.ka, ak: l.ak, d: M.d }, AUS);
-        if (l.hp < 25 && M.st > 0 && M.n % 8 === 0) AUS.schlag('herz', 0.55);
-      }
-      M.n++;
-      M.t += M.d;
-    }
-  }
-  /* f sagt, wie es gerade steht: ka Karte, ak Akt, w Welle, ph Phase, boss, hp, en Zahl der Gegner, zl Zeitlupe, ev
-     Katastrophe */
-  function start(f) {
-    L = f;
-    M = { n: 0, t: 0, st: -1, d: 0.15 };
-    donner = alarm = 0;
-    vorab(f().ka);
-    if (!uhr) uhr = setInterval(takt, 50);
-    takt();
-  }
-  /* Im Leerlauf vorrechnen: alle Klänge, dann Schlagzeug und Töne der Musik für die Karte (-1: noch offen) */
-  const fertigK = new Set();
-  function vorab(ka) {
-    const l = [],
-      neu = a => l.push(a);
-    for (const n in SCHLAG) neu(schl(n));
-    for (const n in TON) for (let i = 0; i < TON[n].n; i++) neu(klang(n, i));
-    if (ka >= 0 && !fertigK.has(ka)) {
-      fertigK.add(ka);
-      neu(bett(KARTENBETT[ka]));
-      const nimm = {
-        note(i, m) {
-          neu(instr(i, Math.round(m / 3) * 3));
-        },
-        schlag() {},
-      };
-      for (const ak of [0, 1, 2])
-        for (const st of [1, 2, 3, 4, 0]) for (let n = 0; n < 256; n++) schritt({ n, st, ka, ak, d: 0.1 }, nimm);
-    }
-    vorrat(l);
-  }
-  return {
-    spiel,
-    start,
-    vorab,
-    probe: { TON, BETT, INSTR, SCHLAG, STUECK, schritt },
-  };
-})(); // probe: zum Messen ohne Browser
+  return { blech, TON, BETT, KARTENBETT, EVBETT };
+})();

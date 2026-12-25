@@ -1404,12 +1404,14 @@ const dienst = (() => {
   }
 
   /* ---------- Battlefront: Halle, Trupps und gemeinsame Stellungen ----------
-     Die Regeln aus bf.js rechnen hier. Der Browser sagt Schüsse voraus, der Server entscheidet und schickt 20-mal pro
+     Die Regeln aus spiele/bf/ rechnen hier. Der Browser sagt Schüsse voraus, der Server entscheidet und schickt 20-mal pro
      Sekunde, was ist.
      Ein Trupp hat bis zu drei Plätze: 0 ist das Geschütz in der Mitte, 1 und 2 sind die Bunker. Der Code ist das
      Einzige, was man zum Beitreten braucht. */
-  const B = GAMES.bf.regeln;
-  B.feste();
+  const B = Object.assign(
+    {}, BF.werte, BF.stand, BF.geschuetz, BF.faehigkeiten, BF.wellen, BF.rueckblick, BF.verbesserungen, BF.tag,
+    BF.nachricht
+  );
   const TRUPPS = 10,
     STELLUNGEN = 4,
     PLAETZE = 3,
@@ -1613,8 +1615,8 @@ const dienst = (() => {
     let aus = 0, fehl = 0, laden = false, ende = -1, wahl = null, sendT = 0, still = t0;
     const stimmen = new Map();
     const hinein = () => {
-        B.g = g;
-        B.funk = funk;
+        BF.g = g;
+        BF.funk = funk;
       },
       an1 = (i, ...m) => {
         const x = sitze[i];

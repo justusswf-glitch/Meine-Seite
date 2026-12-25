@@ -1,5 +1,5 @@
 'use strict';
-/* Klänge und Musik für „Meine Kraft“. Wie in bfklang.js gibt es keine Klangdateien: Alles wird aus Schwingungen, Rauschen
+/* Klänge und Musik für „Meine Kraft“. Wie in Battlefront gibt es keine Klangdateien: Alles wird aus Schwingungen, Rauschen
    und Filtern gerechnet.
    Jedes Tier und jedes Monster hat seine eigene Stimme, jedes Material seinen eigenen Klang. Läuft nur im Browser.
    Die Bausteine und das Mischpult stehen in gemeinsam/klang.js, hier nur die Klänge selbst und wann sie spielen. */

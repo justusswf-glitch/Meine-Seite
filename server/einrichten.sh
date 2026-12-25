@@ -26,12 +26,13 @@ stopp() { print -r -- "$1" >&2; exit 1 }
 
 server_bauen() {
   xcrun --find swiftc >/dev/null 2>&1 || stopp "Es fehlen Apples Entwicklerwerkzeuge. Installiere sie mit: xcode-select --install"
-  mkdir -p "$ORDNER/bin" "$ORDNER/programm/gemeinsam" "$ORDNER/programm/spiele/fn/3d" "$ORDNER/daten" "$LOGS" "$AGENTEN"
+  mkdir -p "$ORDNER/bin" "$ORDNER/programm/gemeinsam" "$ORDNER/programm/spiele/bf" "$ORDNER/programm/spiele/fn/3d" "$ORDNER/daten" "$LOGS" "$AGENTEN"
   sag "Baue den Server …"
   xcrun swiftc -O -o "$ORDNER/bin/spielserver.neu" "$QUELLE/server.swift"
   mv -f "$ORDNER/bin/spielserver.neu" "$ORDNER/bin/spielserver"
-  cp "$QUELLE/../mcwelt.js" "$QUELLE/../bf.js" "$QUELLE/../erfolge.js" "$QUELLE/umgebung.js" "$QUELLE/raeume.js" "$QUELLE/konten.js" "$ORDNER/programm/"
+  cp "$QUELLE/../mcwelt.js" "$QUELLE/../erfolge.js" "$QUELLE/umgebung.js" "$QUELLE/raeume.js" "$QUELLE/konten.js" "$ORDNER/programm/"
   cp "$QUELLE/../gemeinsam/kern.js" "$QUELLE/../gemeinsam/klang.js" "$QUELLE/../gemeinsam/buehne.js" "$ORDNER/programm/gemeinsam/"
+  cp "$QUELLE/../spiele/bf/werte.js" "$QUELLE/../spiele/bf/stand.js" "$QUELLE/../spiele/bf/gegner.js" "$QUELLE/../spiele/bf/treffer.js" "$QUELLE/../spiele/bf/flug.js" "$QUELLE/../spiele/bf/geschuetz.js" "$QUELLE/../spiele/bf/faehigkeiten.js" "$QUELLE/../spiele/bf/wellen.js" "$QUELLE/../spiele/bf/rueckblick.js" "$QUELLE/../spiele/bf/verbesserungen.js" "$QUELLE/../spiele/bf/tag.js" "$QUELLE/../spiele/bf/nachricht.js" "$ORDNER/programm/spiele/bf/"
   cp "$QUELLE/../spiele/fn/werte.js" "$QUELLE/../spiele/fn/gelaende.js" "$QUELLE/../spiele/fn/leute.js" "$QUELLE/../spiele/fn/bewegung.js" "$QUELLE/../spiele/fn/beute.js" "$QUELLE/../spiele/fn/schuss.js" "$QUELLE/../spiele/fn/ki.js" "$QUELLE/../spiele/fn/boss.js" "$QUELLE/../spiele/fn/insel.js" "$QUELLE/../spiele/fn/runde.js" "$ORDNER/programm/spiele/fn/"
   cp "$QUELLE/../spiele/fn/3d/hoehe.js" "$ORDNER/programm/spiele/fn/3d/"
   cp "$QUELLE/server.sb" "$QUELLE/tunnel.sb" "$ORDNER/"
