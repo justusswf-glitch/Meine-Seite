@@ -3270,7 +3270,24 @@ const MCW = (() => {
     return (q && (q.fl ? at(x, y) : q.nass ? ID.wasser : 0)) || 0;
   };
 
+  /* ---------- Skins und Kopf: worauf sich Seite und Server einigen ---------- */
+  /* Ein Skin reist als Base64 in Stücken zu TEIL Zeichen, höchstens MAX je Breite in Pixeln, sonst wird es bei 20 Leuten zu
+     viel auf einmal (Grenzen.stau im Server). Der feste Anfang steht für ein PNG mit genau 64 × 64 oder 128 × 128 */
+  const SKIN = {
+    PNG: /^iVBORw0KGgoAAAANSUhEUgAAA(?:EAAAABA|IAAAACA)[A-Za-z0-9+/]+={0,2}$/,
+    MAX: { 64: 16000, 128: 24000 },
+    TEIL: 1800,
+    SEITE: ['justus', 'winter'], // die zwei der Seite reisen als Name, gemalt sind sie in SKINS (mcbild.js)
+  };
+  /* So weit (in rad) hebt und senkt sich der Kopf. Er reist als ganze Zahl in FEIN-teln */
+  const BLICK = { MAX: 0.87, FEIN: 20 };
+
   /* ---------- Welt anlegen, sichern, laden ---------- */
+  /* Hier fängt man an. Ist dort zugebaut, darüber */
+  function anfang(x = 0.5, y = hoehe(0) - 0.01) {
+    for (let i = 0; i < WY && hits(x, y); i++) y--;
+    return { x, y };
+  }
   const neueWelt = (mode, s) => ({
     s: s | 0, mode, alt: null, v1: null, v2: null, dr: 0, e: new Map(), en: 0, ch: new Map(), nr: 0, day: 0.2, crit: [],
     relight: true, q: new Map(), uhr: 0, an: new Set(), erst: new Set(), w: new Map(),
@@ -3352,6 +3369,24 @@ const MCW = (() => {
         }
       }
   }
+  /* Eine gesicherte Welt öffnen. Was sie an neuer Landschaft noch nicht kennt, beginnt erst hinter allem Gebauten und den
+     Orten ps. Sagt, was dabei umgezogen ist */
+  function oeffneWelt(mode, d, ps) {
+    g = neueWelt(mode, d.s);
+    zg = null;
+    g.alt = alteWelt(d.alt);
+    ausText(d.e);
+    g.v1 = landVon(d.v1);
+    g.v2 = landVon(d.v2);
+    g.dr = d.dr > 0 ? Math.floor(Math.min(d.dr, 1e6)) : 0;
+    const um = { v1: !('v1' in d), v2: !('v2' in d), haus: !d.oh };
+    if (um.v1) altesLand('v1', ps);
+    if (um.v2) altesLand('v2', ps);
+    if (um.haus) hausWeg();
+    return um;
+  }
+  /* Was außer allem Gebauten in die Datei gehört, damit oeffneWelt dieselbe Landschaft findet */
+  const landDaten = () => ({ s: g.s, alt: g.alt, v1: g.v1, v2: g.v2, dr: g.dr, oh: 1 });
   const alteWelt = a =>
     a &&
     Number.isInteger(a.x) &&
@@ -4819,9 +4854,14 @@ const MCW = (() => {
     wasUnten,
     naechsteFeste,
     neueWelt,
-    altesLand,
+    SKIN,
+    BLICK,
     hausWeg,
     landVon,
+    alteWelt,
+    oeffneWelt,
+    landDaten,
+    anfang,
     zweite,
     eingang,
     ENDX,
@@ -4849,8 +4889,6 @@ const MCW = (() => {
     pack,
     entpack,
     alsText,
-    ausText,
-    alteWelt,
     altText,
     uebernimm,
     licht,

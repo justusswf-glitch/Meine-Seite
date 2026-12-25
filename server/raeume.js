@@ -58,11 +58,9 @@ const dienst = (() => {
     WELTVOLL = 20,
     WEIT = M.WEIT,
     NAH = 5,
-    // Skins: höchstens 18 KB als Base64, sonst wird es bei 20 Leuten zu viel auf einmal (Grenzen.stau). Der feste
-    // Anfang steht für ein PNG mit genau 64 × 64 oder 128 × 128 Pixeln
-    HAUTMAX = 24000,
-    HAUTTEILE = 14,
-    PNG64 = /^iVBORw0KGgoAAAANSUhEUgAAA(?:EAAAABA|IAAAACA)[A-Za-z0-9+/]+={0,2}$/;
+    SKIN = M.SKIN,
+    HAUTMAX = Math.max(...Object.values(SKIN.MAX)),
+    KOPF = Math.ceil(M.BLICK.MAX * M.BLICK.FEIN);
   /* shortcut: höchstens so viele geänderte Blöcke je Welt (rund 2 MB, werden beim Sichern am Stück geschrieben); je
      Stück eine Datei, falls das einmal knapp wird */
   const VOLL = 500000;
@@ -72,27 +70,19 @@ const dienst = (() => {
     try {
       const d = JSON.parse(alt || 'null');
       if (d && Number.isInteger(d.s)) {
-        g = M.neueWelt(mode, d.s);
-        g.alt = M.alteWelt(d.alt);
-        M.g = g;
-        M.ausText(d.e);
-        g.v1 = M.landVon(d.v1);
-        g.v2 = M.landVon(d.v2);
-        g.dr = d.dr | 0;
-        if (!('v1' in d)) {
-          M.altesLand('v1');
+        const um = M.oeffneWelt(mode, d);
+        g = M.g;
+        if (um.v1) {
           neu = true;
           kopie = '-alt2';
           wirt.log(datei + ': rund um alle Bauten bleibt die Landschaft, weiter draußen ist sie neu');
         }
-        if (!('v2' in d)) {
-          M.altesLand('v2');
+        if (um.v2) {
           neu = true;
           if (kopie === '-kaputt') kopie = '-alt4';
           wirt.log(datei + ': neue Landschaft, rund um alle Bauten bleibt alles, wie es war');
         }
-        if (!d.oh) {
-          M.hausWeg();
+        if (um.haus) {
           neu = true;
           if (kopie === '-kaputt') kopie = '-alt3';
           wirt.log(datei + ': das Starthaus ist weg, alle Bauten sind noch da');
@@ -171,11 +161,6 @@ const dienst = (() => {
       M.g = g;
       Object.assign(M.um, { setze, sag: melden, tabu: M.tabu });
     };
-    const start = () => {
-      const s = { x: 0.5, y: M.hoehe(0) - 0.01 };
-      for (let i = 0; i < M.WY && M.hits(s.x, s.y); i++) s.y--;
-      return s;
-    };
     // etwas Nachsicht, die Meldung hinkt hinterher
     const nah = (p, x, y) => Math.hypot(x + 0.5 - p.x, y + 1.5 - p.y) < M.REACH + 1.2;
     const feld = (p, x, y) => {
@@ -203,11 +188,11 @@ const dienst = (() => {
     const anders = {
       // was eine Spielerin oder ein Spieler tun kann
       p(p, x, y, f, arm, k = 0) {
-        // k: Kopf hoch oder runter, in Zwanzigsteln rad
-        ganz(k, -18, 18);
+        // k: Kopf hoch oder runter, siehe BLICK in mcwelt.js
+        ganz(k, -KOPF, KOPF);
         x = ganz(x, -WEIT * C, M.GRENZE * C) / C;
         y = ganz(y, -4000, (M.WY + 9) * C) / C;
-        const s = start(),
+        const s = M.anfang(),
           heim = Math.hypot(x - s.x, y - s.y) < 3,
           w = Math.hypot(x - p.x, y - p.y),
           lauf = p.weg.nimm(w);
@@ -234,7 +219,7 @@ const dienst = (() => {
         // im Portal stehen. Weiter als sonst geht es nur hier, und wohin, sagt der Server.
         const z = M.reise(p.x, p.y);
         if (!z || !p.tor.nimm()) return;
-        Object.assign(p, z === 'heim' ? start() : { x: z[0], y: z[1] });
+        Object.assign(p, z === 'heim' ? M.anfang() : { x: z[0], y: z[1] });
         sag(p, 'portal', Math.round(p.x * C), Math.round(p.y * C));
       },
       // Bauten in einem Stück Welt
@@ -326,20 +311,20 @@ const dienst = (() => {
         for (const o of [e, ...M.mitGetroffen(e, V)])
           if (M.treffer(o, p, frei ? 5 : o === e ? st : Math.max(0, st - 2), o === e ? V : {})) tot(p, o, V.pluendern);
       },
-      /* Der eigene Skin, in Stücken: i von n. Entweder einer der Seite (nur der Name) oder ein PNG, siehe PNG64.
+      /* Der eigene Skin, in Stücken: i von n. Entweder einer der Seite (nur der Name) oder ein PNG, siehe SKIN in mcwelt.js.
          Er bleibt im Speicher, solange man da ist, und geht nur an die anderen in derselben Welt */
       skin(p, i, n, arme, text) {
-        ganz(n, 1, HAUTTEILE);
+        ganz(n, 1, Math.ceil(HAUTMAX / SKIN.TEIL));
         ganz(i, 0, n - 1);
         ganz(arme, 0, 1);
-        if (typeof text !== 'string' || text.length > 1800) throw UNFUG;
+        if (typeof text !== 'string' || text.length > SKIN.TEIL) throw UNFUG;
         if (i === 0) p.neueHaut = p.haeute.nimm() ? '' : null;
         if (typeof p.neueHaut !== 'string') return;
         p.neueHaut += text;
         if (i < n - 1) return;
         const d = p.neueHaut;
         p.neueHaut = null;
-        if (d.length > HAUTMAX || (d !== 'justus' && d !== 'winter' && !PNG64.test(d))) throw UNFUG;
+        if (d.length > HAUTMAX || (!SKIN.SEITE.includes(d) && !SKIN.PNG.test(d))) throw UNFUG;
         p.haut = [arme, d];
         for (const q of ps.values()) if (q !== p) sag(q, 'skin', p.id, ...p.haut);
       },
@@ -368,7 +353,7 @@ const dienst = (() => {
       },
       rein(p, k, wid, x, y) {
         dran();
-        const s = start();
+        const s = M.anfang();
         p.name = eigen(p.name, ps.values());
         p.c = farbe(ps.values());
         // weiter, wo man aufgehört hat
@@ -479,7 +464,9 @@ const dienst = (() => {
         if (!neu) return;
         M.g = g;
         const s = JSON.stringify({
-          v: 2, id: g.id, s: g.s, alt: g.alt, v1: g.v1, v2: g.v2, dr: g.dr, oh: 1, day: g.day, e: M.alsText(),
+          v: 2, id: g.id,
+          ...M.landDaten(),
+          day: g.day, e: M.alsText(),
         }),
           tag = datei + '-' + ['so', 'mo', 'di', 'mi', 'do', 'fr', 'sa'][new Date().getDay()];
         if (wirt.speichere(datei, s)) {

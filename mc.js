@@ -45,6 +45,8 @@ GAMES.mc = (() => {
     ENDM,
     EY,
     GRENZE,
+    SKIN,
+    BLICK,
   } = MCW;
   const ALT = 'was-justus-zockt-welt',
     LISTE = 'was-justus-zockt-welten',
@@ -743,13 +745,7 @@ GAMES.mc = (() => {
   /* Wo man anfängt: am Startplatz oder dem eigenen Bett. Ist dort zugebaut, darüber. */
   function start() {
     const e = g.heim;
-    let x = 0.5, y = hoehe(0) - 0.01;
-    if (e && at(Math.floor(e[0]), Math.floor(e[1] - 0.5)) === ID.bett) {
-      x = e[0];
-      y = e[1];
-    }
-    for (let i = 0; i < WY && hits(x, y); i++) y--;
-    return { x, y };
+    return e && at(Math.floor(e[0]), Math.floor(e[1] - 0.5)) === ID.bett ? MCW.anfang(...e) : MCW.anfang();
   }
   function frisch(mode, name, s) {
     nimm(MCW.neueWelt(mode, s === undefined ? (Math.random() * 2 ** 32) | 0 : s));
@@ -761,18 +757,11 @@ GAMES.mc = (() => {
   function oeffne(d) {
     if (!d || d.v !== 2 || !Number.isInteger(d.s)) return false;
     // eine Welt von früher behält ihre Landschaft
-    nimm(MCW.neueWelt(d.mode === 'kreativ' ? 'kreativ' : 'überleben', d.s));
-    g.alt = MCW.alteWelt(d.alt);
-    MCW.ausText(d.e);
-    g.v1 = MCW.landVon(d.v1);
-    g.v2 = MCW.landVon(d.v2);
-    g.dr = Math.floor(zahl(d.dr, 0, 1e6, 0));
-    const orte = [d.p, d.heim].filter(q => Array.isArray(q) && Math.abs(q[0]) < MCW.WEIT).map(q => q[0]);
-    if (!('v1' in d)) MCW.altesLand('v1', orte);
+    const orte = [d.p, d.heim].filter(q => Array.isArray(q) && Math.abs(q[0]) < MCW.WEIT).map(q => q[0]),
+      um = MCW.oeffneWelt(d.mode === 'kreativ' ? 'kreativ' : 'überleben', d, orte);
+    g = MCW.g;
     // noch ohne die dritte Landschaft: Vor dem Spielen wird gefragt, bis dahin bleibt die Datei, wie sie ist
-    g.frage = !('v2' in d);
-    if (g.frage) MCW.altesLand('v2', orte);
-    if (!d.oh) MCW.hausWeg();
+    g.frage = um.v2;
     g.day = zahl(d.day, 0, 1, 0.2);
     g.name = txt(d.n) || 'Welt';
     uebernehmen(d);
@@ -784,7 +773,9 @@ GAMES.mc = (() => {
     return ok;
   };
   const alsDatei = () => ({
-    v: 2, n: g.name, mode: g.mode, s: g.s, alt: g.alt, v1: g.v1, v2: g.frage ? undefined : g.v2, dr: g.dr, oh: 1,
+    v: 2, n: g.name, mode: g.mode,
+    ...MCW.landDaten(),
+    v2: g.frage ? undefined : g.v2,
     e: MCW.alsText(), day: g.day,
     ...stand(),
   });
@@ -1468,7 +1459,6 @@ GAMES.mc = (() => {
     down_ = () => ST.keys.has('KeyS') || ST.keys.has('ArrowDown') || keyb.d;
   /* Die Figur schaut dahin, wohin man zeigt, der Kopf hebt und senkt sich mit. Wer 3 Sekunden lang nur Tasten drückt,
      schaut wieder in Laufrichtung, sonst griffen Q, F und R daneben */
-  const BLICKMAX = 0.87;
   function blick(dt, X) {
     const p = g.p;
     let k = 0;
@@ -1476,7 +1466,7 @@ GAMES.mc = (() => {
       const dx = (ptr.x - w / 2) / T + g.cx - p.x, dy = (ptr.y - h / 2) / T + g.cy - p.y + 1.5;
       // nah an der Mitte bleibt sie, wie sie steht, statt hin und her zu springen
       if (Math.abs(dx) > 0.3) p.f = dx > 0 ? 1 : -1;
-      k = clamp(Math.atan2(-dy, Math.abs(dx)), -BLICKMAX, BLICKMAX);
+      k = clamp(Math.atan2(-dy, Math.abs(dx)), -BLICK.MAX, BLICK.MAX);
     } else if (X) p.f = X;
     p.k = lerp(p.k || 0, k, Math.min(1, dt * 16));
   }
@@ -2688,12 +2678,8 @@ GAMES.mc = (() => {
      der von Justus, im Winter die Winterfassung. Die eigenen liegen unter SKEY als Liste aus Kennung id, Name n, Bild b
      und s: schmale Arme. Früher lag dort nur ein Bild, das wird zum ersten Eintrag */
   const SKEY = 'was-justus-zockt-skin',
-    // online gehen Skins durch viele Hände: nur PNG mit 64 × 64 oder 128 × 128 Pixeln. So prüft es auch der Server
-    PNG64 = /^iVBORw0KGgoAAAANSUhEUgAAA(?:EAAAABA|IAAAACA)[A-Za-z0-9+/]+={0,2}$/,
-    HAUTMAX = { 64: 16000, 128: 24000 },
     // so viel darf ein HD-Skin vom Speicher des Browsers nehmen, dort liegen auch die Welten
     HAUTLAGER = 600000,
-    HAUTTEIL = 1800,
     // alle zusammen
     HAUTPLATZ = 1500000,
     skinWahl = () => {
@@ -2758,14 +2744,14 @@ GAMES.mc = (() => {
     }
     /* HD: so fein, wie es der Server nimmt, sonst die halbe Größe */
     let s = skin, d;
-    const zuViel = () => s.width > g.haut || (d = s.toDataURL('image/png').split(',')[1] || '').length > HAUTMAX[g.haut];
+    const zuViel = () => s.width > g.haut || (d = s.toDataURL('image/png').split(',')[1] || '').length > SKIN.MAX[g.haut];
     while (zuViel() && s.width > 64) s = MCB.halb(s);
-    const n = Math.ceil(d.length / HAUTTEIL);
-    if (!PNG64.test(d) || d.length > HAUTMAX[g.haut]) {
+    const n = Math.ceil(d.length / SKIN.TEIL);
+    if (!SKIN.PNG.test(d) || d.length > SKIN.MAX[g.haut]) {
       note('Dein Skin ist zu groß, um ihn online zu zeigen.', 4000);
       return;
     }
-    for (let i = 0; i < n; i++) Netz.sag(['skin', i, n, arme, d.slice(i * HAUTTEIL, (i + 1) * HAUTTEIL)]);
+    for (let i = 0; i < n; i++) Netz.sag(['skin', i, n, arme, d.slice(i * SKIN.TEIL, (i + 1) * SKIN.TEIL)]);
   }
   /* Lädt eine oder mehrere Skin-Dateien in die Auswahl und nimmt den letzten davon */
   async function readSkin(dateien) {
@@ -2928,7 +2914,7 @@ GAMES.mc = (() => {
     g.pw = (g.pw || 0) + dt;
     if ((g.pz = (g.pz || 0) - dt) > 0) return;
     g.pz = 0.066;
-    const m = ['p', Math.round(p.x * 100), Math.round(p.y * 100), p.f, p.arm > 0 ? 1 : 0, Math.round((p.k || 0) * 20)],
+    const m = ['p', Math.round(p.x * 100), Math.round(p.y * 100), p.f, p.arm > 0 ? 1 : 0, Math.round((p.k || 0) * BLICK.FEIN)],
       s = m.join();
     if (s !== g.ps || g.pw > 1) {
       g.ps = s;
@@ -3012,7 +2998,7 @@ GAMES.mc = (() => {
             if (!q) continue;
             Netz.spur(q, [T, x / 100, y / 100]);
             q.f = f;
-            q.kz = k / 20;
+            q.kz = k / BLICK.FEIN;
             if (arm) q.arm = 0.2;
           }
           const alt = new Map(g.crit.map(e => [e.id, e]));
@@ -3039,7 +3025,7 @@ GAMES.mc = (() => {
         skin(id, arme, d) {
           const q = g.leute.get(id);
           if (!q || typeof d !== 'string') return;
-          const u = MCB.SKINS[d] !== undefined ? MCB.SKINS[d] : PNG64.test(d) && 'data:image/png;base64,' + d;
+          const u = MCB.SKINS[d] !== undefined ? MCB.SKINS[d] : SKIN.PNG.test(d) && 'data:image/png;base64,' + d;
           hautAus(u, arme === 1, c => (q.skin = c));
         },
         da(id, n, c, x, y) {
