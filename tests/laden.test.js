@@ -1,11 +1,11 @@
 'use strict';
-/* Lässt sich alles laden, und passen die Listen zusammen? index.html, server.swift und einrichten.sh nennen dieselben
-   Dateien,
-   Seite und Server sprechen dieselbe Fassung. */
+/* Lässt sich alles laden, und steht jede Datei in der Liste gemeinsam/dateien.js? Seite und Server sprechen dieselbe
+   Fassung. */
 const test = require('node:test');
+const { execFileSync } = require('node:child_process');
 const assert = require('node:assert');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-const { WURZEL, SEITE, SERVER, ort, lies, seite, server, abdruck } = require('./werkzeug.js');
+const { WURZEL, DATEIEN, SEITE, SERVER, lies, seite, server, abdruck } = require('./werkzeug.js');
 const { knopf, fn } = require('./mensch.js');
 
 for (const [welt, name] of [['bf', 'Battlefront'], ['fn', 'Letzte Insel'], ['mc', 'Minecraft']])
@@ -30,7 +30,7 @@ const js = ordner =>
     .sort();
 test('index.html lädt jede Datei der Seite genau einmal', () => {
   const da = [...js('.'), ...['gemeinsam', 'seite', 'spiele'].flatMap(o => js(o).map(d => `${o}/${d}`))];
-  assert.deepEqual([...SEITE].sort(), da.sort());
+  assert.deepEqual([...SEITE].sort(), da.filter(d => d !== 'gemeinsam/dateien.js').sort());
   // Ohne defer holt Chrome wegen der Content-Security-Policy im Kopf ein Skript nach dem anderen
   const ohne = SEITE.filter(d => !new RegExp(`<script src="${d}\\?v=\\d+" defer>`).test(lies('index.html')));
   assert.deepEqual(ohne, [], 'ohne Versionsnummer oder ohne defer');
@@ -43,22 +43,17 @@ test('index.html lädt alle Dateien aus stil/ in der richtigen Reihenfolge', () 
   assert.deepEqual(fs.readdirSync(path.join(WURZEL, 'stil')).sort(), da.map(d => d + '.css').sort());
 });
 
-test('server.swift lädt jede Datei aus server/, der Rest stammt von der Seite', () => {
-  const eigene = SERVER.map(ort).filter(d => d.startsWith('server/')),
-    geteilt = SERVER.filter(d => ort(d) === d);
+test('Der Server lädt jede Datei aus server/, der Rest stammt von der Seite', () => {
+  const eigene = SERVER.filter(d => d.startsWith('server/'));
   assert.deepEqual(eigene.map(d => path.basename(d)).sort(), js('server'));
-  assert.deepEqual(
-    geteilt.filter(d => !SEITE.includes(d)),
-    []
-  );
+  assert.deepEqual(SERVER.filter(d => !eigene.includes(d) && !SEITE.includes(d)), []);
+  assert.equal(SERVER[0], 'server/umgebung.js', 'ohne sie fehlt allen anderen der Browser');
 });
 
-test('einrichten.sh kopiert genau, was server.swift lädt', () => {
-  const kopiert = [];
-  for (const [, was, ziel] of lies('server/einrichten.sh').matchAll(/^ *cp (.+) "\$ORDNER\/programm\/(.*)"$/gm))
-    for (const [, d] of was.matchAll(/"\$QUELLE\/([^"]+)"/g))
-      kopiert.push([path.normalize('server/' + d), ziel + path.basename(d)]);
-  assert.deepEqual(kopiert.sort(), SERVER.map(d => [ort(d), d]).sort());
+test('einrichten.sh findet genau die Dateien, die der Server lädt', () => {
+  const suche = /sed -n "(.+?)" "\$QUELLE\/\.\.\/gemeinsam\/dateien\.js"/.exec(lies('server/einrichten.sh'))[1];
+  const gefunden = execFileSync('sed', ['-n', suche, path.join(WURZEL, 'gemeinsam/dateien.js')], { encoding: 'utf8' });
+  assert.deepEqual(gefunden.trim().split('\n'), [...SERVER]);
 });
 
 /* Kommt eine Datei nicht an, lädt die Seite genau einmal neu. Bleibt es dabei, steht statt der halben Seite ein Hinweis */

@@ -16,10 +16,9 @@ const lies = datei => fs.readFileSync(path.join(WURZEL, datei), 'utf8');
 
 /* ---------- Dateilisten: gelesen wird dieselbe Stelle, die auch Seite und Server benutzen ---------- */
 const SEITE = [...lies('index.html').matchAll(/<script src="([^"?]+)/g)].map(m => m[1]);
-const LISTE = /for name in \[([^\]]+)\]/.exec(lies('server/server.swift'))[1];
-const SERVER = [...LISTE.matchAll(/"([^"]+)"/g)].map(m => m[1]);
-/* Die Räume und konten.js liegen in server/, alles andere teilt sich der Server mit der Seite */
-const ort = name => (fs.existsSync(path.join(WURZEL, 'server', name)) ? 'server/' + name : name);
+const { DATEIEN, SERVERDATEIEN: SERVER } = vm.runInNewContext(
+  lies('gemeinsam/dateien.js') + ';({ DATEIEN, SERVERDATEIEN })'
+);
 
 /* ---------- Räume ---------- */
 /* Ein gewöhnlicher Raum rechnet in Node ab 22.8 viel schneller als ein überwachter. Ältere kennen ihn nicht, dort
@@ -106,7 +105,7 @@ function server({ saat = 1, dateien = {} } = {}) {
   const r = new Raum(SERVER, ['tests/raum/wirt.js']);
   r.TEST.saeen(saat);
   Object.assign(r.TEST.dateien, dateien);
-  for (const d of SERVER) r.lade(ort(d));
+  for (const d of SERVER) r.lade(d);
   r.dienst = r.js('dienst');
   return r;
 }
@@ -211,4 +210,4 @@ function vergleiche(name, zeilen) {
   );
 }
 
-module.exports = { WURZEL, SEITE, SERVER, ort, lies, seite, server, verbinde, abdruck, nimm, zeile, vergleiche, mcRegeln };
+module.exports = { WURZEL, DATEIEN, SEITE, SERVER, lies, seite, server, verbinde, abdruck, nimm, zeile, vergleiche, mcRegeln };

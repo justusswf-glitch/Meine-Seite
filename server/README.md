@@ -28,6 +28,7 @@ Zum Ausprobieren ohne Mac gibt es `node tests/testserver.js`, siehe [README](../
 | Datei | Aufgabe |
 |---|---|
 | `server.swift` | Das Programm: nimmt Verbindungen an, setzt die Grenzen, speichert die Welten |
+| `../gemeinsam/dateien.js` | Die Liste der Dateien: Was hier `server` hinter sich hat, lädt der Server |
 | `raeume.js` | Anmelden, Nachrichten an den richtigen Raum verteilen, Takt |
 | `leitung.js` | Was alle Räume brauchen: wer da ist, senden, Eingaben prüfen, Vorrat gegen Fluten |
 | `mc_welten.js` | Die zwei gemeinsamen Minecraft-Welten |

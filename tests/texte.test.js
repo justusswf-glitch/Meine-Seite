@@ -3,7 +3,7 @@
    gleich bleiben (Namen wie EMP, dazu Farben, Tasten und Ähnliches), stehen in tests/namen.txt. */
 const test = require('node:test');
 const assert = require('node:assert');
-const { SEITE, SERVER, ort, lies, seite, mcRegeln } = require('./werkzeug.js');
+const { SEITE, SERVER, lies, seite, mcRegeln } = require('./werkzeug.js');
 
 /* Die Tabellen von Minecraft bringen die englischen Namen selbst mit ('Fackel|Torch') und haben unten einen eigenen Test.
    namen.js enthält nur Dateinamen aus dem Original, dingbilder.js nur gemalte Muster */
@@ -11,7 +11,7 @@ const TABELLEN = ['bloecke', 'dinge', 'rezepte', 'tiere', 'zauber', 'landschafte
   n => `spiele/mc/${n}.js`
 );
 const OHNE = [...TABELLEN, 'gemeinsam/sprache.js', 'server/umgebung.js'];
-const DATEIEN = [...new Set([...SEITE, ...SERVER.map(ort)])].filter(d => !OHNE.includes(d));
+const DATEIEN = [...new Set([...SEITE, ...SERVER])].filter(d => !OHNE.includes(d));
 
 /* Alle Zeichenketten einer JS-Datei. Einsetzungen in Vorlagen werden {}, ihr Inhalt wird extra gelesen */
 function ketten(s) {

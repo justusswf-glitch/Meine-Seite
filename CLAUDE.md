@@ -32,7 +32,7 @@ Regeln für den Umbau:
 
 - Das Verhalten bleibt gleich, die Prüfwerte in `tests/werte/` ändern sich nicht. Schon eine vertauschte Zufallszahl ändert jede Runde danach.
 - Unterschiede zwischen 2D und 3D können Absicht sein. Im Zweifel fragen, nicht angleichen.
-- `server/einrichten.sh` kopiert die Dateien einzeln in dieselben Ordner wie hier. Zieht eine um, ändern sich die `cp`-Zeilen dort und die Liste in `server/server.swift` mit. Seite und Server ziehen deshalb zusammen um.
+- `server/einrichten.sh` kopiert die Dateien in dieselben Ordner wie hier. Welche, liest es wie der Server in `gemeinsam/dateien.js`. Seite und Server ziehen deshalb zusammen um.
 - Nach jeder Phase berichten und auf Justus' Okay warten.
 - Fehler, die dabei auffallen, nicht nebenbei beheben. Jeder bekommt später einen eigenen Commit mit Test.
 
@@ -102,7 +102,7 @@ Klassische Skripte ohne Module. Alle teilen sich einen globalen Raum, die Reihen
 
 ### Dateien, die auch auf dem Server laufen
 
-`kern.js`, `klang.js` und `buehne.js` aus `gemeinsam/`, dazu `seite/erfolge.js` und die Regeln aus `spiele/` (im Kopf der Datei steht „Läuft auch auf dem Server“, die Liste steht in `server/server.swift`) laufen unverändert auf der Seite **und** auf dem Server. Darum:
+`kern.js`, `klang.js` und `buehne.js` aus `gemeinsam/`, dazu `seite/erfolge.js` und die Regeln aus `spiele/` (im Kopf der Datei steht „Läuft auch auf dem Server“, in `gemeinsam/dateien.js` steht `server` dahinter) laufen unverändert auf der Seite **und** auf dem Server. Darum:
 
 - Beim Laden kein Bild, kein Ton und kein Zugriff auf das Dokument. Was der Server statt des Browsers bekommt, steht in `server/umgebung.js`.
 - Der Server entscheidet und prüft alles, was von außen kommt. Neue Bewegungen, Werte oder Nachrichten brauchen ihre Prüfung in den Räumen in `server/` (`mc_welten.js`, `fn_bewegung.js`, `fn_runde.js`, `bf_stellung.js`). Ehrliche Spieler dürfen dabei nicht zurückgesetzt werden, auch nicht bei 30 oder 144 Bildern je Sekunde.
@@ -115,7 +115,7 @@ Klassische Skripte ohne Module. Alle teilen sich einen globalen Raum, die Reihen
 
 1. **Version hochzählen:** Für jede geänderte JS- oder CSS-Datei in `index.html` das `?v=` um eins erhöhen. Sonst sehen Besucher den alten Stand. Die Tests prüfen nur, dass eine Nummer da ist, nicht, ob sie erhöht wurde.
 2. **Englisch:** Jeder neue sichtbare Text braucht einen Eintrag in `gemeinsam/sprache.js`. Bleibt er auf Englisch gleich, gehört er in `tests/namen.txt`. In den Tabellen von `spiele/mc/` steht der englische Name direkt dabei (`'Fackel|Torch'`).
-3. **Neue Datei:** In `index.html` eintragen, in die Liste im README und hier. Läuft sie auf dem Server, auch in `server/server.swift` und in die `cp`-Zeilen von `server/einrichten.sh`.
+3. **Neue Datei:** In `index.html` und `gemeinsam/dateien.js` eintragen, in die Übersicht im README und hier. Läuft sie auf dem Server, kommt in `dateien.js` `server` dahinter.
 4. **Protokoll:** Verstehen sich alte Seite und neuer Server nicht mehr, `FASSUNG` in `gemeinsam/kern.js` erhöhen, Seite und Server lesen sie beide dort. Betrifft es nur Minecraft, reicht die Zahl hinter `U` und `K` (`welten` in `server/mc_welten.js`, `los()` in `spiele/mc/online.js`), dann bleiben die anderen Spiele online. Kennt der Server ein Spiel noch nicht, muss die Seite das sagen, statt kaputtzugehen.
 5. **Gespeichertes:** Spielstände im `localStorage`, Online-Welten und Konten gehören den Spielern. Alte Stände müssen weiter laden oder von selbst umziehen, kein selbst gebauter Block darf verschwinden. Die Reihenfolge der Blöcke in `spiele/mc/bloecke.js` und `dinge.js` ist das Speicherformat: Neues nur hinten anhängen. Umzüge an einer Kopie prüfen.
 6. **Fremde Adressen:** Die Content-Security-Policy in `index.html` erlaubt nur bestimmte Quellen und keine Skripte im HTML.

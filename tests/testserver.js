@@ -9,7 +9,7 @@ const fs = require('node:fs'),
   vm = require('node:vm'),
   http = require('node:http'),
   crypto = require('node:crypto');
-const { WURZEL, SERVER, ort, lies } = require('./werkzeug.js');
+const { WURZEL, SERVER, lies } = require('./werkzeug.js');
 
 const option = (name, sonst) => {
   const i = process.argv.indexOf('--' + name);
@@ -92,7 +92,7 @@ const wirt = {
 function ladeRegeln() {
   const raum = vm.createContext((vm.constants && vm.constants.DONT_CONTEXTIFY) || {});
   raum.wirt = wirt;
-  for (const d of SERVER) vm.runInContext(lies(ort(d)), raum, { filename: ort(d) });
+  for (const d of SERVER) vm.runInContext(lies(d), raum, { filename: d });
   dienst = vm.runInContext('dienst', raum);
 }
 

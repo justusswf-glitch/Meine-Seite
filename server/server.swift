@@ -213,23 +213,11 @@ final class Server {
         wirt.setObject(vergleich, forKeyedSubscript: "gleich" as NSString)
         js.setObject(wirt, forKeyedSubscript: "wirt" as NSString)
 
-        for name in [
-            "umgebung.js", "gemeinsam/kern.js", "gemeinsam/klang.js", "gemeinsam/buehne.js", "spiele/bf/werte.js",
-            "spiele/bf/stand.js", "spiele/bf/gegner.js", "spiele/bf/treffer.js", "spiele/bf/flug.js",
-            "spiele/bf/geschuetz.js", "spiele/bf/faehigkeiten.js", "spiele/bf/wellen.js", "spiele/bf/rueckblick.js",
-            "spiele/bf/verbesserungen.js", "spiele/bf/tag.js", "spiele/bf/nachricht.js", "spiele/fn/werte.js",
-            "spiele/fn/gelaende.js", "spiele/fn/leute.js", "spiele/fn/bewegung.js", "spiele/fn/beute.js",
-            "spiele/fn/schuss.js", "spiele/fn/ki.js", "spiele/fn/boss.js", "spiele/fn/insel.js", "spiele/fn/runde.js",
-            "spiele/fn/3d/hoehe.js", "spiele/mc/werte.js", "spiele/mc/bloecke.js", "spiele/mc/dinge.js",
-            "spiele/mc/rezepte.js", "spiele/mc/tiere.js", "spiele/mc/zauber.js", "spiele/mc/landschaften.js",
-            "spiele/mc/oberflaeche.js", "spiele/mc/bauwerke.js", "spiele/mc/untergrund.js", "spiele/mc/ende.js",
-            "spiele/mc/baeume.js", "spiele/mc/erzeugen.js", "spiele/mc/welt.js", "spiele/mc/sichern.js",
-            "spiele/mc/licht.js", "spiele/mc/koerper.js", "spiele/mc/fluss.js", "spiele/mc/redstone.js",
-            "spiele/mc/abbau.js", "spiele/mc/leben.js", "spiele/mc/drache.js", "spiele/mc/zaehlen.js",
-            "seite/erfolge.js",
-            "leitung.js", "mc_welten.js", "fn_warteraum.js", "fn_bewegung.js", "fn_runde.js", "bf_trupps.js",
-            "bf_stellung.js", "raeume.js", "konten.js",
-        ] {
+        // Welche Dateien der Server lädt, steht nur in dateien.js
+        var namen = ["gemeinsam/dateien.js"], nr = 0
+        while nr < namen.count {
+            let name = namen[nr]
+            nr += 1
             let datei = o.programm.appendingPathComponent(name)
             guard let code = try? String(contentsOf: datei, encoding: .utf8) else {
                 log("\(name) fehlt im Programmordner")
@@ -240,6 +228,7 @@ final class Server {
                 log("Abbruch: \(name) ließ sich nicht laden")
                 exit(1)
             }
+            if nr == 1 { namen += js.evaluateScript("SERVERDATEIEN").toArray() as? [String] ?? [] }
         }
         dienst = js.evaluateScript("dienst")
         guard dienst.isObject else {

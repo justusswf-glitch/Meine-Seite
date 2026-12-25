@@ -69,6 +69,7 @@ index.html                  Seite und Grundgerüst
 stil/gemeinsam.css          Aussehen: Grundgerüst, Knöpfe, Tafeln, Spielfeld und Online-Menüs
 stil/bf.css, fn.css, mc.css   Farben, Schrift und Formen je Welt, dazu Anzeige und Menüs ihres Spiels
 stil/seite.css              alles neben dem Spielfeld
+gemeinsam/dateien.js        die Liste aller JS-Dateien mit Version, in der Reihenfolge des Ladens, auch für den Server
 gemeinsam/sprache.js        Deutsch oder Englisch: übersetzt die Texte beim Anzeigen, im Code bleiben sie deutsch
 gemeinsam/kern.js           Stamm: Rechnen, Zufall aus einer Saat, Texte säubern, Speicher, auch auf dem Server
 gemeinsam/klang.js          Stamm: Ausgang, Klangbausteine, Mischpult
