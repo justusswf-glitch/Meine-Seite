@@ -355,8 +355,9 @@ Konto.anzeige = (() => {
     freunde();
     document.addEventListener('visibilitychange', sichtbar);
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bereit);
-  else bereit();
+  // erst wenn alle Skripte gelaufen sind. Mit defer steht readyState hier schon auf 'interactive'
+  if (document.readyState === 'complete') bereit();
+  else document.addEventListener('DOMContentLoaded', bereit);
   return { toast, zeigeListe, zeigeKonto, zeigeFreunde, zeige };
 })();
 Konto.zeige = Konto.anzeige.zeige;

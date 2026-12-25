@@ -31,8 +31,9 @@ const js = ordner =>
 test('index.html lädt jede Datei der Seite genau einmal', () => {
   const da = [...js('.'), ...['gemeinsam', 'seite', 'spiele'].flatMap(o => js(o).map(d => `${o}/${d}`))];
   assert.deepEqual([...SEITE].sort(), da.sort());
-  const ohne = SEITE.filter(d => !new RegExp(`<script src="${d}\\?v=\\d+"`).test(lies('index.html')));
-  assert.deepEqual(ohne, [], 'ohne Versionsnummer');
+  // Ohne defer holt Chrome wegen der Content-Security-Policy im Kopf ein Skript nach dem anderen
+  const ohne = SEITE.filter(d => !new RegExp(`<script src="${d}\\?v=\\d+" defer>`).test(lies('index.html')));
+  assert.deepEqual(ohne, [], 'ohne Versionsnummer oder ohne defer');
 });
 
 /* Bei gleichem Gewicht gewinnt die spätere Regel, darum zählt die Reihenfolge */
