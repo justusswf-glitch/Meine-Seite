@@ -3,7 +3,7 @@
    gezeigt.
    Läuft nur im Browser. */
 BF.flugkoerper = (() => {
-  const { neu, NT, leucht } = BF.malen;
+  const { NT, leucht } = BF.malen;
   const { patina } = BF.metall;
 
   /* ---------- Flugkörper ----------
@@ -348,7 +348,7 @@ BF.flugkoerper = (() => {
     }
     let s = spr.get(art);
     if (s) return s;
-    const S = SHIP[art], [b, h] = S.b, z = Math.min(3, sc), c = neu(2 * b * z, 2 * h * z), x = c.getContext('2d');
+    const S = SHIP[art], [b, h] = S.b, z = Math.min(3, sc), c = leinwand(2 * b * z, 2 * h * z), x = c.getContext('2d');
     x.scale(z, z);
     x.translate(b, h);
     teile(x, art);
@@ -364,7 +364,7 @@ BF.flugkoerper = (() => {
       x.fillStyle = g;
       x.fillRect(a - r * 2, d - r * 2, r * 4, r * 4);
     }
-    const w = neu(c.width, c.height), y = w.getContext('2d');
+    const w = leinwand(c.width, c.height), y = w.getContext('2d');
     y.drawImage(c, 0, 0);
     y.globalCompositeOperation = 'source-in';
     y.fillStyle = '#fff';

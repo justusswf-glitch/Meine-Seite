@@ -12,9 +12,7 @@ const MCB = (() => {
     );
   }
   function paint(seed, f) {
-    const c = document.createElement('canvas');
-    c.width = c.height = 16;
-    const x = c.getContext('2d'), r = rng(seed);
+    const c = leinwand(16), x = c.getContext('2d'), r = rng(seed);
     f(
       (X, Y, k, a = 1, b = 1) => {
         x.fillStyle = k;
@@ -34,13 +32,12 @@ const MCB = (() => {
     const z = u > 0 ? 255 : 0, a = Math.abs(u);
     return (
       '#' +
-      [1, 3, 5]
-        .map(i => {
-          const v = parseInt(c.slice(i, i + 2), 16);
-          return Math.round(v + (z - v) * a)
+      rgbAus(c)
+        .map(v =>
+          Math.round(v + (z - v) * a)
             .toString(16)
-            .padStart(2, '0');
-        })
+            .padStart(2, '0')
+        )
         .join('')
     );
   };
@@ -1566,23 +1563,15 @@ const MCB = (() => {
     });
   }
   const tex = n => bilder[n] || (bilder[n] = malen(n));
-  /* Dieselbe Fläche als Höhlenwand dahinter, a: wie dunkel */
-  const schatten = (c, k, a) => {
-      const q = document.createElement('canvas');
-      q.width = q.height = 16;
-      const x = q.getContext('2d');
-      x.drawImage(c, 0, 0);
-      x.fillStyle = `rgba(${k},${a})`;
-      x.fillRect(0, 0, 16, 16);
-      return q;
-    },
-    wand = n => dunkler[n] || (dunkler[n] = schatten(tex(n), '14,7,10', 0.62));
+  /* Dieselbe Fläche als Höhlenwand dahinter */
+  const hoehle = c => getoent(c, 'rgba(14,7,10,0.62)'),
+    wand = n => dunkler[n] || (dunkler[n] = hoehle(tex(n)));
   const url = n => adressen[n] || (adressen[n] = tex(n).toDataURL()),
     wzUrl = (k, s) => wzB[k + s] || (wzB[k + s] = werkzeug(k, s).toDataURL());
   /* Die Seite selbst benutzt fünf der Blöcke als Hintergrund */
   function start() {
     const r = document.documentElement.style,
-      d = (n, a) => schatten(tex(n), '18,9,4', a).toDataURL();
+      d = (n, a) => getoent(tex(n), `rgba(18,9,4,${a})`).toDataURL();
     r.setProperty('--t-earth', `url(${d(2, 0.5)})`);
     r.setProperty('--t-stone', `url(${url(3)})`);
     r.setProperty('--t-slate', `url(${d(4, 0.42)})`);
@@ -1592,9 +1581,7 @@ const MCB = (() => {
 
   /* ---------- Figuren ---------- */
   const leer = (n = 64) => {
-    const c = document.createElement('canvas');
-    c.width = c.height = n;
-    const x = c.getContext('2d');
+    const c = leinwand(n), x = c.getContext('2d');
     return [
       c,
       (X, Y, W, H, k) => {
@@ -2536,11 +2523,7 @@ const MCB = (() => {
     /* Eine Ebene: weg ist, wie weit sie gescrollt ist. male bekommt die erste Rasterspalte */
     const ebene = (i, H, oben, weg, male) => {
       let b = blaetter[i];
-      if (!b || b.width !== W || b.height !== H) {
-        b = blaetter[i] = document.createElement('canvas');
-        b.width = W;
-        b.height = H;
-      }
+      if (!b || b.width !== W || b.height !== H) b = blaetter[i] = leinwand(W, H);
       const x = b.getContext('2d'), G = Math.floor(weg / P);
       x.clearRect(0, 0, W, H);
       male(x, G);
@@ -2590,5 +2573,5 @@ const MCB = (() => {
       });
     });
   }
-  return { tex, url, wzUrl, wand, ton, start, own, SKINS, skinVon, gesicht, halb, doll, tier, ferne, HAUT, TIER, STOFF, DING };
+  return { tex, url, wzUrl, wand, hoehle, ton, start, own, SKINS, skinVon, gesicht, halb, doll, tier, ferne, HAUT, TIER, STOFF, DING };
 })();

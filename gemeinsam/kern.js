@@ -15,6 +15,12 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
   num = n => Math.round(n).toLocaleString('de-DE');
 
+/* Farbe #rrggbb als [r, g, b] */
+const rgbAus = s => {
+  const n = parseInt(s.slice(1, 7), 16);
+  return [n >> 16, (n >> 8) & 255, n & 255];
+};
+
 /* Wo steht T in einer Liste [[Zeit, …], …]? Der Eintrag davor, der danach (fehlt am Ende) und der Anteil dazwischen */
 const zwischen = (l, T) => {
   let i = l.length - 1;

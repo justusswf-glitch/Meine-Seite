@@ -7,14 +7,13 @@
    der Seite. Fehlt die Datei, bleibt es bei unseren eigenen Texturen und Klängen. */
 const MCO = (() => {
   const { BILD, KLANG, KLANGDATEI } = MCN,
-    KEY = 'was-justus-zockt-original',
-    an = { bild: 0, klang: 0, ...load(KEY) },
+    an = { bild: 0, klang: 0, ...load(MCP.NAME) },
     O = { an, daten: null, klang: null, pakete: [], fertig: new Map() },
     unser = Snd.puffer;
   /* ---------- Klänge: Nur der fertige Klang wird getauscht, Regler, Entfernung und Hall bleiben ---------- */
   O.schalte = (k, v) => {
     an[k] = v ? 1 : 0;
-    lege(KEY, an);
+    lege(MCP.NAME, an);
   };
   /* Lautheit: das lauteste Stück von 50 Millisekunden */
   const laut = b => {
@@ -109,22 +108,18 @@ const MCO = (() => {
           };
   }
   const bitmap = n => createImageBitmap(new Blob([M.get(n).b], { type: 'image/png' }));
-  const neu = (n = 16) => Object.assign(document.createElement('canvas'), { width: n, height: n }),
-    pix = c => c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.width);
+  const pix = c => c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.width);
   /* Original auf unsere Form bringen: graue einfärben, Stufen und Zäune ausschneiden. Feine Pakete bleiben fein */
   function passend(i, b) {
     const k = Math.max(16, b.width),
-      c = neu(k),
+      c = leinwand(k),
       x = c.getContext('2d', { willReadFrequently: true });
     x.imageSmoothingEnabled = false;
     x.drawImage(b, 0, 0, k, k);
     const d = pix(c),
       o = d.data,
       u = pix(tex(i)).data,
-      f = /^#(..)(..)(..)/
-        .exec(MCW.B[i].c || '#ffffff')
-        .slice(1)
-        .map(h => parseInt(h, 16)),
+      f = rgbAus(MCW.B[i].c || '#ffffff'),
       unser = p => u[(((((p / 4 / k) | 0) * 16) / k) | 0) * 64 + (((((p / 4) % k) * 16) / k) | 0) * 4 + 3];
     let bunt = 0,
       n = 0,
@@ -143,9 +138,7 @@ const MCO = (() => {
     /* Diese bekommen ihre Farbe im Original erst im Spiel, auch wenn ein Paket sie schon bunt malt. Nur Wasser war
        früher selbst blau */
     const faerbe =
-      /^block\/((oak|spruce|birch|jungle|acacia|dark_oak|mangrove)_leaves|vine|fern|tall_grass_bottom|lily_pad)$/.test(
-        BILD[i],
-      ) ||
+      (GRAU.test(BILD[i]) && BILD[i] !== 'block/water_still') ||
       (bunt < n * 9 && /grass|leaves|vine|water|bush/.test(BILD[i]));
     for (let p = 0; p < o.length; p += 4) {
       if (faerbe) for (let k = 0; k < 3; k++) o[p + k] = Math.min(255, (o[p + k] / max) * f[k] * 1.15);
@@ -175,7 +168,7 @@ const MCO = (() => {
 ..............dk`.split('\n');
   function kristall(schiefer) {
     const g = schiefer.width,
-      c = neu(g),
+      c = leinwand(g),
       x = c.getContext('2d'),
       m = i => Math.round((i * g) / 16);
     x.drawImage(schiefer, 0, 0);
@@ -188,7 +181,7 @@ const MCO = (() => {
   }
   /* Der Block daraus: dicht gewachsene Splitter, jeder mit heller und dunkler Kante */
   function kristallblock() {
-    const c = neu(),
+    const c = leinwand(16),
       x = c.getContext('2d'),
       P = [[2, 2], [8, 1], [13, 4], [5, 7], [10, 8], [1, 11], [7, 13], [13, 13]],
       T = [2, 3, 2, 3, 3, 2, 2, 3],
@@ -259,14 +252,7 @@ const MCO = (() => {
   MCB.url = n => (hat(n) ? (urls[n] ||= bilder[n].toDataURL()) : url(n));
   MCB.wand = n => {
     if (!hat(n)) return wand(n);
-    if (waende[n]) return waende[n];
-    const g = bilder[n].width,
-      c = neu(g),
-      x = c.getContext('2d');
-    x.drawImage(bilder[n], 0, 0);
-    x.fillStyle = 'rgba(14,7,10,0.62)';
-    x.fillRect(0, 0, g, g);
-    return (waende[n] = c);
+    return (waende[n] ||= MCB.hoehle(bilder[n]));
   };
 
   /* ---------- Himmel ---------- */
@@ -387,7 +373,7 @@ const MCO = (() => {
     /* Dunkle Fenster brauchen helle Schrift und umgekehrt, das entscheidet ihre Mitte */
     const mitte = async n => {
       const q = await bitmap(n),
-        c = neu(1),
+        c = leinwand(1),
         x = c.getContext('2d');
       x.drawImage(q, q.width / 4, q.height / 3, q.width / 2, q.height / 3, 0, 0, 1, 1);
       q.close();
@@ -559,15 +545,7 @@ ${w} .einst .tog b { flex: none; padding-inline: 4px; }
     // auch das Bild auf dem Reiter Minecraft: Gras, wie man es kennt
     if (an) W.style.setProperty('--t-reiter', `url(${MCB.tex(369).toDataURL()})`);
     if (!unsere.earth) return; // die Welt mc war noch nicht offen
-    const dunkel = (n, a) => {
-        const b = MCB.tex(n),
-          c = neu(b.width),
-          x = c.getContext('2d');
-        x.drawImage(b, 0, 0);
-        x.fillStyle = `rgba(12,9,8,${a})`;
-        x.fillRect(0, 0, c.width, c.width);
-        return `url(${c.toDataURL()})`;
-      },
+    const dunkel = (n, a) => `url(${getoent(MCB.tex(n), `rgba(12,9,8,${a})`).toDataURL()})`,
       T = an
         ? {
             earth: grund || dunkel(2, 0.62),
@@ -639,14 +617,9 @@ ${w} .einst .tog b { flex: none; padding-inline: 4px; }
       misch();
       grund = null;
       if (M.has('gui/options_background')) {
-        const q = await bitmap('gui/options_background'),
-          c = neu(q.width),
-          x = c.getContext('2d');
-        x.drawImage(q, 0, 0);
-        x.fillStyle = 'rgba(0,0,0,0.7)'; // so dunkel zeichnet es das alte Minecraft
-        x.fillRect(0, 0, c.width, c.width);
+        const q = await bitmap('gui/options_background');
+        grund = `url(${getoent(q, 'rgba(0,0,0,0.7)').toDataURL()})`; // so dunkel zeichnet es das alte Minecraft
         q.close();
-        grund = `url(${c.toDataURL()})`;
       }
       zahl = await bereite();
       await himmelAn();
@@ -837,14 +810,14 @@ ${w} .einst .tog b { flex: none; padding-inline: 4px; }
         min_format: 34, max_format: 9999,
       },
     })));
-    const gross = neu(64), gx = gross.getContext('2d');
+    const gross = leinwand(64), gx = gross.getContext('2d');
     gx.imageSmoothingEnabled = false;
     gx.drawImage(tex(1), 0, 0, 64, 64);
     await lege('pack.png', gross);
     for (const [i, n] of Object.entries(BILD)) {
       const ort = `assets/minecraft/textures/${n}.png`;
       if (alles.has(ort) || FORM.includes(n.slice(6))) continue;
-      const c = neu(), x = c.getContext('2d', { willReadFrequently: true });
+      const c = leinwand(16), x = c.getContext('2d', { willReadFrequently: true });
       x.drawImage(tex(+i), 0, 0);
       if (GRAU.test(n)) {
         const d = pix(c), o = d.data, hell = p => Math.max(o[p], o[p + 1], o[p + 2]);
@@ -856,16 +829,12 @@ ${w} .einst .tog b { flex: none; padding-inline: 4px; }
       await lege(ort, c);
     }
     // sonst läge der grüne Rand aus dem Original über unserem Gras
-    await lege('assets/minecraft/textures/block/grass_block_side_overlay.png', neu());
+    await lege('assets/minecraft/textures/block/grass_block_side_overlay.png', leinwand(16));
     return MCP.packe(alles);
   }
   O.eigenesPaket = eigenesPaket;
   async function speichere() {
-    const u = URL.createObjectURL(await eigenesPaket()), a = document.createElement('a');
-    a.href = u;
-    a.download = 'Tiefbau-Texturen.zip';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(u), 4000);
+    herunterladen(await eigenesPaket(), 'Tiefbau-Texturen.zip');
     psag('Gespeichert. Leg die Datei in den Ordner „resourcepacks“ von Minecraft.');
   }
   function browser() {

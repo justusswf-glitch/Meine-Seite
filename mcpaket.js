@@ -214,7 +214,7 @@ const MCP = (() => {
       'hud/experience_bar_progress': [['gui/icons', 0, 69, 182, 5]],
     };
   const malbar = (w, h) => {
-      const c = Object.assign(document.createElement('canvas'), { width: w, height: h }),
+      const c = leinwand(w, h),
         x = c.getContext('2d');
       x.imageSmoothingEnabled = false;
       return [c, x];
@@ -705,7 +705,7 @@ const MCP = (() => {
           H = b.height / zeilen.length,
           f = height / H;
         if (!Number.isInteger(W) || !Number.isInteger(H)) continue;
-        const c = Object.assign(document.createElement('canvas'), { width: b.width, height: b.height }),
+        const c = leinwand(b.width, b.height),
           x = c.getContext('2d', { willReadFrequently: true });
         x.drawImage(b, 0, 0);
         const d = x.getImageData(0, 0, b.width, b.height).data;
@@ -844,9 +844,10 @@ const MCP = (() => {
   })();
 
   /* ---------- Speicher: Alles bleibt in diesem Browser ---------- */
+  const NAME = 'was-justus-zockt-original'; // hier liegen die Dateien, die Schalter unter demselben Namen in localStorage
   const db = () =>
     new Promise((ok, no) => {
-      const r = indexedDB.open('was-justus-zockt-original', 1);
+      const r = indexedDB.open(NAME, 1);
       r.onupgradeneeded = () => r.result.createObjectStore('x');
       r.onsuccess = () => ok(r.result);
       r.onerror = () => no(r.error);
@@ -899,6 +900,7 @@ const MCP = (() => {
     return new Blob([...teile, ...inhalt, ende], { type: 'application/zip' });
   }
   return {
+    NAME,
     packe,
     png,
     ausOrdner,

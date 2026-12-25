@@ -40,9 +40,9 @@ FN.welt = (() => {
   /* ---------- Bodentextur: die Insel von oben, wie in 2D gemalt ----------
      Alpha: 1 Boden, ~0,6 Eis (glänzt), ~0,2 Loch für eine Senke (die Ebene wird dort nicht gezeichnet). */
   function bodenBild(I, N) {
-    const B = spr.boden, cv = document.createElement('canvas');
-    cv.width = cv.height = N;
-    const c = cv.getContext('2d'),
+    const B = spr.boden,
+      cv = leinwand(N),
+      c = cv.getContext('2d'),
       k = N / (2 * S),
       fill = (p, col) => {
         c.fillStyle = col;

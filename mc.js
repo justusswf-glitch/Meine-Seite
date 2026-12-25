@@ -2154,17 +2154,10 @@ GAMES.mc = (() => {
       weltenMenue('Diese Welt lässt sich nicht mehr öffnen.');
       return;
     }
-    const u = URL.createObjectURL(new Blob([JSON.stringify(d)], { type: 'application/json' })),
-      a = document.createElement('a');
-    a.href = u;
-    a.download =
-      'welt-' +
-      (txt(d.n)
-        .replace(/[^\p{L}\p{N}]+/gu, '-')
-        .toLowerCase() || 'minecraft') +
-      '.json';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(u), 4000);
+    const name = txt(d.n)
+      .replace(/[^\p{L}\p{N}]+/gu, '-')
+      .toLowerCase();
+    herunterladen(new Blob([JSON.stringify(d)], { type: 'application/json' }), `welt-${name || 'minecraft'}.json`);
   }
   /* Einstellungen, aus dem Hauptmenü und aus der Pause. Was man umschaltet, liegt in S.mcs, FOV in S.fov und die
      Lautstärken in S.vol. VOR: was gilt, solange man nichts gewählt hat */
@@ -2351,9 +2344,8 @@ GAMES.mc = (() => {
       cam(1);
     }
   }
-  const rgb = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)),
-    mixe = (A, Z, u) => `rgb(${A.map((v, i) => Math.round(lerp(v, Z[i], u))).join()})`,
-    mix = (a, b, u) => mixe(rgb(a), rgb(b), u);
+  const mixe = (A, Z, u) => `rgb(${A.map((v, i) => Math.round(lerp(v, Z[i], u))).join()})`,
+    mix = (a, b, u) => mixe(rgbAus(a), rgbAus(b), u);
   const RISS = [
     [7, 7, 2, 2], [5, 6, 2, 1], [9, 9, 3, 1], [4, 4, 1, 2], [8, 3, 1, 4], [11, 5, 1, 4], [3, 10, 3, 1], [7, 11, 1, 3],
     [12, 10, 1, 3], [2, 2, 2, 1], [12, 2, 2, 1], [1, 7, 2, 1], [13, 13, 2, 1], [5, 13, 2, 1],
@@ -2403,8 +2395,8 @@ GAMES.mc = (() => {
         hb = biom(Math.floor(g.cx)),
         herbst = hb === 0 ? 1 : 0;
       g.hm = g.hm === undefined ? herbst : lerp(g.hm, herbst, 0.03);
-      G.addColorStop(0, mixe(rgb('#141433'), [lerp(98, 243, g.hm), lerp(160, 154, g.hm), lerp(232, 69, g.hm)], n));
-      G.addColorStop(1, mixe(rgb('#3a2a55'), [lerp(206, 255, g.hm), lerp(230, 230, g.hm), lerp(248, 173, g.hm)], n));
+      G.addColorStop(0, mixe(rgbAus('#141433'), [lerp(98, 243, g.hm), lerp(160, 154, g.hm), lerp(232, 69, g.hm)], n));
+      G.addColorStop(1, mixe(rgbAus('#3a2a55'), [lerp(206, 255, g.hm), lerp(230, 230, g.hm), lerp(248, 173, g.hm)], n));
       c.fillStyle = G;
       c.fillRect(0, 0, w, h);
       const hi = MCB.himmel && MCB.himmel(c, { w, h, hz, n, tag: g.day, cx: g.cx * T });
@@ -2433,7 +2425,7 @@ GAMES.mc = (() => {
         c.fillStyle = '#b9bfe0';
         c.fillRect(mx - q * 0.2, my - q * 0.1, q * 0.25, q * 0.25);
       }
-      const F = BIOM[hb].fern.map(rgb);
+      const F = BIOM[hb].fern.map(rgbAus);
       g.fa = g.fa ? g.fa.map((f, i) => f.map((v, j) => lerp(v, F[i][j], 0.03))) : F;
       MCB.ferne(c, {
         w,
@@ -2444,7 +2436,7 @@ GAMES.mc = (() => {
         zeit: calm ? 0 : t,
         munter: g.demo && !calm ? 1 : 0,
         wolken: hi && hi.lagen ? 0 : 0.75 * n + 0.12,
-        farben: g.fa.map((f, i) => [mixe(rgb(DUNKEL[i]), f, n), mixe(rgb(DUNKEL[i]), f.map(v => v + 24), n * 0.9 + 0.1)]),
+        farben: g.fa.map((f, i) => [mixe(rgbAus(DUNKEL[i]), f, n), mixe(rgbAus(DUNKEL[i]), f.map(v => v + 24), n * 0.9 + 0.1)]),
       });
     }
     /* Blöcke. Hinter allem, was nicht dicht ist, liegt unter der Oberfläche eine dunkle Wand. */
@@ -2597,11 +2589,7 @@ GAMES.mc = (() => {
       c.fillRect(sx(f.x), sy(f.y), (f.s * T) / 32, (f.s * T) / 32);
     });
     /* Licht: ein Pixel je Block, weich hochskaliert */
-    if (!lc || lc.width !== cols + 2 || lc.height !== rows + 2) {
-      lc = document.createElement('canvas');
-      lc.width = cols + 2;
-      lc.height = rows + 2;
-    }
+    if (!lc || lc.width !== cols + 2 || lc.height !== rows + 2) lc = leinwand(cols + 2, rows + 2);
     const heller = 1 - wahl('hell') * 0.006, x = lc.getContext('2d'), I = x.createImageData(cols + 2, rows + 2);
     for (let j = 0; j < rows + 2; j++)
       for (let i = 0; i < cols + 2; i++) {

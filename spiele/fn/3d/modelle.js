@@ -12,10 +12,7 @@ FN.modelle = (() => {
   const { zuf } = FN.zeichnen;
 
   const lin = v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-  const hex = h => {
-    const n = parseInt(h.slice(1, 7), 16);
-    return [lin(((n >> 16) & 255) / 255), lin(((n >> 8) & 255) / 255), lin((n & 255) / 255)];
-  };
+  const hex = h => rgbAus(h).map(v => lin(v / 255));
   const C = new Map(),
     farbe = k => (Array.isArray(k) ? k : C.get(k) || (C.set(k, hex(k)), C.get(k)));
   const misch = (a, b, u) => {

@@ -2,7 +2,7 @@
 /* „Stellung halten“: die Landschaften der sechs Karten mit je drei Akten, dazu die kleinen Bilder fürs Menü.
    Läuft nur im Browser. */
 BF.karten = (() => {
-  const { hx, sm, neu, NT, fbm, pixel, mix, zieh, legt } = BF.malen;
+  const { sm, NT, fbm, pixel, mix, zieh, legt } = BF.malen;
   const { verlauf, sterne, wolken, planet, ring, sonne, kette, duenen, meer, baum, boden } = BF.natur;
   const { patina, traeger, plattform, deck, feuerSchein } = BF.metall;
   const { teile } = BF.flugkoerper;
@@ -438,7 +438,7 @@ BF.karten = (() => {
           plattform(c, w * 0.56, yh - 1, 0.26, F);
           plattform(c, w * 0.4, yh - 1, 0.18, F);
           c.globalAlpha = 1;
-          const b = neu(w * sc, h * sc), x = b.getContext('2d');
+          const b = leinwand(w * sc, h * sc), x = b.getContext('2d');
           x.scale(sc, sc);
           plattform(x, w * 0.15, h - 128, 1, F);
           plattform(x, w * 0.86, h - (a === 2 ? 92 : 134), 1.08, F, a === 2);
@@ -459,7 +459,7 @@ BF.karten = (() => {
           );
         },
         c => {
-          const b = neu(w * sc, h * sc), x = b.getContext('2d');
+          const b = leinwand(w * sc, h * sc), x = b.getContext('2d');
           x.scale(sc, sc);
           deck(x, w, h, P.F);
           x.setTransform(1, 0, 0, 1, 0, 0);
@@ -490,10 +490,10 @@ BF.karten = (() => {
           const r = w * 1.05,
             cx = w * 0.5,
             cy = h * 0.62 + r,
-            l = hx(a === 2 ? '#6a3a34' : '#3f7f9f'),
-            d = hx('#060a18'),
-            la = hx(a === 2 ? '#8a4a34' : '#6f8a5a'),
-            wo = hx('#e6f2f6');
+            l = rgbAus(a === 2 ? '#6a3a34' : '#3f7f9f'),
+            d = rgbAus('#060a18'),
+            la = rgbAus(a === 2 ? '#8a4a34' : '#6f8a5a'),
+            wo = rgbAus('#e6f2f6');
           legt(
             c,
             pixel(w, h, q, (x, y, p) => {
@@ -530,7 +530,7 @@ BF.karten = (() => {
           );
         },
         c => {
-          const b = neu(w * sc, h * sc), x = b.getContext('2d');
+          const b = leinwand(w * sc, h * sc), x = b.getContext('2d');
           x.scale(sc, sc);
           const by = h - 70;
           /* Dock: zwei Türme, Querträger, ein halbfertiges Schiff */
@@ -585,7 +585,7 @@ BF.karten = (() => {
           for (let i = -2; i < 3; i++) c.fillRect(w * 0.77 + i * 14 - 3, by - 58 + Math.abs(i) * 4, 6, 14);
         },
         c => {
-          const b = neu(w * sc, h * sc), x = b.getContext('2d');
+          const b = leinwand(w * sc, h * sc), x = b.getContext('2d');
           x.scale(sc, sc);
           deck(x, w, h, F);
           x.setTransform(1, 0, 0, 1, 0, 0);
@@ -597,7 +597,7 @@ BF.karten = (() => {
   };
   /* Das alte Wrack in den Dünen: der Rumpf eines Trägers, schief im Sand */
   function wrack(c, x, y, sc) {
-    const b = neu(520 * sc, 260 * sc), g = b.getContext('2d');
+    const b = leinwand(520 * sc, 260 * sc), g = b.getContext('2d');
     g.scale(sc, sc);
     g.translate(260, 130);
     g.rotate(-0.2);
@@ -621,7 +621,7 @@ BF.karten = (() => {
   const klein = [];
   function vorschau(ka) {
     if (!klein[ka]) {
-      const c = neu(208, 117), x = c.getContext('2d'), sc = 208 / 760;
+      const c = leinwand(208, 117), x = c.getContext('2d'), sc = 208 / 760;
       for (const f of MALER[IDS[ka]](0, 760, 428, sc * 1.6, 180, sc)) {
         x.save();
         x.scale(sc, sc);

@@ -2,7 +2,7 @@
 /* „Stellung halten“: Blech mit Kratzern und Rost, Träger, Plattformen und Decks.
    Läuft nur im Browser. */
 BF.metall = (() => {
-  const { neu, NT, rn, fbm, pixel } = BF.malen;
+  const { NT, rn, fbm, pixel } = BF.malen;
 
   let blechT = null;
   const blech = () =>
@@ -25,7 +25,7 @@ BF.metall = (() => {
     c.globalAlpha = st;
     const m = c.createPattern(blech(), 'repeat');
     c.globalCompositeOperation = 'source-atop';
-    const b = neu(w, h), g = b.getContext('2d');
+    const b = leinwand(w, h), g = b.getContext('2d');
     g.fillStyle = m;
     g.fillRect(0, 0, w, h);
     const D = g.getImageData(0, 0, b.width, b.height), a = D.data;

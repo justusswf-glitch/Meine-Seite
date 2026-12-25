@@ -2,7 +2,7 @@
 /* „Stellung halten“: Brocken vom Himmel. Asteroid, Kugelblitz, Lavabombe, Eis und Trümmer.
    Läuft nur im Browser. */
 BF.brocken = (() => {
-  const { hx, sm, NT, rn, fbm, grat, pixel, mix, zieh, leucht } = BF.malen;
+  const { sm, NT, rn, fbm, grat, pixel, mix, zieh, leucht } = BF.malen;
 
   /* ---------- Brocken vom Himmel: 0 Asteroid, 1 Kugelblitz, 2 Lavabombe, 3 Eis, 4 kleine Lavabombe, 5 Trümmer
      ---------- */
@@ -17,7 +17,7 @@ BF.brocken = (() => {
       A = [
         ['#a08a78', '#3a2e2a'], 0, ['#4a3630', '#130c0c'], ['#f0fbff', '#5f9fc4'], ['#4a3630', '#130c0c'],
         ['#8b98a6', '#232c36'],
-      ][a].map(hx),
+      ][a].map(rgbAus),
       s = (f & 3) * 40 + a * 9;
     c = pixel(96, 96, 1, (x, y, p) => {
       const X = (x - 48) / 46,

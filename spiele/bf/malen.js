@@ -2,19 +2,9 @@
 /* „Stellung halten“: Werkzeug zum Malen. Rauschen, Bilder Punkt für Punkt, Farben mischen, Licht.
    Läuft nur im Browser. */
 BF.malen = (() => {
-  const hx = s => {
-      const n = parseInt(s.slice(1), 16);
-      return [n >> 16, (n >> 8) & 255, n & 255];
-    },
-    sm = (a, b, v) => {
-      v = clamp((v - a) / (b - a), 0, 1);
-      return v * v * (3 - 2 * v);
-    };
-  const neu = (w, h) => {
-    const c = document.createElement('canvas');
-    c.width = Math.max(1, Math.ceil(w));
-    c.height = Math.max(1, Math.ceil(h));
-    return c;
+  const sm = (a, b, v) => {
+    v = clamp((v - a) / (b - a), 0, 1);
+    return v * v * (3 - 2 * v);
   };
 
   /* ---------- Rauschen: rn glatt, fbm in mehreren Größen übereinander, grat mit scharfen Kämmen wie Fels ---------- */
@@ -63,7 +53,7 @@ BF.malen = (() => {
   /* Bild Punkt für Punkt: f(x,y,p,i) schreibt Rot, Grün, Blau, Deckkraft nach p. x,y in Weltmaßen, i ist die Spalte. q:
      Punkte je Maß */
   function pixel(w, h, q, f) {
-    const c = neu(w * q, h * q),
+    const c = leinwand(w * q, h * q),
       x = c.getContext('2d'),
       d = x.createImageData(c.width, c.height),
       D = d.data,
@@ -97,7 +87,7 @@ BF.malen = (() => {
   function licht(f) {
     let c = lf.get(f);
     if (!c) {
-      c = neu(64, 64);
+      c = leinwand(64, 64);
       const x = c.getContext('2d'), s = x.createRadialGradient(32, 32, 0, 32, 32, 32);
       s.addColorStop(0, '#fff');
       s.addColorStop(0.22, f);
@@ -112,5 +102,5 @@ BF.malen = (() => {
   const leucht = (c, f, x, y, r, r2 = r) => c.drawImage(licht(f), x - r, y - r2, 2 * r, 2 * r2);
 
   const kr = i => NT[(i * 389) & 65535]; // feste Zufallszahl zu Nummer i
-  return { hx, sm, neu, NT, rn, fbm, grat, pixel, mix, zieh, legt, leucht, kr };
+  return { sm, NT, rn, fbm, grat, pixel, mix, zieh, legt, leucht, kr };
 })();

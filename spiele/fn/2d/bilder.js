@@ -13,10 +13,7 @@ FN.bilder = (() => {
     const q = FN.sc * ST.dpr;
     /* Dunkler Rand um ein fertiges Bild: acht versetzte Schattenrisse, darüber das Bild */
     const rand = (s, a = 0.55, d = 1.8) => {
-      const o = document.createElement('canvas');
-      o.width = s.width;
-      o.height = s.height;
-      const x = o.getContext('2d'), D = d * q;
+      const o = leinwand(s.width, s.height), x = o.getContext('2d'), D = d * q;
       for (let i = 0; i < 8; i++) x.drawImage(s, Math.cos(i * 0.785) * D, Math.sin(i * 0.785) * D);
       x.globalCompositeOperation = 'source-in';
       x.globalAlpha = a;

@@ -23,14 +23,34 @@ function fit() {
   ST.c = cv.getContext('2d');
   ST.g && ST.g.resize();
 }
-function layer(w, h, scale, draw) {
+/* Leere Zeichenfläche, mindestens einen Bildpunkt groß */
+function leinwand(w, h = w) {
   const c = document.createElement('canvas');
-  c.width = Math.max(1, Math.ceil(w * scale));
-  c.height = Math.max(1, Math.ceil(h * scale));
-  const x = c.getContext('2d');
+  c.width = Math.max(1, Math.ceil(w));
+  c.height = Math.max(1, Math.ceil(h));
+  return c;
+}
+function layer(w, h, scale, draw) {
+  const c = leinwand(w * scale, h * scale), x = c.getContext('2d');
   x.scale(scale, scale);
   draw(x);
   return c;
+}
+/* Das Bild b, darüber eine Farbe mit Deckkraft */
+function getoent(b, farbe) {
+  const c = leinwand(b.width, b.height), x = c.getContext('2d');
+  x.drawImage(b, 0, 0);
+  x.fillStyle = farbe;
+  x.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+/* Legt dem Besucher eine Datei in seinen Download-Ordner */
+function herunterladen(blob, name) {
+  const u = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = u;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(u), 4000);
 }
 function setMode(m) {
   ST.mode = m;

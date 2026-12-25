@@ -3,7 +3,7 @@
    bestehen.
    Läuft nur im Browser. */
 BF.natur = (() => {
-  const { hx, sm, NT, rn, fbm, grat, pixel, mix, zieh } = BF.malen;
+  const { sm, NT, rn, fbm, grat, pixel, mix, zieh } = BF.malen;
 
   function verlauf(c, w, h, l) {
     const s = c.createLinearGradient(0, 0, 0, h);
@@ -32,7 +32,7 @@ BF.natur = (() => {
   /* Wolken, Nebel, Polarlicht. f: Größe, st: Streckung, ab/w: ab wann dicht, c/d: Licht und Schatten, y0..y1: Bereich
      */
   function wolken(w, h, q, o) {
-    const C = hx(o.c), D = hx(o.d);
+    const C = rgbAus(o.c), D = rgbAus(o.d);
     return pixel(w, h, q, (x, y, p) => {
       const m = sm(o.y0, o.y0 + (o.y1 - o.y0) * 0.3, y) * (1 - sm(o.y0 + (o.y1 - o.y0) * 0.55, o.y1, y));
       if (m <= 0) {
@@ -54,7 +54,7 @@ BF.natur = (() => {
   }
   /* Kugel mit Streifen (Gasplanet) oder Flecken (Fels, Ozean). lx,ly: woher das Licht kommt */
   function planet(r, q, o) {
-    const A = hx(o.a), B = hx(o.b), D = hx(o.d), R = r + 4, ca = Math.cos(o.n || 0), sa = Math.sin(o.n || 0);
+    const A = rgbAus(o.a), B = rgbAus(o.b), D = rgbAus(o.d), R = r + 4, ca = Math.cos(o.n || 0), sa = Math.sin(o.n || 0);
     return pixel(2 * R, 2 * R, q, (x, y, p) => {
       const X = (x - R) / r, Y = (y - R) / r, e = Math.sqrt(X * X + Y * Y);
       if (e > 1.02) {
@@ -72,7 +72,7 @@ BF.natur = (() => {
       zieh(p, D, 1 - sm(-0.12, 0.62, l));
       if (o.rand) {
         const k = sm(0.8, 1, e) * sm(0, 0.6, l);
-        zieh(p, hx(o.rand), k * 0.6);
+        zieh(p, rgbAus(o.rand), k * 0.6);
       }
       p[3] = 255 * clamp((1.004 - e) * r * q * 0.7, 0, 1);
     });
@@ -105,17 +105,17 @@ BF.natur = (() => {
      sn: Schnee, tafel: abgeflacht mit Gesteinsschichten, kegel:[x,Höhe,Breite,Krater] setzt einen Vulkan hinein, lava
      0..1 */
   function kette(w, h, q, o) {
-    const l = hx(o.l),
-      m = hx(o.m),
-      d = hx(o.d),
-      z = hx(o.z),
-      sn = o.sn && hx(o.sn),
-      ss = o.ss ? hx(o.ss) : m,
+    const l = rgbAus(o.l),
+      m = rgbAus(o.m),
+      d = rgbAus(o.d),
+      z = rgbAus(o.z),
+      sn = o.sn && rgbAus(o.sn),
+      ss = o.ss ? rgbAus(o.ss) : m,
       n = Math.ceil(w * q) + 1,
       Y = new Float32Array(n),
       K = o.kegel,
-      glut = hx('#ff7a1f'),
-      weiss = hx('#ffe9a8');
+      glut = rgbAus('#ff7a1f'),
+      weiss = rgbAus('#ffe9a8');
     for (let i = 0; i < n; i++) {
       const x = i / q;
       let b = grat(x * o.f + o.s, o.s * 1.7, 2) * 0.75 + fbm(x * o.f * 3 + o.s, 3.1, 4) * 0.3;
@@ -183,9 +183,9 @@ BF.natur = (() => {
   }
   /* Dünen: sanfte Rücken, eine Seite im Licht, die andere im Schatten, dazu Rippel */
   function duenen(w, h, q, o) {
-    const l = hx(o.l),
-      d = hx(o.d),
-      z = hx(o.z),
+    const l = rgbAus(o.l),
+      d = rgbAus(o.d),
+      z = rgbAus(o.z),
       n = Math.ceil(w * q) + 3,
       Y = new Float32Array(n),
       lin = x => {
@@ -220,7 +220,7 @@ BF.natur = (() => {
   }
   /* Meer bis zum Horizont yh */
   function meer(w, h, q, yh, o) {
-    const l = hx(o.l), m = hx(o.m), d = hx(o.d), z = hx(o.z);
+    const l = rgbAus(o.l), m = rgbAus(o.m), d = rgbAus(o.d), z = rgbAus(o.z);
     return pixel(w, h, q, (x, y, p) => {
       const t = (y - yh) / (h - yh);
       if (t < 0) {
@@ -271,11 +271,11 @@ BF.natur = (() => {
   }
   /* Boden ganz vorn. art: schnee, sand, basalt, moos, stahl */
   function boden(w, h, q, o) {
-    const l = hx(o.l),
-      m = hx(o.m),
-      d = hx(o.d),
-      gl = hx(o.g || '#ff7a1f'),
-      wei = hx('#fff2b8'),
+    const l = rgbAus(o.l),
+      m = rgbAus(o.m),
+      d = rgbAus(o.d),
+      gl = rgbAus(o.g || '#ff7a1f'),
+      wei = rgbAus('#fff2b8'),
       top = x => h - 58 + (fbm(x * 0.006 + o.s, 2, 3) - 0.5) * 30;
     return pixel(w, h, q, (x, y, p) => {
       const t = y - top(x);
