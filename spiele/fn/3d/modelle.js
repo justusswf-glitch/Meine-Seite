@@ -15,10 +15,6 @@ FN.modelle = (() => {
   const hex = h => rgbAus(h).map(v => lin(v / 255));
   const C = new Map(),
     farbe = k => (Array.isArray(k) ? k : C.get(k) || (C.set(k, hex(k)), C.get(k)));
-  const misch = (a, b, u) => {
-    const p = farbe(a), q = farbe(b);
-    return [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u];
-  };
   const hell = (a, u) => {
     const p = farbe(a);
     return [p[0] * u, p[1] * u, p[2] * u];

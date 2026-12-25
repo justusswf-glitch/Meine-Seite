@@ -1,0 +1,495 @@
+/* Fortnite: Farben, Schrift und Formen der Welt, dazu Anzeige und Menüs von „Letzte Insel“ in 2D und 3D. */
+/* Schrift im Stil des Spiels, mit freier Lizenz (OFL/Apache). size-adjust gleicht die Breite an. */
+@font-face {
+  font-family: 'Luckiest Guy';
+  font-display: swap;
+  size-adjust: 80%;
+  ascent-override: 85%;
+  descent-override: 15%;
+  line-gap-override: 0%;
+  src: url(https://cdn.jsdelivr.net/npm/@fontsource/luckiest-guy@5.3.1/files/luckiest-guy-latin-400-normal.woff2)
+    format('woff2');
+}
+[data-w='fn'] {
+  --bg: #0d48bb;
+  --ink: #fff;
+  --dim: #d3e8ff;
+  --line: #4db0ff;
+  --acc: #ffe500;
+  --on: #0a1d57;
+  --acc2: #28d7ff;
+  --head: 'Luckiest Guy', Impact, 'Arial Narrow', sans-serif;
+  --hw: 400;
+  --body: 'Barlow Semi Condensed';
+  --fw: 600;
+  --fs: 19px;
+}
+[data-w='fn'] :is(h1, h2, h3, legend, .btn, .seg button, #worlds span, .huge) { text-transform: uppercase; }
+
+/* Hintergründe */
+[data-w='fn'] .band {
+  background:
+    linear-gradient(117deg, #0000 55%, #ffffff0f 55% 64%, #0000 64%),
+    linear-gradient(117deg, #0000 14%, #ffffff0a 14% 27%, #0000 27%), linear-gradient(#1668e6, #0c3fae);
+}
+[data-w='fn'] #eat {
+  background: linear-gradient(117deg, #0000 68%, #ffffff12 68% 74%, #0000 74%), linear-gradient(#4a1fc2, #2b1287);
+}
+[data-w='fn'] footer.band { background: #0a3494; }
+
+/* Kopfzeile */
+[data-w='fn'] #top { background: #0a2a7e; }
+[data-w='fn'] #worlds { gap: 6px; flex-basis: 640px; }
+[data-w='fn'] #worlds button { font-size: 20px; white-space: nowrap; gap: 6px; position: relative; isolation: isolate; }
+[data-w='fn'] #worlds button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #1556cf;
+  transform: skewX(-11deg);
+}
+[data-w='fn'] #worlds [aria-pressed='true'] { color: var(--on); }
+[data-w='fn'] #worlds [aria-pressed='true']::before { background: #fff; box-shadow: inset 0 -6px 0 var(--acc); }
+[data-w='fn'] #worlds [aria-pressed='true'] svg {
+  filter: drop-shadow(0 0 1px #0a1d57) drop-shadow(0 1px 1px #0a1d5799);
+}
+
+/* Fortnite: harte, schräge Kanten */
+[data-w='fn'] .btn { font-size: 24px; color: var(--on); }
+[data-w='fn'] .btn.big { font-size: 38px; min-height: 70px; padding: 12px 46px; }
+[data-w='fn'] .btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(#fff45c, #ffe100 55%, #ffc800);
+  transform: skewX(-11deg);
+  box-shadow:
+    inset 0 0 0 3px #fffbd0,
+    6px 6px 0 #06185399;
+  transition: transform 0.1s;
+}
+[data-w='fn'] .btn:hover::before { transform: skewX(-11deg) scale(1.045); }
+[data-w='fn'] .btn:active::before { transform: skewX(-11deg) scale(0.97); }
+[data-w='fn'] .btn.alt { color: #fff; }
+[data-w='fn'] .btn.alt::before {
+  background: linear-gradient(#3aa2ff, #1668e6);
+  box-shadow:
+    inset 0 0 0 3px #8ccaff,
+    6px 6px 0 #06185399;
+}
+
+/* Tafeln */
+[data-w='fn'] .panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(#0b2f92, #0a2474);
+  clip-path: polygon(22px 0, 100% 0, calc(100% - 22px) 100%, 0 100%);
+  border-bottom: 8px solid var(--acc2);
+}
+[data-w='fn'] .panel { padding-inline: clamp(34px, 4vw, 50px); }
+
+/* Spielfeld */
+[data-w='fn'] #stage { border-block: 6px solid #fff; }
+[data-w='fn'] #sys button { background: #0a2a7ee0; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+[data-w='fn'] .seg { gap: 6px; }
+[data-w='fn'] .seg button { font-size: 21px; position: relative; isolation: isolate; padding-inline: 20px; }
+[data-w='fn'] .seg button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #0a2a7ed9;
+  box-shadow: inset 0 0 0 2px #4db0ff88;
+  transform: skewX(-11deg);
+}
+[data-w='fn'] .seg [aria-pressed='true'] { color: var(--on); }
+[data-w='fn'] .seg [aria-pressed='true']::before { background: #fff; box-shadow: inset 0 -5px 0 var(--acc2); }
+[data-w='fn'] .box { width: min(100%, 620px); padding-inline: clamp(38px, 5vw, 58px); }
+[data-w='fn'] .box::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(100deg, #0a2474f2, #0f3fb0e6);
+  clip-path: polygon(26px 0, 100% 0, calc(100% - 26px) 100%, 0 100%);
+}
+[data-w='fn'] .box.title::before { background: linear-gradient(100deg, #0a2474e6 40%, #0f3fb000); }
+[data-w='fn'] .box.title h2 {
+  font-size: clamp(46px, 7vw, 84px);
+  line-height: 0.86;
+  transform: skewX(-7deg);
+  transform-origin: 0 100%;
+  filter: drop-shadow(5px 5px 0 #061853);
+}
+[data-w='fn'] .box.title .btn { margin-top: 22px; }
+
+/* Weltwechsel: jede Welt blendet anders ein */
+[data-w='fn'] .sw::after {
+  background: linear-gradient(117deg, #0000 32%, #ffe500 32% 46%, #fff 46% 51%, #1668e6 51% 68%, #0000 68%) 0 0/300%
+    100% no-repeat;
+  animation: wipe 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes wipe {
+  0% { opacity: 1; background-position: 100% 0; }
+  100% { opacity: 1; background-position: 0 0; }
+}
+
+/* Fortnite-Anzeige */
+[data-w='fn'] #hud { font-family: var(--head); font-weight: 700; text-transform: uppercase; font-size: 18px; }
+.bars { display: grid; gap: 5px; width: clamp(136px, 24vw, 270px); }
+.bars div {
+  position: relative;
+  height: 24px;
+  background: #0a1d57cc;
+  transform: skewX(-11deg);
+  box-shadow: 0 0 0 2px #0a1d57;
+}
+.bars i { position: absolute; inset: 0; width: var(--v, 0); }
+.sh i { background: linear-gradient(#6fe0ff, #18a8f5); }
+.hp i { background: linear-gradient(#a4f25f, #45c728); }
+.bars b {
+  position: absolute;
+  right: 8px;
+  top: 2px;
+  font-size: 21px;
+  transform: skewX(11deg);
+  text-shadow: 0 2px 0 #0a1d57;
+}
+/* Ausdauer: nur zu sehen, wenn sie nicht voll ist, erschöpft wird sie rot */
+.bars .ad { height: 9px; }
+.ad i { background: linear-gradient(#fff3a0, #ffc021); }
+.ad.matt i { background: #ff4d8d; }
+.ad.weg { visibility: hidden; }
+/* Mitspieler oben links, am Boden rot, raus grau */
+.team { display: grid; gap: 4px; margin-top: 8px; width: clamp(120px, 18vw, 200px); }
+.team:empty { display: none; }
+.team div {
+  display: grid;
+  gap: 2px;
+  background: #0a1d57b8;
+  padding: 4px 8px 5px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+}
+.team b {
+  font-size: 14px;
+  font-weight: 700;
+  color: #7dffc0;
+  text-transform: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.team i { position: relative; height: 7px; background: #0a1d57; display: block; }
+.team u, .team s { position: absolute; left: 0; height: 100%; }
+.team u { top: 0; width: var(--h, 0); background: #5fe04a; }
+.team s { top: 0; height: 3px; width: var(--s, 0); background: #28b8ff; }
+.team .unten b { color: #ff8aa8; }
+.team .unten u { background: #ff4d8d; animation: puls 0.8s infinite alternate; }
+.team .tot { opacity: 0.45; }
+.team .tot b { text-decoration: line-through; color: #c9d3f2; }
+@keyframes puls {
+  to { opacity: 0.45; }
+}
+.swap.hilf { bottom: 164px; background: #7dffc0; white-space: nowrap; }
+.bars .hp.unten i { background: linear-gradient(#ff9ab4, #ff2d4d); animation: puls 0.8s infinite alternate; }
+#fnFeed { margin-top: 10px; display: grid; gap: 3px; justify-items: start; font-size: 16px; text-transform: none; }
+#fnFeed div {
+  background: #0a1d57b8;
+  padding: 4px 10px 4px 8px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+}
+#fnFeed .me { color: var(--acc); }
+#fnFeed .boss { color: #ffd21f; }
+#fnFeed b { font-weight: 700; }
+#fnFeed i { font-style: normal; margin: 0 6px; opacity: 0.75; }
+#fnFeed span { font-weight: 400; }
+.kbtn { display: block; position: relative; width: clamp(92px, 15vw, 148px); margin-left: auto; padding: 0; }
+.kbtn kbd { position: absolute; right: 7px; bottom: 7px; font-size: 13px; background: #0a1d57d9; }
+#fnMap { display: block; width: 100%; aspect-ratio: 1; border: 3px solid #fff; background: #0f5fc4; }
+.cnt {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  font-size: 23px;
+  background: #0a1d57d9;
+  border: 3px solid #fff;
+  border-top: 0;
+  padding: 5px 6px 3px;
+  width: clamp(92px, 15vw, 148px);
+  margin-left: auto;
+}
+.cnt span { display: flex; align-items: center; gap: 4px; }
+.cnt svg { width: 17px; height: 17px; fill: currentColor; }
+#fnT {
+  font-size: clamp(12.5px, 2.1vw, 17px);
+  white-space: nowrap;
+  background: #0a1d57d9;
+  width: clamp(92px, 15vw, 148px);
+  margin-left: auto;
+  text-align: center;
+  padding: 5px 2px 4px;
+  border: 3px solid #fff;
+  border-top: 0;
+}
+#fnT.hot { background: #7a1fd1; }
+#fnLoc {
+  margin-top: 7px;
+  font-size: 17px;
+  white-space: nowrap;
+  text-shadow:
+    0 2px 0 #0a1d57,
+    0 0 8px #0a1d57;
+}
+#fnBoss {
+  position: absolute;
+  left: 50%;
+  top: 66px;
+  transform: translateX(-50%);
+  width: min(40vw, 460px);
+  text-align: center;
+}
+#fnBoss b {
+  display: block;
+  font-size: 25px;
+  color: #ffd21f;
+  text-transform: none;
+  text-shadow:
+    0 3px 0 #2a1260,
+    0 0 12px #2a1260;
+}
+#fnBoss div {
+  position: relative;
+  height: 22px;
+  margin-top: 3px;
+  background: #1c1150e0;
+  transform: skewX(-11deg);
+  box-shadow: 0 0 0 3px #ffd21f;
+  overflow: hidden;
+}
+#fnBoss i { position: absolute; inset: 0; width: var(--v); background: linear-gradient(#ff6fb0, #c01f8c); }
+#fnBoss u { position: absolute; left: 0; top: 0; height: 7px; width: var(--s); background: #4fd0ff; }
+#fnBoss div::after { content: ''; position: absolute; left: 50%; inset-block: 0; width: 3px; background: #ffd21f; }
+#fnBoss.wild i { background: linear-gradient(#ffb13d, #f0391f); }
+[data-w='fn'] #hud.karte > *, [data-w='fn'] #hud:has(#fnGo:not([hidden])) .br { visibility: hidden; }
+[data-w='fn'] .msg {
+  font-size: clamp(25px, 3vw, 36px);
+  transform: translateX(-50%) skewX(-7deg);
+  text-shadow:
+    0 4px 0 #0a1d57,
+    0 0 14px #0a1d57;
+}
+[data-w='fn'] #hud .br { display: flex; align-items: end; gap: 10px; }
+#fnBar { display: flex; gap: 6px; }
+#fnBar button {
+  position: relative;
+  width: 72px;
+  height: 60px;
+  transform: skewX(-11deg);
+  background: linear-gradient(color-mix(in srgb, var(--r) 55%, #0a1d57), var(--r));
+  box-shadow: inset 0 0 0 2px #ffffff55;
+  opacity: 0.82;
+}
+#fnBar .on { opacity: 1; box-shadow: inset 0 0 0 4px #fff; height: 70px; }
+#fnBar svg {
+  position: absolute;
+  inset: 8px 7px 14px;
+  width: calc(100% - 14px);
+  height: calc(100% - 24px);
+  transform: skewX(11deg);
+  fill: #fff;
+  filter: drop-shadow(0 2px 0 #0a1d57aa);
+}
+#fnBar em {
+  position: absolute;
+  right: 6px;
+  bottom: 2px;
+  font-style: normal;
+  font-size: 19px;
+  transform: skewX(11deg);
+  text-shadow: 0 2px 0 #0a1d57;
+}
+#fnBar small { position: absolute; left: 6px; top: 2px; font-size: 14px; opacity: 0.85; }
+#fnBar .my { background: linear-gradient(135deg, #ffe500, #ff4d8d 55%, #7a2bff); }
+.build {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 60px;
+  padding: 0 14px;
+  background: #8a5a28;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 23px;
+}
+.build svg { width: 28px; height: 28px; fill: #ffd9a0; }
+.build.off { filter: grayscale(0.9) brightness(0.7); }
+.build kbd { font-size: 14px; }
+.swap {
+  position: absolute;
+  left: 50%;
+  bottom: 108px;
+  transform: translateX(-50%) skewX(-11deg);
+  background: #fff;
+  color: #0a1d57;
+  font: 700 20px/1.1 var(--head);
+  padding: 12px 18px;
+  min-height: 44px;
+  text-transform: uppercase;
+}
+#fnSeh { bottom: 26px; white-space: nowrap; }
+[data-w='fn'] #hud.seh .br { visibility: hidden; }
+#hud .go { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); text-transform: uppercase; }
+@media (max-width: 620px) {
+  .bars { width: 126px; }
+  [data-w='fn'] .seg button { font-size: 18px; padding-inline: 13px; }
+  #fnBar button { width: 54px; height: 52px; }
+  #fnBar .on { height: 60px; }
+  #fnBar small { display: none; }
+  .build { height: 52px; padding: 0 10px; font-size: 19px; }
+  .build svg { width: 22px; height: 22px; }
+  [data-w='fn'] .msg { top: 38%; }
+  #fnFeed { font-size: 14px; }
+  #fnLoc { font-size: 14px; }
+  #fnBoss { top: 204px; width: 80vw; }
+  #fnBoss b { font-size: 21px; }
+  #fnBoss div { height: 18px; }
+}
+
+/* Online spielen: Knopf mit Serverstatus, Spitzname, Warteraum */
+[data-w='fn'] .box.title .nzk .btn { margin-top: 14px; }
+.teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-top: 14px; }
+.teams section { padding: 10px; background: #06185366; box-shadow: inset 0 0 0 2px #ffffff22; }
+.teams .mein { box-shadow: inset 0 0 0 3px #7dffc0; }
+.teams h3 { margin: 0; font-size: 1.05em; display: flex; justify-content: space-between; }
+.teams h3 small { opacity: 0.75; }
+.teams ul { margin-top: 8px; }
+.teams .btn { margin-top: 8px; width: 100%; min-height: 44px; }
+.teams .tog { font-size: 15px; }
+
+/* Steckbrief, Statistik, Profil */
+@media (min-width: 940px) {
+  [data-w='fn'] #info { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); }
+}
+[data-w='fn'] .facts dd { text-transform: uppercase; }
+
+/* Essen */
+[data-w='fn'] input[type='range'] {
+  --th: 22px;
+  --tb: linear-gradient(90deg, var(--acc) var(--p), #12086666 var(--p));
+  --tl: 0;
+  --tc: none;
+  --tm: -8px;
+  --kb: #fff;
+  --kl: 0;
+  --ks: 4px 4px 0 #12086699;
+  --kt: skewX(-11deg);
+}
+[data-w='fn'] .huge { color: var(--acc); transform: skewX(-7deg); transform-origin: 0 100%; }
+[data-w='fn'] .meter { background: #061853aa; transform: skewX(-11deg); }
+[data-w='fn'] .meter i { background: linear-gradient(#6fe0ff, #18a8f5); }
+
+/* Quiz */
+[data-w='fn'] .opt::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #0a2a7ecc;
+  box-shadow: inset 0 0 0 2px #4db0ff55;
+  transform: skewX(-7deg);
+}
+[data-w='fn'] .opt:hover::before { background: #1b7dff; }
+[data-w='fn'] .opt:has(:checked) { color: var(--on); }
+[data-w='fn'] .opt:has(:checked)::before { background: linear-gradient(90deg, #ffe500, #ffc800); box-shadow: none; }
+@media (max-width: 620px) {
+  [data-w='fn'] #worlds button { font-size: 18px !important; }
+  [data-w='fn'] .btn.big { font-size: 32px; }
+}
+
+/* Bestenliste, Konto und Erfolge */
+[data-w='fn'] #liga {
+  background: linear-gradient(117deg, #0000 36%, #ffffff0d 36% 44%, #0000 44%), linear-gradient(#0c3fae, #082d82);
+}
+[data-w='fn'] #liga h2 span { display: inline-block; }
+[data-w='fn'] #eListe b, [data-w='fn'] .erfolg b { text-transform: uppercase; }
+
+/* Fortnite 3D: Bild unter der Zeichenfläche, Wahl im Menü, Knöpfe auf dem Handy */
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+[data-w='fn'] #stage.d3[data-mode='play'] #cv { cursor: crosshair; }
+.f3wahl { display: flex; flex-wrap: wrap; gap: 0 22px; align-items: flex-end; }
+.f3wahl .seg { margin-top: 12px; }
+.f3wahl .seg:first-child button { min-width: 64px; }
+.f3wahl button:disabled { opacity: 0.45; cursor: not-allowed; }
+.f3rat {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: #0a1d57b8;
+  box-shadow: inset 4px 0 0 #ffe500;
+  font-size: 0.92em;
+}
+.box .f3rat p { margin: 0; }
+.f3rat summary {
+  display: inline-block;
+  padding: 8px 0 4px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.f3rat summary::-webkit-details-marker { display: none; }
+.f3rat ol { margin: 4px 0 12px; padding-left: 1.4em; }
+.f3rat li { margin-top: 6px; }
+.f3rat .btn { min-height: 40px; padding: 8px 18px; font-size: 16px; }
+.f3k {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffffd9;
+  color: #0a1d57;
+  box-shadow: 0 3px 0 #0a1d57;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.f3k svg { width: 58%; height: 58%; fill: currentColor; }
+.f3k:active { background: #ffe500; }
+.f3feuer { right: 22px; bottom: 150px; width: 88px; height: 88px; }
+.f3spring { right: 40px; bottom: 256px; width: 64px; height: 64px; }
+.fnk { right: 22px; width: 54px; height: 54px; }
+.fnk svg { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.fnk[aria-pressed='true'] { background: #ffe500; }
+#fnKd { bottom: 150px; }
+#fnKz { bottom: 213px; }
+#fnKe { right: 85px; bottom: 182px; }
+#stage.d3 .fnk { right: 124px; }
+#stage.d3 #fnKe { bottom: 276px; } /* in 3D steht am Rand schon der Feuer-Knopf */
+@media (max-width: 620px) {
+  #stage.d3 #fnKe { right: 45px; bottom: 330px; }
+}
+/* Handy quer im Vollbild: rechts ist die Karte im Weg, also stehen alle Knöpfe links daneben */
+@media (max-height: 480px) {
+  #stage:fullscreen :is(.f3feuer, .f3spring) { right: 160px; bottom: 106px; }
+  #stage:fullscreen .f3spring { right: 172px; bottom: 204px; }
+  #stage:fullscreen .fnk { right: 172px; bottom: 106px; }
+  #stage.d3:fullscreen .fnk { right: 262px; }
+  #stage:fullscreen #fnKz { bottom: 168px; }
+  #stage:fullscreen #fnKe { right: 235px; bottom: 137px; }
+  #stage.d3:fullscreen #fnKe { right: 262px; bottom: 230px; }
+}
+#hud.seh .f3k, [data-w='fn'] #hud:has(#fnGo:not([hidden])) .f3k { visibility: hidden; }
+/* Letzte Insel: Auf breiten Bildschirmen stehen Team und Ansicht sowie beide Startknöpfe nebeneinander, dann ist das
+   Startmenü nicht höher als das Spielfeld */
+@media (min-width: 1000px) {
+  [data-w='fn'] .box.title { width: min(100%, 680px); padding-block: 14px; }
+  [data-w='fn'] .box.title .seg { margin-top: 12px; }
+  [data-w='fn'] .box.title .seg ~ .seg { display: inline-flex; margin-right: 14px; }
+  [data-w='fn'] .box.title > .btn.big { margin: 14px 26px 0 0; vertical-align: top; }
+  [data-w='fn'] .box.title .nzk { display: inline-grid; vertical-align: top; }
+}

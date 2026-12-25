@@ -66,7 +66,9 @@ Braucht ein aktuelles Node (geprüft mit Version 26), sonst nichts. Die Tests la
 
 ```
 index.html                  Seite und Grundgerüst
-style.css                   Aussehen aller drei Welten
+stil/gemeinsam.css          Aussehen: Grundgerüst, Knöpfe, Tafeln, Spielfeld und Online-Menüs
+stil/bf.css, fn.css, mc.css   Farben, Schrift und Formen je Welt, dazu Anzeige und Menüs ihres Spiels
+stil/seite.css              alles neben dem Spielfeld
 gemeinsam/sprache.js        Deutsch oder Englisch: übersetzt die Texte beim Anzeigen, im Code bleiben sie deutsch
 gemeinsam/kern.js           Stamm: Rechnen, Zufall aus einer Saat, Texte säubern, Speicher, auch auf dem Server
 gemeinsam/klang.js          Stamm: Ausgang, Klangbausteine, Mischpult

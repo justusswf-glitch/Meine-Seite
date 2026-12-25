@@ -24,7 +24,7 @@ Der ganze Code wird in Phasen neu geordnet. **Vor jeder größeren Änderung kl�
 | 1 | alles einheitlich formatiert | fertig, Commit `298dbdd` |
 | 2 | gemeinsamer Stamm in `gemeinsam/` | fertig, Commit `37d555f` |
 | 3 | „Letzte Insel“ in 2D und 3D zusammenführen, danach `fn.js` aufteilen | fertig, Commit `20224be` |
-| 4 | Battlefront, Minecraft, Seite und CSS nach demselben Muster | läuft, die drei Spiele sind aufgeteilt |
+| 4 | Battlefront, Minecraft, Seite und CSS nach demselben Muster | fertig, wartet auf Justus' Okay |
 
 Ziel ist dieser Baum: `gemeinsam/` (kern, buehne, klang, netz, sprache), `spiele/bf/`, `spiele/fn/` mit `3d/`, `spiele/mc/`, `seite/`, `stil/` und `server/`.
 
@@ -89,6 +89,7 @@ Klassische Skripte ohne Module. Alle teilen sich einen globalen Raum, die Reihen
 - `gemeinsam/` ist der Stamm für alle Spiele und weiß nichts über einzelne Spiele: `kern.js` (Helfer, Zufall, Speicher `S`, `GAMES`), `klang.js` (Klangbausteine und Mischpult), `buehne.js` (Spielfeld `ST`, Menü, Eingabe), `netz.js` (Leitung, Warteraum), `sprache.js`. Jedes Spiel trägt sich mit `GAMES.bf`, `GAMES.fn` oder `GAMES.mc` ein und bringt seine Klänge und Texte selbst mit. Was dort schon steht, nicht noch einmal bauen.
 - Je Spiel getrennt: Regeln, Bilder und Klänge. Battlefront steht in `spiele/bf/` (`BF`), „Letzte Insel“ in `spiele/fn/` (`FN`), Minecraft in `spiele/mc/` (`MC`).
 - `seite/` ist alles rund ums Spielfeld. `konto.js` hält den Stand auf `Konto` und spricht mit dem Server, `konto_anzeige.js` zeigt ihn. `extras.js` und `start.js` stehen in `SEITE`, `start.js` kommt nach allen Spielen.
+- `stil/` ist das Aussehen: `gemeinsam.css` (Grundgerüst, Knöpfe, Tafeln, Spielfeld, Online-Menüs), je Welt eine Datei und `seite.css` für alles neben dem Spielfeld. Geladen wird in der Reihenfolge gemeinsam, bf, fn, mc, seite. Bei gleichem Gewicht gewinnt die spätere Regel, darum nicht umstellen.
 - `server/` teilt sich `SV` (angelegt in `leitung.js`), jede Art von Raum hat ihre Datei. `raeume.js` meldet an, verteilt und taktet.
 - **Texturen aus Minecraft:** `original.js` in `spiele/mc/` legt sich über `tex`, `url`, `wand` und `start` in `MC.texturen` und über `Snd.puffer`. Diese vier darum immer mit vollem Namen rufen, nie beim Laden holen. `paket.js` liest die Dateien, `namen.js` übersetzt Nummern in Namen. Ohne diese drei Dateien und ausgeschaltet muss alles genau aussehen wie vorher. Ein neuer Block braucht einen Eintrag in `BILD` (`namen.js`), sonst behält er unser Bild.
 - **Skins:** Eigene liegen als Liste unter `was-justus-zockt-skin` (`haeute()` in `spiele/mc/skins.js`), ein alter einzelner Skin zieht von selbst um. Jede Zeichenfläche mit der Klasse `figur` zeigt die drehbare Figur (`zeigeSkin()`).

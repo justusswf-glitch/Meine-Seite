@@ -68,7 +68,7 @@ test('Die Startseite führt zum Testserver, alles andere bleibt verschlossen', a
   assert.equal(s.code, 302);
   assert.equal(s.kopf.location, '/?server=' + adr);
   assert.match((await hole(s.kopf.location)).text, /<title>Was Justus zockt/);
-  for (const w of [...SEITE, 'style.css', 'stats.json']) assert.equal((await hole('/' + w + '?v=1')).code, 200, w);
+  for (const w of [...SEITE, 'stil/gemeinsam.css', 'stats.json']) assert.equal((await hole('/' + w + '?v=1')).code, 200, w);
   for (const w of ['/.git/config', '/../CLAUDE.md', '/server/raeume.js', '/%2e%2e/x.js', '/CLAUDE.md'])
     assert.equal((await hole(w)).code, 404, w);
   assert.equal((await hole('/status', { Host: 'boese.example' })).code, 403);

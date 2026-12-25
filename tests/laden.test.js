@@ -35,6 +35,13 @@ test('index.html lädt jede Datei der Seite genau einmal', () => {
   assert.deepEqual(ohne, [], 'ohne Versionsnummer');
 });
 
+/* Bei gleichem Gewicht gewinnt die spätere Regel, darum zählt die Reihenfolge */
+test('index.html lädt alle Dateien aus stil/ in der richtigen Reihenfolge', () => {
+  const da = [...lies('index.html').matchAll(/href="stil\/(\w+)\.css\?v=\d+"/g)].map(m => m[1]);
+  assert.deepEqual(da, ['gemeinsam', 'bf', 'fn', 'mc', 'seite']);
+  assert.deepEqual(fs.readdirSync(path.join(WURZEL, 'stil')).sort(), da.map(d => d + '.css').sort());
+});
+
 test('server.swift lädt jede Datei aus server/, der Rest stammt von der Seite', () => {
   const eigene = SERVER.map(ort).filter(d => d.startsWith('server/')),
     geteilt = SERVER.filter(d => ort(d) === d);
