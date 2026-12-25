@@ -24,7 +24,7 @@ Der ganze Code wird in Phasen neu geordnet. **Vor jeder größeren Änderung kl�
 | 1 | alles einheitlich formatiert | fertig, Commit `298dbdd` |
 | 2 | gemeinsamer Stamm in `gemeinsam/` | fertig, Commit `37d555f` |
 | 3 | „Letzte Insel“ in 2D und 3D zusammenführen, danach `fn.js` aufteilen | fertig, Commit `20224be` |
-| 4 | Battlefront, Minecraft, Seite und CSS nach demselben Muster | fertig, wartet auf Justus' Okay |
+| 4 | Battlefront, Minecraft, Seite und CSS nach demselben Muster | fertig, Commit `34e53b4` |
 
 Ziel ist dieser Baum: `gemeinsam/` (kern, buehne, klang, netz, sprache), `spiele/bf/`, `spiele/fn/` mit `3d/`, `spiele/mc/`, `seite/`, `stil/` und `server/`.
 
@@ -120,7 +120,7 @@ Klassische Skripte ohne Module. Alle teilen sich einen globalen Raum, die Reihen
 5. **Gespeichertes:** Spielstände im `localStorage`, Online-Welten und Konten gehören den Spielern. Alte Stände müssen weiter laden oder von selbst umziehen, kein selbst gebauter Block darf verschwinden. Die Reihenfolge der Blöcke in `spiele/mc/bloecke.js` und `dinge.js` ist das Speicherformat: Neues nur hinten anhängen. Umzüge an einer Kopie prüfen.
 6. **Fremde Adressen:** Die Content-Security-Policy in `index.html` erlaubt nur bestimmte Quellen und keine Skripte im HTML.
 7. **`seite/altbrowser.js`** muss auch ein uralter Browser verstehen: kein `const`, keine Pfeilfunktionen, keine Vorlagen mit Backticks.
-8. **Prüfen:** Tests laufen lassen und das Ergebnis im Browser ansehen: Konsole leer, Deutsch und Englisch, Computer und Handybreite. CSS sehen die Tests nicht.
+8. **Prüfen:** Tests laufen lassen und das Ergebnis im Browser ansehen: Konsole leer, Deutsch und Englisch, Computer und Handybreite. CSS sehen die Tests kaum, `tests/stil.test.js` prüft nur einzelne Regeln.
 
 ## Prüfwerte
 
@@ -137,7 +137,7 @@ Die Tests spielen mit festem Zufall und vergleichen Spielstand, Bild, Anzeige un
 - **Klang am Regler vorbei:** Auch der Nachhall muss hinter dem Lautstärkeregler abzweigen. `tests/klang.test.js` verfolgt dafür jeden Klang bis zum Ausgang.
 - **Startmenü abgeschnitten:** Passt es nicht ins Spielfeld, wächst `#stage` im Menü mit. Neue Zeilen im Startmenü trotzdem bei 1366 × 650 und auf dem Handy ansehen.
 - **Zittern in Minecraft:** Kommt von halben Bildpunkten. Die Zeichenfläche wird genau so groß gezeigt, wie sie gemalt ist, die Kamera im Menü rückt je Bild gleich viele ganze Bildpunkte, Wolken und Berge (`spiele/mc/ferne.js`) liegen auf einem groben Raster und hängen kaum an der Höhe der Kamera.
-- **CSS-Klassen** gelten für die ganze Seite. Gleiche Namen in zwei Bereichen haben schon das Layout zerschossen.
+- **CSS-Klassen** gelten für die ganze Seite. Gleiche Namen in zwei Bereichen haben schon das Layout zerschossen. In `stil/bf.css`, `fn.css` und `mc.css` darum die Welt davorschreiben, wenn der Name nicht eindeutig ist. `tests/stil.test.js` rechnet für einzelne Elemente nach, welche Regel gewinnt.
 
 ## Bekannte Fehler, noch nicht behoben
 

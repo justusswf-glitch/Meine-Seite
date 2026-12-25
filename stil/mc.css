@@ -489,7 +489,7 @@
 [data-w='mc'] .opt { background: #140a1299; border: 3px solid #1a0f08; }
 [data-w='mc'] .opt:hover { background: #45406ae0; }
 [data-w='mc'] .opt:has(:checked) { background: #b84c14; box-shadow: inset 0 0 0 3px #ffcf9e; }
-[data-w='mc'] .row { grid-template-columns: 130px minmax(0, 1fr) 22px; }
+[data-w='mc'] .row:not(.stack) { grid-template-columns: 130px minmax(0, 1fr) 22px; }
 @media (max-width: 620px) {
   [data-w='mc'] #worlds button { font-size: 21px !important; }
 }
