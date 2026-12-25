@@ -32,3 +32,10 @@ test('Knopfreihen wie im Konto haben in jeder Welt gleich breite Spalten', () =>
     assert.equal(gilt(`${welt} .stack.row`, 'grid-template-columns'), 'repeat(auto-fit, minmax(150px, 1fr))', welt);
   assert.match(gilt('mc .row', 'grid-template-columns'), /^130px /, 'die Balken im Quiz behalten ihre');
 });
+
+test('Hitzebalken und Sturmanzeige bleiben an ihrem Platz, wenn sie heiß werden', () => {
+  for (const element of ['bf #bfHeat.heat', 'fn #fnT'])
+    for (const eigenschaft of ['display', 'grid-template-columns', 'gap', 'margin-top'])
+      assert.equal(gilt(element + '.hot', eigenschaft), gilt(element, eigenschaft), `${element}: ${eigenschaft}`);
+  assert.equal(gilt('mc .hot', 'grid-template-columns'), 'repeat(8, minmax(0, 54px))', 'die Leiste im Inventar behält ihre');
+});
