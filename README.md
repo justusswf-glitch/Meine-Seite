@@ -72,8 +72,9 @@ gemeinsam/kern.js           Stamm: Rechnen, Zufall aus einer Saat, Texte säuber
 gemeinsam/klang.js          Stamm: Ausgang, Klangbausteine, Mischpult
 gemeinsam/buehne.js         Stamm: Spielfeld, Bildschleife, Menü, Eingabe
 gemeinsam/netz.js           Stamm: Verbindung zum Spielserver, Warteraum, Positionen der anderen
-erfolge.js                  Erfolge, Grenzen und Bestenlisten-Werte, gleich auf Seite und Server
-konto.js                    Konto, Freunde, Profil, Bestenliste und Erfolge auf der Seite
+seite/erfolge.js            Erfolge, Grenzen und Bestenlisten-Werte, gleich auf Seite und Server
+seite/konto.js              Konto: Leitung zum Server, Anmelden, Freunde, gespielte Runden
+seite/konto_anzeige.js      Profil, Freunde, Bestenliste und Erfolge auf der Seite
 spiele/bf/                  Battlefront-Welt: „Stellung halten“. Diese Regeln laufen auch auf dem Server:
   werte.js                    Karten, Gegner, Kapseln, Katastrophen und Fähigkeiten als Tabellen
   stand.js                    neue Runde, neues Geschütz, Hitze und Tempo
@@ -155,8 +156,9 @@ spiele/mc/                  „Meine Kraft“, nur im Browser:
   bild.js                     ein ganzes Bild, von hinten nach vorn
   online.js                   die gemeinsame Welt auf dem Server
   spiel.js                    Start, Menü, Knöpfe und Eingabe
-app.js                      Weltwechsel, Menüs, Statistik, Essensrechner, Quiz
-altbrowser.js               Hinweis, wenn der Browser zu alt für die Seite ist
+seite/extras.js             Fortnite-Statistik, Essensrechner, Quiz
+seite/start.js              Weltwechsel, Knöpfe im Menü und am Spielfeld, gespeicherter Stand
+seite/altbrowser.js         Hinweis, wenn der Browser zu alt für die Seite ist
 stats.json                  Aktuelle Fortnite-Werte
 server/                     Spielserver für den Online-Modus, läuft nicht auf GitHub
 tests/                      Prüfungen für Seite und Server, starten mit: node --test

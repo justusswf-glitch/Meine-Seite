@@ -88,6 +88,8 @@ Klassische Skripte ohne Module. Alle teilen sich einen globalen Raum, die Reihen
 
 - `gemeinsam/` ist der Stamm für alle Spiele und weiß nichts über einzelne Spiele: `kern.js` (Helfer, Zufall, Speicher `S`, `GAMES`), `klang.js` (Klangbausteine und Mischpult), `buehne.js` (Spielfeld `ST`, Menü, Eingabe), `netz.js` (Leitung, Warteraum), `sprache.js`. Jedes Spiel trägt sich mit `GAMES.bf`, `GAMES.fn` oder `GAMES.mc` ein und bringt seine Klänge und Texte selbst mit. Was dort schon steht, nicht noch einmal bauen.
 - Je Spiel getrennt: Regeln, Bilder und Klänge. Battlefront steht in `spiele/bf/` (`BF`), „Letzte Insel“ in `spiele/fn/` (`FN`), Minecraft in `spiele/mc/` (`MC`).
+- `seite/` ist alles rund ums Spielfeld. `konto.js` hält den Stand auf `Konto` und spricht mit dem Server, `konto_anzeige.js` zeigt ihn. `extras.js` und `start.js` stehen in `SEITE`, `start.js` kommt nach allen Spielen.
+- `server/` teilt sich `SV` (angelegt in `leitung.js`), jede Art von Raum hat ihre Datei. `raeume.js` meldet an, verteilt und taktet.
 - **Texturen aus Minecraft:** `original.js` in `spiele/mc/` legt sich über `tex`, `url`, `wand` und `start` in `MC.texturen` und über `Snd.puffer`. Diese vier darum immer mit vollem Namen rufen, nie beim Laden holen. `paket.js` liest die Dateien, `namen.js` übersetzt Nummern in Namen. Ohne diese drei Dateien und ausgeschaltet muss alles genau aussehen wie vorher. Ein neuer Block braucht einen Eintrag in `BILD` (`namen.js`), sonst behält er unser Bild.
 - **Skins:** Eigene liegen als Liste unter `was-justus-zockt-skin` (`haeute()` in `spiele/mc/skins.js`), ein alter einzelner Skin zieht von selbst um. Jede Zeichenfläche mit der Klasse `figur` zeigt die drehbare Figur (`zeigeSkin()`).
 - In `spiele/` hat jede Datei einen Namensraum: `BF.werte`, `FN.schuss`, `MC.welt` und so weiter. Der Zustand der laufenden Runde liegt direkt auf `BF`, `FN` und `MC` (`g` ist die Runde oder Welt, `t` die Zeit). Er wechselt bei jedem Start und auf dem Server bei jedem Raum, darum erst in der Funktion holen, nie beim Laden.
@@ -99,14 +101,14 @@ Klassische Skripte ohne Module. Alle teilen sich einen globalen Raum, die Reihen
 
 ### Dateien, die auch auf dem Server laufen
 
-`kern.js`, `klang.js` und `buehne.js` aus `gemeinsam/`, dazu `erfolge.js` und die Regeln aus `spiele/` (im Kopf der Datei steht „Läuft auch auf dem Server“, die Liste steht in `server/server.swift`) laufen unverändert auf der Seite **und** auf dem Server. Darum:
+`kern.js`, `klang.js` und `buehne.js` aus `gemeinsam/`, dazu `seite/erfolge.js` und die Regeln aus `spiele/` (im Kopf der Datei steht „Läuft auch auf dem Server“, die Liste steht in `server/server.swift`) laufen unverändert auf der Seite **und** auf dem Server. Darum:
 
 - Beim Laden kein Bild, kein Ton und kein Zugriff auf das Dokument. Was der Server statt des Browsers bekommt, steht in `server/umgebung.js`.
 - Der Server entscheidet und prüft alles, was von außen kommt. Neue Bewegungen, Werte oder Nachrichten brauchen ihre Prüfung in den Räumen in `server/` (`mc_welten.js`, `fn_bewegung.js`, `fn_runde.js`, `bf_stellung.js`). Ehrliche Spieler dürfen dabei nicht zurückgesetzt werden, auch nicht bei 30 oder 144 Bildern je Sekunde.
 - Die Landschaft in Minecraft (`oberflaeche.js` bis `erzeugen.js`) muss überall gleich entstehen. Beim Erzeugen nur `+ - * /` und ganze Zahlen, kein `Math.sin` oder `Math.pow`. Für Tageslicht und Bewegung sind sie erlaubt.
 - **Drei Fassungen der Landschaft:** `g.v1` und `g.v2` (von, bis) halten rund um alte Bauten die erste und zweite Fassung fest, überall sonst gilt die dritte (`neueForm()`, `neuesBiom()`, `hohl()`, `eingang()`). Die ersten beiden dürfen sich nie mehr ändern, `mc-landschaft` prüft die zweite. Wer die dritte ändert, nachdem sie veröffentlicht ist, braucht eine vierte mit `g.v3`. Eigene Welten fragen vor dem Umbau (`frageMenue()`), der Server hebt die alte Datei vorher als `-alt4` auf.
 - Der Server rechnet auf macOS ohne JIT, also viel langsamer als Browser und Node. Teure Schleifen in den Regeln vermeiden.
-- Runden allein im Browser kann der Server nur auf Plausibilität prüfen. Neue Werte für Bestenliste oder Erfolge brauchen eine Obergrenze in `erfolge.js`.
+- Runden allein im Browser kann der Server nur auf Plausibilität prüfen. Neue Werte für Bestenliste oder Erfolge brauchen eine Obergrenze in `seite/erfolge.js`.
 
 ## Checkliste bei Änderungen
 
@@ -116,7 +118,7 @@ Klassische Skripte ohne Module. Alle teilen sich einen globalen Raum, die Reihen
 4. **Protokoll:** Verstehen sich alte Seite und neuer Server nicht mehr, `FASSUNG` in `gemeinsam/kern.js` erhöhen, Seite und Server lesen sie beide dort. Betrifft es nur Minecraft, reicht die Zahl hinter `U` und `K` (`welten` in `server/mc_welten.js`, `los()` in `spiele/mc/online.js`), dann bleiben die anderen Spiele online. Kennt der Server ein Spiel noch nicht, muss die Seite das sagen, statt kaputtzugehen.
 5. **Gespeichertes:** Spielstände im `localStorage`, Online-Welten und Konten gehören den Spielern. Alte Stände müssen weiter laden oder von selbst umziehen, kein selbst gebauter Block darf verschwinden. Die Reihenfolge der Blöcke in `spiele/mc/bloecke.js` und `dinge.js` ist das Speicherformat: Neues nur hinten anhängen. Umzüge an einer Kopie prüfen.
 6. **Fremde Adressen:** Die Content-Security-Policy in `index.html` erlaubt nur bestimmte Quellen und keine Skripte im HTML.
-7. **`altbrowser.js`** muss auch ein uralter Browser verstehen: kein `const`, keine Pfeilfunktionen, keine Vorlagen mit Backticks.
+7. **`seite/altbrowser.js`** muss auch ein uralter Browser verstehen: kein `const`, keine Pfeilfunktionen, keine Vorlagen mit Backticks.
 8. **Prüfen:** Tests laufen lassen und das Ergebnis im Browser ansehen: Konsole leer, Deutsch und Englisch, Computer und Handybreite. CSS sehen die Tests nicht.
 
 ## Prüfwerte

@@ -225,7 +225,8 @@ final class Server {
             "spiele/mc/oberflaeche.js", "spiele/mc/bauwerke.js", "spiele/mc/untergrund.js", "spiele/mc/ende.js",
             "spiele/mc/baeume.js", "spiele/mc/erzeugen.js", "spiele/mc/welt.js", "spiele/mc/sichern.js",
             "spiele/mc/licht.js", "spiele/mc/koerper.js", "spiele/mc/fluss.js", "spiele/mc/redstone.js",
-            "spiele/mc/abbau.js", "spiele/mc/leben.js", "spiele/mc/drache.js", "spiele/mc/zaehlen.js", "erfolge.js",
+            "spiele/mc/abbau.js", "spiele/mc/leben.js", "spiele/mc/drache.js", "spiele/mc/zaehlen.js",
+            "seite/erfolge.js",
             "leitung.js", "mc_welten.js", "fn_warteraum.js", "fn_bewegung.js", "fn_runde.js", "bf_trupps.js",
             "bf_stellung.js", "raeume.js", "konten.js",
         ] {

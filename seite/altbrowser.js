@@ -1,7 +1,7 @@
 /* Hinweis, wenn die Seite gar nicht startet, meist weil der Browser zu alt ist. Diese Datei muss auch er verstehen: nur
    ganz altes JavaScript, kein const, keine Pfeile, keine `…`. */
 window.addEventListener('load', function () {
-  if (typeof ST !== 'undefined' && ST.g) return; // app.js hat eine Welt geladen, alles gut
+  if (typeof ST !== 'undefined' && ST.g) return; // start.js hat eine Welt geladen, alles gut
   var m = document.getElementById('menu');
   if (!m) return;
   m.innerHTML =
