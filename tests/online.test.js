@@ -88,13 +88,41 @@ const beide = (name, tue) => {
 };
 
 beide('Wer die Waffe wechselt, fliegt nicht raus', t => {
-  const { e, d3, sag, leitung } = t;
-  // Der Server hat noch die Schrotflinte, der Browser schießt schon mit dem Sturmgewehr: eine Kugel statt sieben
-  for (let i = 0; i < 12; i++) sag('f', e.x, e.y, 0, ...(d3 ? [0, 0] : [0]));
+  const { e, sag, leitung } = t;
+  // Der Server hat noch die Schrotflinte, der Browser schießt schon mit dem Sturmgewehr
+  for (let i = 0; i < 12; i++) sag('f', e.x, e.y, 0, 1, 0, 0);
   assert.ok(!e.weg, 'die Verbindung hält');
   assert.equal(e.w[0].m, 5, 'geschossen hat er nicht');
   // der Browser bekommt den echten Stand
   assert.deepEqual(leitung.letzte[0].waf, ['waf', -1, [[2, 1, 5], [1, 1, 25], 0], 0]);
+  pruefe(t);
+});
+
+beide('Schüsse: jede echte Streuung zählt, jede erfundene nicht', t => {
+  const { s, e, sag, seiten, leitung } = t, { WK, WP, STREU: Z } = s.js('FN').werte;
+  const zaehlt = (k, q) => {
+    e.w[0] = { k, r: 1, m: 3 };
+    Object.assign(e, { i: 0, iv: 0, cd: 0, rel: 0 });
+    sag('f', e.x, e.y, 0, WK.indexOf(k), Math.round(q * 1000), 6283);
+    return e.w[0].m === 2;
+  };
+  for (const k of WK) {
+    const { spr, p } = WP[k], eng = p ? spr * Z.ziel * Z.duck * Z.steht : 0, weit = spr * (1 + Z.mehr) * Z.luft;
+    assert.ok(zaehlt(k, eng), `${k}, so eng wie möglich`);
+    assert.ok(zaehlt(k, weit), `${k}, so weit wie möglich`);
+    assert.ok(!zaehlt(k, weit + 0.002), `${k}, zu weit`);
+    if (p) assert.ok(!zaehlt(k, 0), `${k}, alle Kugeln auf einem Punkt`);
+  }
+  // mit zwei Wechseln kommt niemand um die Abklingzeit herum
+  Object.assign(e, { w: [{ k: 'fern', r: 1, m: 3 }, { k: 'sturm', r: 1, m: 25 }, null], cd: 0, rel: 0 });
+  sag('f', e.x, e.y, 0, 3, 0, 0);
+  for (const i of [1, 0]) seiten[0].js('Netz').sag(['i', i]);
+  leitung.weiter(300);
+  sag('f', e.x, e.y, 0, 3, 0, 0);
+  assert.equal(e.w[0].m, 2, 'der zweite Schuss kam zu früh');
+  leitung.weiter(1000);
+  sag('f', e.x, e.y, 0, 3, 0, 0);
+  assert.equal(e.w[0].m, 1, 'jetzt geht es');
   pruefe(t);
 });
 

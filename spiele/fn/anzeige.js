@@ -112,13 +112,13 @@ FN.anzeige = (() => {
     a.classList.toggle('weg', g.p.puste >= GANG.ausdauer || p !== g.p);
     a.classList.toggle('matt', !!g.p.matt);
     if (ST.touch)
-      for (const [id, an] of [['fnKe', g.eil], ['fnKd', g.p.duck], ['fnKz', g.zielt]]) {
+      for (const [id, an] of [['fnKe', g.eil], ['fnKd', g.p.duck], ['fnKz', g.p.zielt]]) {
         const b = $(id);
         if (b) b.setAttribute('aria-pressed', !!an);
       }
     const W = p.w[p.i], e = p === g.p && $('fnA' + p.i);
     if (W && e) {
-      const v = p.rel > 0 ? '…' : W.m;
+      const v = p.rel > 0 && !WP[W.k].einzeln ? '…' : W.m;
       if (e.textContent !== String(v)) e.textContent = v;
     }
     const b = $('fnB');

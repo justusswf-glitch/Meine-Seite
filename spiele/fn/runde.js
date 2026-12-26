@@ -7,7 +7,7 @@ FN.runde = (() => {
   const { hurt, person, kopf, team, melde, fall, lebt, bluten } = FN.leute;
   const { walk, landen, shove, stand, geduckt, takt, flug } = FN.bewegung;
   const { pickup, truhen } = FN.beute;
-  const { sicht2, dick, kugeln } = FN.schuss;
+  const { sicht2, dick, wucht, kugeln } = FN.schuss;
   const { bot } = FN.ki;
   const { hofstaat, king, knall } = FN.boss;
 
@@ -31,7 +31,10 @@ FN.runde = (() => {
     sicht: sicht2, // freie Schusslinie von a nach b?
     muendung: e => e.z, // Höhe, in der die Kugel startet
     ring: e => e.z, // Höhe, in der der Kugelring des Königs fliegt
-    streu: () => 0, // Streuung nach oben und unten
+    /* Kugel i eines Schusses mit der Weite q und der Richtung w: Winkel zur Seite und nach oben. p Kugeln fliegen als
+       fester Fächer mit ein wenig Zufall */
+    strahl: (i, p, q, w) => [q * (p ? ((2 * i) / (p - 1) - 1) * 0.93 + 0.07 * Math.cos(w) : Math.cos(w)), 0],
+    zug: () => 0, // so stark sinkt eine Kugel der Waffe K
     sende() {}, // eigenen Schuss an den Server melden. Das und was nur der Browser braucht, setzt online.js dort ein
     neige() {}, // die Waffe beim Zielen heben oder senken
     haelt: (o, x, y) => !o.low && hitBox(o, x, y, 1), // hält das Hindernis o hier eine Kugel auf?
@@ -46,7 +49,7 @@ FN.runde = (() => {
     // Ist die Figur e getroffen? q ist der Abstand zur Kugel im Quadrat. Geduckt ist sie schmaler
     trifft: (b, e, q) => q < dick(e, b, e.down || geduckt(e)) ** 2,
     // Von einer höheren Stufe aus gibt es mehr Schaden
-    wunde: (b, e) => hurt(e, b.d, b.o, b.x, b.y, b.z > e.z + EDGE),
+    wunde: (b, e) => hurt(e, wucht(b), b.o, b.x, b.y, b.z > e.z + EDGE),
   };
   function runde(I, lv, a = rnd(0, TAU), q = rnd(-600, 600)) {
     FN.g = {

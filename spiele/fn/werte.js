@@ -30,14 +30,44 @@ FN.werte = (() => {
   const RAR = ['#9fb0c3', '#4fd02f', '#22a7ff', '#b655ff', '#ffb01f', '#fff04a'],
     RN = ['Grau', 'Grün', 'Blau', 'Lila', 'Gold', 'Mythisch'],
     RM = [1, 1.1, 1.2, 1.3, 1.42, 1.55];
+  /* Waffen, für 2D, 3D und Server.
+     d: Schaden je Kugel, p: Kugeln je Schuss, rate: Schüsse je Sekunde, rng: Reichweite, v: Tempo der Kugel
+     weit: ab welchem Teil der Reichweite der Schaden fällt, und auf welchen Teil
+     mag: Magazin, rel: Sekunden zum Nachladen, mit einzeln je Patrone
+     spr: Streuung als Winkel, auf: so viel davon kommt je Schuss dazu (1 ist STREU.mehr), genau: beim Zielen sitzt der
+     erste Schuss nach einer Pause genau in der Mitte
+     hoch, seit: Rückstoß in Grad je Schuss, zur: dieser Teil kehrt zurück. lauf: statt Zufall ein fester Weg zur Seite
+     als [bis zu diesem Schuss, Grad je Schuss]
+     fov: Zielfernrohr mit diesem Sichtfeld, fall: so stark sinkt die Kugel in 3D, in Stufen je Sekunde im Quadrat
+     len: Länge im Bild, blitz: Größe des Mündungsfeuers */
   const WP = {
-    pistole: { n: 'Pistole', d: 16, rate: 3.3, rng: 400, spr: 0.05, mag: 12, rel: 1.1, v: 950, len: 15 },
-    sturm: { n: 'Sturmgewehr', d: 14, rate: 6.5, rng: 480, spr: 0.07, mag: 25, rel: 1.7, v: 1050, len: 24 },
-    schrot: { n: 'Schrotflinte', d: 10, p: 7, rate: 1.15, rng: 240, spr: 0.19, mag: 5, rel: 1.9, v: 850, len: 21 },
-    fern: { n: 'Jagdgewehr', d: 80, rate: 0.75, rng: 840, spr: 0.004, mag: 3, rel: 2.1, v: 1700, len: 30 },
+    pistole: {
+      n: 'Pistole', d: 16, rate: 3.3, rng: 400, v: 950, weit: [0.5, 0.6], mag: 12, rel: 1.1,
+      spr: 0.05, auf: 0.4, genau: 1, hoch: 0.7, seit: 0.2, zur: 0.8, len: 15, blitz: 0.8,
+    },
+    sturm: {
+      n: 'Sturmgewehr', d: 14, rate: 6.5, rng: 480, v: 1050, weit: [0.5, 0.6], mag: 25, rel: 1.7,
+      spr: 0.07, auf: 0.1, genau: 1, hoch: 0.45, lauf: [[7, 0], [15, 0.28], [25, -0.3]], zur: 0.5, len: 24, blitz: 1,
+    },
+    schrot: {
+      n: 'Schrotflinte', d: 10, p: 7, rate: 1.15, rng: 240, v: 850, weit: [0.3, 0.35], mag: 5, rel: 0.42, einzeln: 1,
+      spr: 0.19, auf: 1, hoch: 2.8, seit: 0.5, zur: 0.9, len: 21, blitz: 1.7,
+    },
+    fern: {
+      n: 'Jagdgewehr', d: 80, rate: 0.75, rng: 840, v: 1700, weit: [0.5, 0.6], mag: 3, rel: 2.1,
+      spr: 0.004, auf: 1, genau: 1, hoch: 3.5, seit: 0.3, zur: 0.9, fov: 22, fall: 8, len: 30, blitz: 1.9,
+    },
     // gibt es nur beim Boss
-    koenig: { n: 'Königsblitz', d: 18, rate: 9, rng: 600, spr: 0.045, mag: 45, rel: 1.6, v: 1300, len: 32 },
+    koenig: {
+      n: 'Königsblitz', d: 18, rate: 9, rng: 600, v: 1300, weit: [0.5, 0.6], mag: 45, rel: 1.6,
+      spr: 0.045, auf: 0.07, hoch: 0.3, seit: 0.35, zur: 0.6, len: 32, blitz: 1.2,
+    },
   };
+  /* Streuung: Faktoren für Zielen, Ducken, Stehen, Laufen und in der Luft. mehr: so viel kommt im Dauerfeuer höchstens
+     dazu, zurueck: in so vielen Sekunden ist es wieder weg */
+  const STREU = { ziel: 0.5, duck: 0.8, steht: 0.7, lauf: 1, luft: 1.8, mehr: 0.6, zurueck: 0.35 },
+    PAUSE = 0.2, // so lange nach einem Schuss gilt es noch als Dauerfeuer
+    WECHSEL = 0.25; // Sekunden, bis eine andere Waffe schussbereit ist
   const NAMES = [
     'Turbotoast', 'Pixelkatze', 'Kaffeefahrt', 'Waldmeister', 'Sofakissen', 'Käptn Keks', 'Laserkohl', 'Zitronengras',
     'Brotdose', 'Nudelholz', 'Mondkalb', 'Wackelpudding', 'Blitzbirne', 'Gurkenglas', 'Knäckebrot', 'Kichererbse',
@@ -149,8 +179,8 @@ FN.werte = (() => {
   const WK = Object.keys(WP),
     KR = ['ph', 'wait', 'sh', 'x', 'y', 'r', 'nx', 'ny', 'nr', 'ox', 'oy', 'or'];
   return {
-    F, LV, RAR, RN, RM, WP, NAMES, COL, STORM, SDMG, R0, DAUER, modus, TEAM, ALLE, HILFE, BLUT, KRIECH, GANG, BI, EDGE,
-    REACH, STUFE, CELL, ROOF, CONT, ZELT, LAUB, TANNE, KAKTUS, TOT, PALME, STEIN, MOOS, RISS, HOLZ, BLUMEN, BLATT,
-    TRUHE, WK, KR,
+    F, LV, RAR, RN, RM, WP, STREU, PAUSE, WECHSEL, NAMES, COL, STORM, SDMG, R0, DAUER, modus, TEAM, ALLE, HILFE, BLUT,
+    KRIECH, GANG, BI, EDGE, REACH, STUFE, CELL, ROOF, CONT, ZELT, LAUB, TANNE, KAKTUS, TOT, PALME, STEIN, MOOS, RISS,
+    HOLZ, BLUMEN, BLATT, TRUHE, WK, KR,
   };
 })();

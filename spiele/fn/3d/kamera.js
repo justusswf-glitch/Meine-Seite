@@ -1,7 +1,7 @@
 'use strict';
 /* „Letzte Insel“ in 3D: die Kamera hinter der Figur und das Zielen durch die Bildmitte. K ist ihr Zustand. */
 FN.kamera = (() => {
-  const { STUFE } = FN.werte;
+  const { STUFE, WP } = FN.werte;
   const { at, hitBox, off } = FN.gelaende;
   const { auge, lebt, freund } = FN.leute;
   const { nach } = FN.bewegung;
@@ -12,10 +12,12 @@ FN.kamera = (() => {
     const g = FN.g;
     return ST.g === GAMES.fn && !!(g && g.d3);
   };
-  /* Kamera: Gier (yaw) und Neigung (pt) steuert man selbst, die Lage rechnet kamera3 */
+  /* Kamera: Gier (yaw) und Neigung (pt) steuert man selbst, die Lage rechnet kamera3. lupe: Sichtfeld des
+     Zielfernrohrs, solange man hindurchsieht, sonst 0. naeh: So viel kleiner als an der Mündung erscheint ein Winkel von
+     der Kamera aus, denn sie steht weiter hinten */
   const K = {
-    yaw: 0, pt: -0.15, zoom: false, fov: 68, cam: [0, 200, 0], dir: [1, 0, 0], re: [0, 0, 1], up: [0, 1, 0], vp: null,
-    lock: false, hit: 0, dmg: 0,
+    yaw: 0, pt: -0.15, zoom: false, lupe: 0, naeh: 1, fov: 68, cam: [0, 200, 0], dir: [1, 0, 0], re: [0, 0, 1],
+    up: [0, 1, 0], vp: null, lock: false,
   };
 
   const dirv = (y, p) => [Math.cos(p) * Math.cos(y), Math.sin(p), Math.cos(p) * Math.sin(y)];
@@ -30,8 +32,9 @@ FN.kamera = (() => {
     return false;
   }
   function kamera3(dt) {
-    const g = FN.g, p = g.p;
+    const g = FN.g, p = g.p, W = p.w[p.i];
     let F, ab = 155, sch = 38;
+    K.lupe = (K.zoom && g.mode === 'run' && !p.down && W && WP[W.k].fov) || 0;
     if (g.mode === 'fly' && g.plane) {
       const P = g.plane;
       F = [P.x, R.FLUGZ * STUFE + 90, P.y];
@@ -51,10 +54,15 @@ FN.kamera = (() => {
       F = [p.x, z + (p.down ? 44 : 93 - 30 * clamp(p.ho, 0, 1) - 12 * clamp(p.ho - 1, 0, 1)), p.y];
       ab = K.zoom ? 78 : 155;
       sch = K.zoom ? 30 : 38;
+      if (K.lupe) {
+        // durch das Zielfernrohr sieht man mit den Augen der Figur, knapp über dem Lauf
+        F[1] = z + R.mund(p) * STUFE + 6;
+        ab = sch = 0;
+      }
       // nach der Landung wieder nach vorn schauen
       if (p.grace > 9.2 && K.pt < -0.3) K.pt += (-0.22 - K.pt) * nach(4, dt);
     }
-    K.fov += ((K.zoom && g.mode === 'run' ? 44 : 68) - K.fov) * nach(12, dt);
+    K.fov += ((K.lupe || (K.zoom && g.mode === 'run' ? 44 : 68)) - K.fov) * nach(12, dt);
     const d = dirv(K.yaw, K.pt), re = [-Math.sin(K.yaw), 0, Math.cos(K.yaw)];
     /* Kamera hinter die Figur, aber nicht durch Wände und Hügel */
     let C = [F[0] - d[0] * ab + re[0] * sch, F[1] - d[1] * ab, F[2] - d[2] * ab + re[2] * sch];
@@ -75,7 +83,7 @@ FN.kamera = (() => {
     K.re = re;
   }
   /* Zielen: Strahl aus der Mitte des Bildes. Wo er etwas trifft, dahin zeigt die Waffe. */
-  function zielen() {
+  function zielen(dt) {
     const g = FN.g,
       p = g.p,
       C = K.cam,
@@ -104,8 +112,9 @@ FN.kamera = (() => {
     const T = [C[0] + d[0] * best, C[1] + d[1] * best, C[2] + d[2] * best],
       dx = T[0] - p.x,
       dz = T[2] - p.y,
-      hz = Math.hypot(dx, dz);
-    K.ziel = T;
+      hz = Math.hypot(dx, dz),
+      weg = Math.hypot(hz, T[1] - (p.z + R.mund(p)) * STUFE) - 30;
+    K.naeh += (clamp(weg / Math.max(1, best), 0.2, 1) - K.naeh) * nach(14, dt);
     if (hz < 70) {
       p.a = K.yaw;
       p.pt = K.pt;

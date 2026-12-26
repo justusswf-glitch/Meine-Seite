@@ -2,7 +2,7 @@
 /* „Letzte Insel“: Bewegung. Haltung, Ausdauer, Tempo, Klettern, Laufen in 2D, Rückstoß, Absprung und Landung. Die Werte
    dazu stehen in GANG in werte.js. 3D und Server benutzen dieselben Bausteine. Läuft auch auf dem Server. */
 FN.bewegung = (() => {
-  const { GANG, KRIECH, EDGE, WP } = FN.werte;
+  const { GANG, KRIECH, EDGE } = FN.werte;
   const { at, hitBox, inside, polar, H, wet } = FN.gelaende;
   const { melde } = FN.leute;
 
@@ -99,6 +99,7 @@ FN.bewegung = (() => {
     }
     if (eil && !ziel && !e.matt && vor > 0.5) {
       e.hal = 1;
+      e.rel = 0; // im Sprint lädt man nicht nach
       if (!luft) e.duck = false;
     } else e.hal = e.duck ? 2 : 0;
     return [
@@ -241,11 +242,10 @@ FN.bewegung = (() => {
     if (Math.hypot(e.kx, e.ky) < 25) e.kx = e.ky = 0;
   };
   const takt = (e, dt) => {
-    e.cd -= dt;
     e.bcd -= dt;
     e.hit -= dt;
     e.hop -= dt;
-    if (e.rel > 0 && (e.rel -= dt) <= 0 && e.w[e.i]) e.w[e.i].m = WP[e.w[e.i].k].mag;
+    FN.schuss.griff(e, dt);
     stoss(e, dt);
   };
   /* Flugzeug zieht durch, die Gegner springen über ihren Zielen ab */

@@ -107,8 +107,16 @@ test('Letzte Insel: jeder Klang am Mischpult', () => {
       for (const hal of [0, 1, 2]) hoere(`step ${hal}`, () => sfx.step({ ...da, hal }));
       continue;
     }
-    /* Die meisten Klänge wollen einen Ort, diese fünf eine Zahl */
-    const ohneOrt = !sfx[k].length || /^(mark|chest|take|click|load)$/.test(k);
+    if (k === 'mark') {
+      for (const art of ['schild', 'koerper', 'kopf']) hoere(`mark ${art}`, () => sfx.mark(art));
+      continue;
+    }
+    if (k === 'chip') {
+      for (const m of ['holz', 'stein', 'metall', 'stoff']) hoere(`chip ${m}`, () => sfx.chip(da, m));
+      continue;
+    }
+    /* Die meisten Klänge wollen einen Ort, diese vier eine Zahl */
+    const ohneOrt = !sfx[k].length || /^(chest|take|click|load)$/.test(k);
     for (const zahl of [1, 4]) hoere(`${k} ${zahl}`, () => sfx[k](ohneOrt ? zahl : da, zahl));
   }
   assert.deepEqual(r.TEST.fehler, []);

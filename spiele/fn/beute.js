@@ -40,10 +40,9 @@ FN.beute = (() => {
           continue;
         }
         if (g.on) continue;
-        if (f >= 0) {
-          p.w[f] = o.w;
-          if (!p.w[p.i] || o.w.r > 4) p.i = f;
-        } else p.w[same] = o.w;
+        const j = f >= 0 ? f : same;
+        if (j === p.i || !p.w[p.i] || o.w.r > 4) FN.schuss.wechsle(p, j, o.w);
+        else p.w[j] = o.w;
       } else if (o.k === 'kr') p.crown = true;
       else if (o.k === 'sh' && p.sh < 100) p.sh = Math.min(100, p.sh + (o.big ? 100 : 50));
       else if (o.k === 'hp' && p.hp < 100) p.hp = Math.min(100, p.hp + (o.big ? 100 : 45));
@@ -57,9 +56,8 @@ FN.beute = (() => {
   }
   const tausch = (p, o) => {
     const old = p.w[p.i];
-    p.w[p.i] = o.w;
+    FN.schuss.wechsle(p, p.i, o.w);
     o.w = old;
-    p.rel = 0;
     melde('it', o);
   };
   /* Truhe öffnen: in der Burg liegt Besseres, in der Schatztruhe das Beste */

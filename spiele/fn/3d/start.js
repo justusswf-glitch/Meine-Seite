@@ -256,8 +256,7 @@ FN.start3 = (() => {
     K.pt = -0.22;
     K.zoom = false;
     K.fov = 68;
-    K.hit = 0;
-    K.dmg = 0;
+    K.naeh = 1;
     EIN.fire = EIN.klick = EIN.feuerT = EIN.spring = false;
     EIN.stick = EIN.look = null;
     autoNeu();

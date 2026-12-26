@@ -5,11 +5,11 @@
    z ist wie in 2D die Höhe der Füße in Stufen, vz die Geschwindigkeit nach oben in Stufen je Sekunde. Eine Stufe ist im
    Bild STUFE Einheiten hoch. */
 FN.hoehe = (() => {
-  const { LV, GANG, STUFE } = FN.werte;
-  const { H, inPoly, wet, at, hitBox, inside } = FN.gelaende;
+  const { LV, GANG, STUFE, WP } = FN.werte;
+  const { H, inPoly, wet, at, hitBox, inside, polar } = FN.gelaende;
   const { melde, hurt } = FN.leute;
   const { shove, gleiten, fallSchaden, kehrt, zieh, haltung, schwung, hinauf, tritt } = FN.bewegung;
-  const { dick } = FN.schuss;
+  const { dick, wucht } = FN.schuss;
 
   // RS: so weit darf die Mitte neben etwas sein, auf dem man steht
   const GRAV = 18,
@@ -444,13 +444,17 @@ FN.hoehe = (() => {
     sicht: sicht3,
     muendung: e => e.z + mund(e),
     ring: e => e.z + 0.55, // Brusthöhe: Wer im richtigen Moment springt, fliegt darüber
-    streu: (spr, q) => rnd(-1, 1) * spr * q * 0.6,
+    // p Kugeln: eine in der Mitte, die anderen im Ring abwechselnd halb und ganz außen, ein wenig gedreht
+    strahl: (i, p, q, w) =>
+      p && !i ? [0, 0] : p ? polar((i * TAU) / (p - 1) + (w / TAU - 0.5) * 0.4, i % 2 ? q : q / 2) : polar(w, q),
+    zug: K => K.fall || 0,
     sende() {}, // im Browser setzt 3d/online.js die richtige Meldung ein
-    // zur Brust des Ziels
+    // zur Brust des Ziels, und so viel höher, wie die Kugel unterwegs sinkt
     neige(e, tg, d, l, err, m) {
-      const p =
-        Math.atan2((tg.z + hoehe(tg) * 0.62 + (tg.vz || 0) * l * 0.4 - e.z - mund(e)) * STUFE, Math.max(1, d)) +
-        err * 0.5;
+      const K = e.w[e.i] && WP[e.w[e.i].k],
+        mehr = K && K.fall ? (K.fall * (d / K.v) ** 2) / 2 : 0,
+        ziel = tg.z + hoehe(tg) * 0.62 + (tg.vz || 0) * l * 0.4 + mehr,
+        p = Math.atan2((ziel - e.z - mund(e)) * STUFE, Math.max(1, d)) + err * 0.5;
       e.pt = (e.pt || 0) + clamp(p - (e.pt || 0), -m, m);
     },
     haelt(o, x, y, z) {
@@ -464,7 +468,7 @@ FN.hoehe = (() => {
     // Kopftreffer statt Vorteil von oben. Die Zahl steigt dort auf, wo die Kugel traf
     wunde(b, e, z) {
       const kopf = !e.down && b.z > z + hoehe(e) * KOPF, n = FN.g.txt.length;
-      hurt(e, b.d * (kopf ? KOPFX / 1.2 : 1), b.o, b.x, b.y, kopf);
+      hurt(e, wucht(b) * (kopf ? KOPFX / 1.2 : 1), b.o, b.x, b.y, kopf);
       for (let j = n; j < FN.g.txt.length; j++) FN.g.txt[j].z = b.z;
     },
   };

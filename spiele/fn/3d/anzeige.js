@@ -8,6 +8,8 @@ FN.anzeige3 = (() => {
   const { K } = FN.kamera;
   const { FP, fpsBox } = FN.tempo;
   const { EIN } = FN.eingabe;
+  const { visier, fernrohr } = FN.visier;
+  const { streuung } = FN.schuss;
   const R = FN.hoehe;
 
   function proj(x, y, z) {
@@ -26,7 +28,13 @@ FN.anzeige3 = (() => {
     if (g.mode === 'fly' || g.mode === 'fall') orte(c);
     namen3(c);
     zahlen(c);
-    if ((g.mode === 'run' || g.mode === 'fall') && !g.big && !g.p.down) fadenkreuz(c, g);
+    if ((g.mode === 'run' || g.mode === 'fall') && !g.big && !g.p.down) {
+      /* brenn: Bildpunkte je Einheit Winkel. Das Fadenkreuz ist so weit offen, wie Schüsse gerade abweichen können */
+      const W = g.p.w[g.p.i], brenn = h / 2 / Math.tan((K.fov * Math.PI) / 360);
+      if (K.lupe) fernrohr(c, WP[W.k], brenn);
+      const weite = K.lupe ? null : g.mode === 'fall' ? 0 : W ? Math.tan(streuung(g.p)) * brenn * K.naeh : null;
+      visier(c, w / 2, h / 2, weite);
+    }
     if (EIN.stick) {
       c.globalAlpha = 0.5;
       c.lineWidth = 3;
@@ -143,54 +151,6 @@ FN.anzeige3 = (() => {
       }
     }
     c.globalAlpha = 1;
-  }
-  /* Fadenkreuz: öffnet sich mit der Streuung der Waffe und beim Laufen, Treffer zeigt ein X */
-  function fadenkreuz(c, g) {
-    const p = g.p,
-      W = p.w[p.i],
-      x = ST.w / 2,
-      y = ST.h / 2,
-      f = ST.h / 2 / Math.tan((K.fov * Math.PI) / 360),
-      sp = W ? WP[W.k].spr * (p.mv && p.gr ? 1 : 0.6) : 0,
-      o = g.mode === 'fall' ? 0 : Math.max(5, Math.tan(sp) * f);
-    const L = (a, b, e, h, col, wd) => {
-      c.strokeStyle = col;
-      c.lineWidth = wd;
-      c.beginPath();
-      c.moveTo(a, b);
-      c.lineTo(e, h);
-      c.stroke();
-    };
-    c.lineCap = 'round';
-    for (const [col, wd] of [['#0b1636cc', 4.5], ['#ffffff', 2]]) {
-      if (W || g.mode === 'fall') {
-        L(x - o - 9, y, x - o, y, col, wd);
-        L(x + o, y, x + o + 9, y, col, wd);
-        L(x, y - o - 9, x, y - o, col, wd);
-        L(x, y + o, x, y + o + 9, col, wd);
-      }
-      c.fillStyle = col;
-      c.beginPath();
-      c.arc(x, y, wd * 0.8, 0, TAU);
-      c.fill();
-    }
-    if (K.hit > 0) {
-      const k = 7 + K.hit * 20;
-      for (const [col, wd] of [['#0b1636', 5], ['#ff4d6d', 2.6]]) {
-        L(x - k, y - k, x - k * 0.45, y - k * 0.45, col, wd);
-        L(x + k, y - k, x + k * 0.45, y - k * 0.45, col, wd);
-        L(x - k, y + k, x - k * 0.45, y + k * 0.45, col, wd);
-        L(x + k, y + k, x + k * 0.45, y + k * 0.45, col, wd);
-      }
-    }
-    if (p.rel > 0) {
-      c.strokeStyle = '#ffffffcc';
-      c.lineWidth = 3;
-      c.beginPath();
-      c.arc(x, y, 20, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - p.rel / WP[W ? W.k : 'pistole'].rel));
-      c.stroke();
-    }
-    c.lineCap = 'butt';
   }
   return { overlay };
 })();

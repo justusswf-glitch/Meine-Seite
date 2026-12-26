@@ -15,7 +15,6 @@ FN.online3 = (() => {
     ort: e => [
       Math.round(e.x), Math.round(e.y), Math.round(e.z * 100), winkel(e.a), Math.round((e.pt || 0) * 1000),
     ],
-    strahlen: (s, sv) => s.flatMap((d, i) => [Math.round(d * 1000), Math.round((sv[i] || 0) * 1000)]),
     lage: ([, x, y, z, a, pt, ...r]) => [[x, y, a / 1000, z / 100, pt / 1000], ...r],
     taucht(e) {
       e.zv = e.z;
@@ -40,7 +39,7 @@ FN.online3 = (() => {
     },
   });
   const post3 = {
-    f(id, x, y, z, a, pt, k, r, ...q) {
+    f(id, x, y, z, a, pt, k, r, q, w) {
       const e = wer(id);
       if (!e) return;
       if (e.wait) {
@@ -50,12 +49,7 @@ FN.online3 = (() => {
       }
       e.a = a / 1000;
       e.pt = pt / 1000;
-      const s = [], sv = [];
-      for (let i = 0; i + 1 < q.length; i += 2) {
-        s.push(q[i] / 1000);
-        sv.push(q[i + 1] / 1000);
-      }
-      salve(e, x, y, z / 100, WK[k], r, s, sv, e.mensch ? 1 : 0.4);
+      salve(e, x, y, z / 100, WK[k], r, q / 1000, w / 1000, e.mensch ? 1 : 0.4);
     },
     zurueck(x, y, z) {
       const p = FN.g.p;

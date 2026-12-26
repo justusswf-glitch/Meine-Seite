@@ -9,6 +9,7 @@ FN.eingabe = (() => {
   const { weiter } = FN.spiel;
   const { K, aktiv } = FN.kamera;
   const { FP } = FN.tempo;
+  const { gegen } = FN.rueckstoss;
 
   const G = GAMES.fn, O = Object.assign({}, G);
   // Feuertaste gehalten oder eben gedrückt, Feuer- und Sprungknopf, linker und rechter Daumen, wann die Maus frei wurde
@@ -175,18 +176,20 @@ FN.eingabe = (() => {
         EIN.look.x = x;
         EIN.look.y = y;
         EIN.look.weg += Math.abs(dx) + Math.abs(dy);
-        dreh(dx * 0.0062, dy * 0.0052);
+        const k = K.lupe ? 0.35 : 1;
+        dreh(dx * 0.0062 * k, dy * 0.0052 * k);
       }
       return;
     }
     if (!K.lock && !(K.frei && e.buttons)) return;
-    const k = (K.zoom ? 0.0013 : 0.0022) * (K.lock ? 1 : 1.6);
+    const k = (K.lupe ? 0.0007 : K.zoom ? 0.0013 : 0.0022) * (K.lock ? 1 : 1.6);
     dreh((e.movementX || 0) * k, (e.movementY || 0) * k);
     knoepfe(e);
   };
   const dreh = (dx, dy) => {
     K.yaw = (((K.yaw + dx) % TAU) + TAU) % TAU;
     K.pt = clamp(K.pt - dy, -1.25, 1.05);
+    gegen(-dy, dx);
   };
   G.up = function (x, y, e) {
     if (!aktiv()) return O.up.call(G, x, y, e);

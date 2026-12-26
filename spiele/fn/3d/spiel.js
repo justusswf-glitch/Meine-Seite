@@ -13,6 +13,7 @@ FN.spiel3 = (() => {
   const { K, kamera3, zielen } = FN.kamera;
   const { bild3 } = FN.szene;
   const { FP, messen } = FN.tempo;
+  const { takt: rueck } = FN.rueckstoss;
   const { lauf, EIN, hilfeZiel, los } = FN.eingabe;
   const { overlay } = FN.anzeige3;
   const R = FN.hoehe;
@@ -36,7 +37,6 @@ FN.spiel3 = (() => {
   }
   function update3(dt) {
     const g = FN.g, p = g.p;
-    K.hit -= dt;
     g.ohr = [-Math.sin(K.yaw), Math.cos(K.yaw)];
     const m = lauf();
     let kam = false;
@@ -60,17 +60,20 @@ FN.spiel3 = (() => {
       const hilf = helfen(p);
       if (hilf) m.x = m.y = 0;
       const feuert = (EIN.fire || EIN.klick || EIN.feuerT) && !!p.w[p.i] && !hilf;
-      g.zielt = K.zoom;
+      p.zielt = K.zoom;
       const ox = p.x,
         oy = p.y,
         b = R.walk3(p, ...gang(p, m.x, m.y, eilig(m) && !feuert, K.zoom, dt), dt, EIN.spring && !p.down && !hilf);
       EIN.spring = false;
       if (!bewegt(p, b, ox, oy, dt)) return;
       glatt(p, dt);
+      const [hoch, seit] = rueck(p.her, dt);
+      K.pt = clamp(K.pt + hoch, -1.25, 1.05);
+      K.yaw += seit;
       kamera3(dt);
       kam = true;
       if (ST.touch) hilfeZiel(dt);
-      zielen();
+      zielen(dt);
       if (feuert) shoot(p);
       EIN.klick = false;
       nehmen(p, dt);
@@ -80,10 +83,6 @@ FN.spiel3 = (() => {
     funken(dt);
     for (const e of g.men) if (e !== p) glatt(e, dt);
     if (g.mode !== 'run') glatt(p, dt);
-    if ((p.dmg || 0) > K.dmg + 0.01) {
-      K.hit = 0.16;
-    }
-    K.dmg = p.dmg || 0;
     ambient(dt);
     ortschaft(dt);
     hud();

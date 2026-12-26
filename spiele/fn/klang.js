@@ -78,9 +78,21 @@ FN.klang = (() => {
         ns(0.04, 0.06, 1600, { ...o, wait: i });
       }
     },
-    chip(o) {
-      ns(0.05, 0.05, 1400, { at: o, r: 600 });
-      tn(240, 140, 0.05, 'square', 0.018, { at: o, r: 600 });
+    /* Einschlag, je nach Material (MATERIAL in effekte.js) */
+    chip(o, m) {
+      const q = { at: o, r: 600 };
+      if (m === 'stein') {
+        ns(0.05, 0.05, 3400, { ...q, ft: 'highpass' });
+        tn(620, 260, 0.05, 'triangle', 0.03, q);
+      } else if (m === 'metall') {
+        ns(0.03, 0.05, 4200, { ...q, ft: 'highpass' });
+        tn(1850, 1790, 0.24, 'triangle', 0.03, q);
+        tn(2960, 2890, 0.16, 'sine', 0.018, q);
+      } else if (m === 'stoff') ns(0.09, 0.07, 520, { ...q, to: 240 });
+      else {
+        ns(0.05, 0.05, 1400, q);
+        tn(240, 140, 0.05, 'square', 0.018, q);
+      }
     },
     crash(o) {
       ns(0.35, 0.13, 2400, { at: o, r: 800, to: 260 });
@@ -90,8 +102,16 @@ FN.klang = (() => {
       tn(190, 90, 0.07, 'square', 0.05, { at: o });
       ns(0.05, 0.06, 1500, { at: o });
     },
-    mark(s) {
-      s ? tn(950, 1500, 0.05, 'triangle', 0.05) : tn(1500, 1250, 0.035, 'square', 0.022);
+    /* Eigener Treffer: am Schild, am Körper, am Kopf. Wer jemanden ausschaltet, hört frag */
+    mark(art) {
+      if (art === 'schild') tn(950, 1500, 0.05, 'triangle', 0.05);
+      else if (art === 'kopf') {
+        tn(1900, 2350, 0.05, 'triangle', 0.055);
+        tn(2850, 2800, 0.12, 'sine', 0.035, { wait: 0.04 });
+      } else {
+        ns(0.025, 0.05, 2400, { ft: 'bandpass', q: 1.5 });
+        tn(1500, 1250, 0.035, 'triangle', 0.035);
+      }
     },
     glass(o) {
       ns(0.28, 0.07, 5200, { at: o, r: 900, ft: 'highpass' });
@@ -144,6 +164,11 @@ FN.klang = (() => {
       ns(0.04, 0.07, 1500, { ft: 'bandpass', q: 2, wait: d * 0.5 });
       ns(0.03, 0.1, 3000, { ft: 'bandpass', q: 2, wait: d - 0.08 });
       tn(380, 620, 0.05, 'square', 0.02, { wait: d - 0.06 });
+    },
+    /* Eine Patrone in die Schrotflinte */
+    patrone() {
+      ns(0.04, 0.1, 1700, { ft: 'bandpass', q: 2 });
+      tn(210, 330, 0.05, 'triangle', 0.05, { wait: 0.03 });
     },
     jump() {
       ns(0.7, 0.12, 600, { to: 1800, ft: 'bandpass' });

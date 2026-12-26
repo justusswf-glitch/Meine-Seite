@@ -9,7 +9,12 @@ SV.fn_bewegung = (() => {
   const { H, wet, inside, at, hitBox } = FN.gelaende;
   const { hurt } = FN.leute;
   const { shove, fallSchaden } = FN.bewegung;
+  const { geladen } = FN.schuss;
   const F3 = FN.hoehe, G = Math.round;
+  /* Was im Browser schon fertig geladen ist, braucht hier vielleicht noch einen Augenblick */
+  const knapp = e => {
+    if (e.rel > 0 && e.rel < 0.16) geladen(e);
+  };
   /* Haltung übernehmen (0 aufrecht, 1 Sprint, 2 geduckt, 3 rutscht, 4 zieht sich hoch) und damit das Höchsttempo: das
      aus der Tabelle und ein Zehntel dazu. Was ungleichmäßig ankommt, gleicht der Vorrat aus.
      Ohne Ausdauer gibt es keinen Sprint, gerutscht wird nur aus dem Sprint heraus und nicht endlos. Die Ausdauer zählt
@@ -30,6 +35,11 @@ SV.fn_bewegung = (() => {
       p.weg.nimm(0);
       p.weg.r = TEMPO[h] * (e.crown ? B.krone : 1) * 1.1;
       e.hal = h;
+      if (h === 1) {
+        // im Sprint bricht das Nachladen ab
+        knapp(e);
+        e.rel = 0;
+      }
     };
   /* Neue Stelle annehmen, wenn sie zu Fuß oder am Schirm erreichbar ist und nicht in einer Wand liegt */
   const gehe = (p, e, x, y, a) => {
@@ -324,5 +334,5 @@ SV.fn_bewegung = (() => {
     if (sturz) hurt(e, sturz, null);
     return true;
   };
-  return { halt, stelle, gehe, gehe3 };
+  return { halt, stelle, gehe, gehe3, knapp };
 })();

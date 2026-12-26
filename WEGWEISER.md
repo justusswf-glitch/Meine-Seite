@@ -54,6 +54,10 @@ Pfade stehen hier immer vollständig, `tests/wegweiser.test.js` prüft, dass es 
 | Ich will … ändern | Datei |
 |---|---|
 | eine Waffe | `WP` in `spiele/fn/werte.js`, Bild in `spiele/fn/2d/figuren.js` und `spiele/fn/3d/modelle.js`, Klang in `spiele/fn/klang.js` |
+| Streuung, Schaden nach Entfernung, Nachladen, Waffenwechsel | `STREU` und `WP` in `spiele/fn/werte.js`, gerechnet wird in `spiele/fn/schuss.js`. `grenzen` sagt dem Server, wie weit ein Schuss abweichen darf |
+| Rückstoß | `hoch`, `seit`, `lauf` und `zur` in `WP`, wie schnell er kommt und geht in `spiele/fn/rueckstoss.js` |
+| Fadenkreuz, Trefferzeichen, Zielfernrohr | `spiele/fn/visier.js` |
+| Einschläge je Material | `MATERIAL` und `SPLITTER` in `spiele/fn/effekte.js`, Klang `chip` in `spiele/fn/klang.js` |
 | Tempo, Sprung, Gleiter, Ausdauer | `GANG` in `spiele/fn/werte.js`, sonst nirgends |
 | wie man läuft, klettert, gleitet | `spiele/fn/bewegung.js`, mit Höhe `spiele/fn/3d/hoehe.js` |
 | Farben von Bäumen, Holz, Truhen, Landschaften | `spiele/fn/werte.js` (`LAUB`, `HOLZ`, `TRUHE`, `BI` …), für 2D und 3D zugleich |
@@ -115,7 +119,7 @@ Von Justus so entschieden.
 - **Schriften:** nur freie, nie die Originale aus den Spielen. Sie kommen von Google Fonts und jsDelivr. Minecraft behält Jersey, Monocraft war fehlerhaft und wurde zurückgenommen.
 - **Technik:** Auch 3D ist selbst geschrieben (WebGL2). C++/WebAssembly und three.js wurden geprüft und verworfen. Einzige Ausnahme von „keine Bilddateien“ sind die zwei Skins von Justus, sie stehen als Text in `SKINS` in `spiele/mc/figuren.js`.
 - **Battlefront:** Wellen im Koop sind schwerer als allein, Bosse sollen fordern. Der Tages-Einsatz ist für alle gleich, also nur der eigene Zufall mit fester Saat, `Math.random` höchstens für Optik. Ein verpasster Tag beendet die Serie, Frist ist 0 Uhr deutscher Zeit.
-- **Letzte Insel:** 2D bleibt, wie es ist, 3D kommt dazu. Beide haben eigene Online-Räume, aber dieselbe Bestenliste und dieselben Erfolge. Wer zu dritt Squad spielt, trifft trotzdem auf volle Squads. Bäume sparsam setzen, sie stören im Kampf. Jedes neue Ding auf der Insel braucht auch ein 3D-Modell. In 3D sind Licht und die FPS-Anzeige Justus besonders wichtig.
+- **Letzte Insel:** Mechanik und Spielgefühl so nah wie möglich am Vorbild, Aussehen und Inhalte eigenständig: nichts aus Fortnite übernehmen oder nachbauen. Waffen und Regeln gelten in 2D und 3D gleich, Zeiten hängen an `dt` und fühlen sich bei 30, 60 und 144 Bildern gleich an. In 2D bewegt sich der Mauszeiger nie von selbst. Beide haben eigene Online-Räume, aber dieselbe Bestenliste und dieselben Erfolge. Wer zu dritt Squad spielt, trifft trotzdem auf volle Squads. Bäume sparsam setzen, sie stören im Kampf. Jedes neue Ding auf der Insel braucht auch ein 3D-Modell. In 3D sind Licht und die FPS-Anzeige Justus besonders wichtig.
 - **Minecraft:** Es orientiert sich am Original. Umgebungsgeräusche laufen nur in der passenden Landschaft, Brandung nur am offenen Meer. Jedes Tier und Monster hat eine eigene Stimme, jeder Klang gehört zu genau einem Lautstärkeregler. Kein Starthaus und kein „Zuhause“ mehr, stattdessen X und Y. Fortschritte zählen je Welt. Auf Deutsch heißt das Spiel „Meine Kraft“, auf Englisch „Minecraft“, der Titel des Tabs bleibt.
 - **Original-Dateien:** Mojang erlaubt nicht, Texturen, Klänge oder Schriften aus Minecraft weiterzugeben. Sie kommen nur vom Rechner des Spielers und bleiben in seinem Browser (IndexedDB). Nichts davon, auch kein Texturpaket, gehört ins Repository, auf den Server, in Tests oder zu anderen Spielern. Unser eigenes Paket heißt „Tiefbau-Texturen“, nie mit „Minecraft“ im Namen, und enthält nur selbst Gemaltes, das prüft ein Test in `tests/mcregeln.test.js`.
 - **Online:** Pause oder ein Tab-Wechsel hält das Spiel nicht an, der Server läuft weiter.

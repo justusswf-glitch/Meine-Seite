@@ -162,6 +162,8 @@ FN.leute = (() => {
   function person(n, c, o = {}) {
     return {
       n, c, x: 0, y: 0, z: 0, a: rnd(0, TAU), hp: 100, sh: 0, w: [null, null, null], i: 0, cd: 0, rel: 0, wood: 20,
+      // her: Sekunden seit dem letzten Schuss, nr: der wievielte im Dauerfeuer, blu: Streuung daraus, 0 bis 1
+      her: 9, nr: 0, blu: 0, zielt: false,
       bcd: 0, walk: rnd(0, 9), hit: 0, k: 0, chop: 0, hop: 0, cl: 0, sd: 0, air: 0, grace: 0, ruhe: 9, kx: 0, ky: 0,
       tm: -1, lx: 0, ly: 0, hal: 0, ho: 0, duck: false, puste: GANG.ausdauer, kl: null, ...o,
     };

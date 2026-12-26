@@ -1,7 +1,7 @@
 'use strict';
 /* „Letzte Insel“ in 2D: setzt ein Bild der laufenden Runde zusammen. */
 FN.bild = (() => {
-  const { F, BI, STORM, WP, BLATT } = FN.werte;
+  const { F, BI, STORM, BLATT } = FN.werte;
   const { off } = FN.gelaende;
   const { auge, freund } = FN.leute;
   const { shade, spr, rect, disc, poly, frac, blades } = FN.zeichnen;
@@ -11,6 +11,9 @@ FN.bild = (() => {
   const { thing, DEC, chest, item } = FN.dinge;
   const { schrift, namen, karte } = FN.karte;
   const { lobby } = FN.lobby;
+  const { visier, zeichen } = FN.visier;
+  const { streuung } = FN.schuss;
+  const { lage } = FN.rueckstoss;
 
   /* Niedrige Dinge liegen unter den Figuren, hohe (Bäume, Dächer, Türme) darüber */
   const HOCH = { tree: 1, house: 1, tower: 1, mill: 1, leucht: 1 };
@@ -386,6 +389,7 @@ FN.bild = (() => {
         c.save();
         c.translate(f.x, f.y);
         c.rotate(f.a);
+        c.scale(f.s, f.s);
         poly(c, [[-4, -6], [16, 0], [-4, 6], [2, 0]], '#fff6b0');
         c.restore();
       } else if (f.k === 'ring') {
@@ -421,6 +425,7 @@ FN.bild = (() => {
         c.save();
         c.translate(f.x, f.y);
         c.rotate(f.a);
+        c.scale(f.s || 1, f.s || 1);
         c.fillStyle = f.c;
         c.fillRect(-5, -3, 10, 6);
         c.restore();
@@ -490,16 +495,15 @@ FN.bild = (() => {
       return;
     }
     if (g.mode === 'run' && mouse.on && !ST.touch) {
-      const W = g.p.w[g.p.i], r = W && WP[W.k].p ? 20 : 12;
-      c.strokeStyle = '#fff';
-      c.lineWidth = 3;
-      c.beginPath();
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        c.moveTo(mouse.x + dx * r * 0.55, mouse.y + dy * r * 0.55);
-        c.lineTo(mouse.x + dx * (r + 6), mouse.y + dy * (r + 6));
-      }
-      c.stroke();
-    }
+      /* So weit geöffnet, wie Schüsse neben der Maus landen können. Der Rückstoß dreht den Schuss von ihr weg, der
+         gelbe Punkt zeigt, wohin er jetzt geht */
+      const p = g.p,
+        px = (p.x - C.x) * s + w / 2,
+        py = (p.y - C.y) * s + h / 2,
+        weg = Math.hypot(mouse.x - px, mouse.y - py);
+      visier(c, mouse.x, mouse.y, p.w[p.i] ? Math.tan(streuung(p)) * weg : 8);
+      if (Math.abs(lage().winkel) > 0.004) disc(c, ...off(px, py, p.a, weg), 3, '#ffe500');
+    } else if (g.marke) zeichen(c, (g.marke.x - C.x) * s + w / 2, (g.marke.y - C.y) * s + h / 2);
     if (stick) {
       c.globalAlpha = 0.5;
       c.strokeStyle = '#fff';

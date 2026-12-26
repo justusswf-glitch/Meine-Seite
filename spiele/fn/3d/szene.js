@@ -11,6 +11,7 @@ FN.szene = (() => {
   const { farbe } = FN.modelle;
   const { modelle, FERN } = FN.welt;
   const { K } = FN.kamera;
+  const { ruck, greift } = FN.rueckstoss;
   const R = FN.hoehe;
 
   /* ---------- Kopien sammeln ---------- */
@@ -107,7 +108,7 @@ FN.szene = (() => {
   };
 
   /* ---------- Das Bild einer Runde zusammenstellen ----------
-     K: Kamera {cam,re,up,fx,fz,kc,t}, fig(e): wie eine Figur gerade aussieht [x,y,z,gier,neigung,bits,schritt,größe]
+     K: Kamera {cam,re,up,fx,fz,kc,t,lupe}, fig(e): wie eine Figur gerade aussieht [x,y,z,gier,neigung,bits,schritt,größe]
      oder null */
   function szene(g, K) {
     const I = g.I,
@@ -309,7 +310,8 @@ FN.szene = (() => {
         dy = b.vy || 0,
         dz = (b.vz || 0) * STUFE,
         l = Math.hypot(dx, dy, dz) || 1,
-        n = Math.min(90, (b.gone || 0) + 90) / l,
+        // die Spur ist nie länger als der Weg der Kugel, sonst reichte sie hinter die Waffe
+        n = Math.min(90, b.w ? b.w.rng - b.l : 90) / l,
         col = hx(b.c || '#ffffff', b.k ? 4 : 2.6);
       if (!vis(b.x, b.y, 100, 2600)) continue;
       spur(K, [b.x - dx * n, z - dz * n, b.y - dy * n], [b.x, z, b.y], b.gross ? 9 : b.k ? 5 : 3.2, col, 0);
@@ -317,15 +319,18 @@ FN.szene = (() => {
     for (const f of g.fx) {
       const u = f.l / f.m;
       if (f.k === 'muz') {
+        // das eigene Mündungsfeuer verdeckte sonst das ganze Zielfernrohr
+        if (K.lupe && Math.hypot(f.x - cx, f.y - cz) < 60) continue;
         const z = (f.z != null ? f.z : H(f.x, f.y) + 0.7) * STUFE;
-        tafel(K, f.x, z, f.y, 26 * u + 10, [4 * u, 3.2 * u, 1.6 * u], 0, 0);
-        L.push([f.x, z, f.y, 190, 4.5 * u, 3.4 * u, 1.6 * u]);
+        tafel(K, f.x, z, f.y, (26 * u + 10) * f.s, [4 * u, 3.2 * u, 1.6 * u], 0, 0);
+        L.push([f.x, z, f.y, 190 * Math.sqrt(f.s), 4.5 * u, 3.4 * u, 1.6 * u]);
       } else if (f.k === 'ring') {
         const z = H(f.x, f.y) * STUFE + 2, r = f.s * (1 - u) + 10;
         liegend(f.x, z, f.y, r + 8, hx(f.c || '#ffffff', 1.6 * u), 0, 1);
       } else if (f.k === 'conf') {
-        const z = H(f.x, f.y) * STUFE + 6 + 40 * u * u;
-        tafel(K, f.x, z, f.y, 4, hx(f.c || '#ffffff', 1.1), Math.min(1, u * 2), 4);
+        // mit eigener Höhe fällt es von dort herunter (Splitter, Hülsen)
+        const z = f.z != null ? f.z * STUFE - 34 * (1 - u) ** 2 : H(f.x, f.y) * STUFE + 6 + 40 * u * u;
+        tafel(K, f.x, z, f.y, 4 * (f.s || 1), hx(f.c || '#ffffff', 1.1), Math.min(1, u * 2), 4);
       } else if (f.k === 'staub') {
         const z = H(f.x, f.y) * STUFE + 6 + 16 * (1 - u);
         tafel(K, f.x, z, f.y, f.s * (3 - u), hx(f.c, 0.7), u * 0.35, 0);
@@ -367,7 +372,7 @@ FN.szene = (() => {
      Höhe kommt aus der Flugzeit. */
   function figurLage(e) {
     const g = FN.g;
-    if (e === g.p && g.mode === 'fly') return null;
+    if (e === g.p && (g.mode === 'fly' || K.lupe)) return null;
     let z = e.zv ?? e.z ?? 0, b = 0;
     const dx = e.x - K.cam[0], dz = e.y - K.cam[2], d2 = dx * dx + dz * dz, fr = g.tg > 1 && freund(e, g.p);
     if (d2 > (fr ? 3e3 : 1500) ** 2 && e !== g.p) return null;
@@ -386,7 +391,9 @@ FN.szene = (() => {
     if (e.boss) b |= 4;
     if (e.w && e.w[e.i]) b |= 16;
     const s = e.boss ? 1.9 : e.wache ? 1.15 : 1;
-    return [e.x, z * STUFE, e.y, e.a, e.pt || 0, b, e.mv && e.gr !== false ? e.walk * 11 : 0, s, e.ho];
+    // beim Schuss schlägt die Waffe hoch, nach einem Wechsel kommt sie von unten
+    const pt = (e.pt || 0) + 0.2 * ruck(e) - 1.1 * greift(e);
+    return [e.x, z * STUFE, e.y, e.a, pt, b, e.mv && e.gr !== false ? e.walk * 11 : 0, s, e.ho];
   }
   function bild3() {
     const g = FN.g, W = FN.welt.W;
@@ -406,7 +413,7 @@ FN.szene = (() => {
       fx = d[0] / hl,
       fz = d[2] / hl,
       kc = Math.cos(Math.min(1.5, Math.atan((Math.tan(fov / 2) * w) / h) + 0.25));
-    const sc = szene(g, { cam: C, re, up, fx, fz, kc, t: FN.t, fig: figurLage }),
+    const sc = szene(g, { cam: C, re, up, fx, fz, kc, t: FN.t, lupe: K.lupe, fig: figurLage }),
       Z = W.zeit,
       st = g.st,
       p = auge() || g.p,

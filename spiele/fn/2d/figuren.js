@@ -3,6 +3,7 @@
 FN.figuren = (() => {
   const { WP, RAR } = FN.werte;
   const { poly, rect, disc, crown } = FN.zeichnen;
+  const { ruck, greift } = FN.rueckstoss;
 
   function gun(c, k, r, x = 0) {
     const L = WP[k].len;
@@ -116,8 +117,12 @@ FN.figuren = (() => {
     const W = e.w[e.i];
     c.fillStyle = '#e9b288';
     if (W) {
+      // beim Schuss springt die Waffe zurück, nach einem Wechsel kommt sie von der Seite nach vorn
+      const u = greift(e);
       c.save();
-      c.translate(10, 3);
+      c.translate(10 - 6 * ruck(e), 3);
+      c.rotate(1.3 * u);
+      c.scale(1 - 0.4 * u, 1);
       gun(c, W.k, W.r);
       c.restore();
       c.fillStyle = '#e9b288';

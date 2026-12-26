@@ -2,19 +2,32 @@
 /* „Letzte Insel“: was man von einem Ereignis sieht und hört. Funken, Schrift, Ton und Ansagen. */
 FN.effekte = (() => {
   const { BI, WP, RN } = FN.werte;
-  const { polar } = FN.gelaende;
+  const { polar, wet } = FN.gelaende;
   const { auge, nm, freund } = FN.leute;
   const { nach } = FN.bewegung;
   const { flach } = FN.runde;
   const { sfx, A } = FN.klang;
   const { feed, say, noch, bar } = FN.anzeige;
+  const { treffer } = FN.visier;
+  const { schuss } = FN.rueckstoss;
 
-  const konf = (x, y, n, v, l, cs) => {
+  // mehr: Größe s und Höhe z, von der es in 3D herunterfällt
+  const konf = (x, y, n, v, l, cs, mehr) => {
     for (let i = 0; i < n; i++) {
       const [a, b] = polar(rnd(0, TAU), rnd(v * 0.2, v));
-      FN.g.fx.push({ k: 'conf', x, y, vx: a, vy: b, l: rnd(l * 0.5, l), m: l, c: pick(cs), a: rnd(0, 6) });
+      FN.g.fx.push({ k: 'conf', x, y, vx: a, vy: b, l: rnd(l * 0.5, l), m: l, c: pick(cs), a: rnd(0, 6), ...mehr });
     }
   };
+  /* Woraus etwas ist (Art s oder t eines Hindernisses, sonst Stein), und was beim Einschlag davonfliegt */
+  const MATERIAL = {
+    tree: 'holz', wall: 'holz', kiste: 'holz', holz: 'holz', mill: 'holz', cont: 'metall', zelt: 'stoff',
+    heu: 'stoff', mann: 'stoff',
+  },
+    SPLITTER = {
+      holz: ['#c98f4f', '#8a5a28', '#ffd9a0'], stein: ['#cfd3e4', '#8e93ab', '#ffffff'],
+      metall: ['#fff2a0', '#ffb01f', '#ffffff'], stoff: ['#f2e3c0', '#d8b46a', '#fff6dc'],
+      wasser: ['#d6f4ff', '#9fdcff', '#ffffff'],
+    };
   const ring = (x, y, s, l = 0.4, c = '#fff') => {
     FN.g.fx.push({ k: 'ring', x, y, l, m: l, s, c });
   };
@@ -48,6 +61,7 @@ FN.effekte = (() => {
       }
     }
     g.fx = g.fx.filter(f => f.l > 0);
+    if (g.marke) g.marke.l -= dt;
     for (const x of g.txt) {
       x.l -= dt;
       g.raum.zahl(x, dt);
@@ -64,6 +78,10 @@ FN.effekte = (() => {
       ring(e.x, e.y, 44, 0.45, '#ff4d8d');
       sfx.glass(e);
       const ich = by === g.p && !!by;
+      if (ich) {
+        treffer('raus', e.x, e.y);
+        sfx.frag();
+      }
       feed(`<b class="${ich ? 'me' : ''}">${nm(by)}</b><i>▾</i><span>${nm(e)}</span>`);
       if (e === g.p) say('Am Boden! Kriech zu deinem Team.', 2800);
       else if (freund(e, g.p)) say(`${esc(e.n)} liegt am Boden`, 2000);
@@ -86,7 +104,9 @@ FN.effekte = (() => {
             ? `<span>${nm(e)}</span><i>ist gegangen</i>`
             : `<b class="${ich ? 'me' : by && by.boss ? 'boss' : ''}">${nm(by)}</b><i>▸</i><span${e.boss ? ' class="boss"' : ''}>${nm(e)}</span>`
         );
-      if (ich) sfx.frag();
+      if (!ich) return;
+      treffer('raus', e.x, e.y);
+      sfx.frag();
     },
     /* Ein Team kann raus sein, die Runde kann vorbei sein */
     platz(e, T) {
@@ -103,29 +123,66 @@ FN.effekte = (() => {
     },
     /* Schüsse und Treffer */
     laedt(e) {
-      if (e === FN.g.p) sfx.load(e.rel);
+      const { g } = FN;
+      if (e !== g.p) return;
+      if (WP[e.w[e.i].k].einzeln) sfx.click();
+      else sfx.load(e.rel);
+      if (g.on) Netz.sag(['r']);
+    },
+    patrone(e) {
+      if (e === FN.g.p) sfx.patrone();
+    },
+    wechselt(e) {
+      e.tw = FN.t;
+      if (e !== FN.g.p) return;
+      sfx.click();
+      bar();
     },
     f(e, x, y, z, k) {
-      FN.g.fx.push({ k: 'muz', x, y, z, a: e.a, pt: e.pt || 0, l: 0.06, m: 0.06 });
-      sfx.shot(e, k);
-    },
-    prallt(b) {
-      FN.g.fx.push({ k: 'muz', x: b.x, y: b.y, z: b.z, a: 0, pt: 0, l: 0.08, m: 0.08 });
-    },
-    splittert: o => sfx.chip(o),
-    erde: b => konf(b.x, b.y, 2, 70, 0.3, BI[FN.g.I.bio(b.x, b.y)].cl),
-    tr(e, d, by, x, y, hoch, blau, glas) {
-      const { g } = FN;
-      if (by === g.p || e === g.p)
-        g.txt.push({
-          x: x + rnd(-8, 8), y: y - 22, s: Math.round(d), c: blau ? '#5fe0ff' : hoch ? '#ffe500' : '#fff', l: 0.8,
-          up: hoch,
+      const { g } = FN, K = WP[k], q = e.a + rnd(1.2, 1.9);
+      e.ts = FN.t;
+      g.fx.push({ k: 'muz', x, y, z, a: e.a, pt: e.pt || 0, s: K.blitz, l: 0.06, m: 0.06 });
+      // Hülse nach rechts, der Königsblitz hat keine
+      if (k !== 'koenig' && dist(e, auge()) < 900)
+        g.fx.push({
+          k: 'conf', x: lerp(e.x, x, 0.6), y: lerp(e.y, y, 0.6), z, vx: Math.cos(q) * 90, vy: Math.sin(q) * 90, l: 0.5,
+          m: 0.5, c: K.p ? '#e0413a' : '#ffcf4a', a: rnd(0, 6), s: 0.5,
         });
+      sfx.shot(e, k);
+      if (e !== g.p) return;
+      schuss(K, e.nr);
+      // in 2D dazu ein winziger Stoß der Kamera, gegen die Schussrichtung
+      if (g.d3 || calm) return;
+      g.cam.x -= Math.cos(e.a) * K.hoch * 3;
+      g.cam.y -= Math.sin(e.a) * K.hoch * 3;
+    },
+    prallt(b, o) {
+      const m = MATERIAL[o.s || o.t] || 'stein';
+      if (m === 'metall' || m === 'stein')
+        FN.g.fx.push({ k: 'muz', x: b.x, y: b.y, z: b.z, a: rnd(0, 6), pt: 0, s: 0.6, l: 0.08, m: 0.08 });
+      konf(b.x, b.y, 3, 95, 0.35, SPLITTER[m], { s: 0.6, z: b.z });
+      if (Math.random() < 0.5) sfx.chip(o, m);
+    },
+    erde: b =>
+      konf(b.x, b.y, 3, 70, 0.3, wet(b.x, b.y) ? SPLITTER.wasser : BI[FN.g.I.bio(b.x, b.y)].cl, { s: 0.7, z: b.z }),
+    /* Alle Kugeln eines Schusses ergeben eine Zahl: Was dieselbe Figur kurz danach vom selben Schützen trifft, zählt zur
+       letzten dazu */
+    tr(e, d, by, x, y, hoch, blau, glas) {
+      const { g } = FN, ich = by === g.p && e !== g.p, art = hoch ? 'kopf' : blau ? 'schild' : 'koerper';
       if (glas) sfx.glass(e);
-      if (e === g.p) {
+      if (!ich && e !== g.p) return;
+      let t = g.txt.find(t => t.e === e && t.by === by && t.l > 0.72);
+      const neu = !t;
+      if (neu) g.txt.push((t = { e, by, n: 0, x: x + rnd(-8, 8), y: y - 22, c: '#fff', l: 0.8 }));
+      t.s = Math.round((t.n += d));
+      t.up = t.up || hoch;
+      if (blau || hoch) t.c = blau ? '#5fe0ff' : '#ffe500';
+      if (ich) {
+        if (treffer(art, x, y) || neu) sfx.mark(art);
+      } else {
         g.red = 0.35;
-        sfx.hurt();
-      } else if (by === g.p) sfx.mark(blau);
+        if (neu) sfx.hurt();
+      }
     },
     wa: o => sfx.wall(o),
     br(o) {

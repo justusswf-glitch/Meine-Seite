@@ -9,7 +9,7 @@ Reines HTML, CSS und JavaScript. Kein Framework, kein Build-Schritt, keine Abhä
 | Welt | Mini-Spiel | Worum es geht |
 |---|---|---|
 | Battlefront 2 | **Stellung halten** | Geschützstellung gegen Drohnenwellen: sechs Karten, die sich während der Runde verändern, sechs Fähigkeiten, 18 Arten von Gegnern, vier Bosse, elf Naturkatastrophen, Hitze, EMP, Railgun, Kombo- und Risiko-Verbesserungen. Dazu ein täglicher Einsatz mit Serie und Koop für bis zu drei mit härteren Wellen |
-| Fortnite | **Letzte Insel** | Battle Royale auf einer großen Insel mit Bergen, Flüssen und Seen, allein oder im Team (Duo, Trio, Squad). Wahlweise von oben (2D) oder in 3D mit eigener Licht-Engine, Schatten, Tageszeiten und FPS-Anzeige. Sprinten mit Ausdauer, ducken, rutschen, springen (3D) und an Kanten hochziehen |
+| Fortnite | **Letzte Insel** | Battle Royale auf einer großen Insel mit Bergen, Flüssen und Seen, allein oder im Team (Duo, Trio, Squad). Wahlweise von oben (2D) oder in 3D mit eigener Licht-Engine, Schatten, Tageszeiten und FPS-Anzeige. Sprinten mit Ausdauer, ducken, rutschen, springen (3D) und an Kanten hochziehen. Fünf Waffen mit eigenem Rückstoß, ein Fadenkreuz, das die echte Streuung zeigt, und ein Jagdgewehr mit Zielfernrohr |
 | Minecraft | **Meine Kraft** (auf Englisch „Minecraft“) | Endlose Blockwelt von der Seite: 41 Landschaften mit Bergen, Klippen, Flüssen und Tafelbergen, Höhlen mit Eingängen, Seen und Lava, Unterwelt und Ende mit Enderdrache, über 600 Blöcke, rund 600 Rezepte, 62 Tiere und Monster. Fließendes Wasser, Redstone, Verzauberungen, Bauwerke mit Monsterspawnern. Überleben oder Kreativ, beliebig viele eigene Welten mit je 66 eigenen Fortschritten, die sich speichern und als Datei mitnehmen lassen |
 
 Dazu kommen:
@@ -22,7 +22,7 @@ Dazu kommen:
 - **Tages-Einsatz** in Battlefront: Jeden Tag bekommen alle dieselben 10 Wellen, mit eigener Tages-Bestenliste. Wer jeden Tag mindestens bis Welle 2 kommt, baut eine Serie auf. Der Tag endet um 0 Uhr deutscher Zeit
 - **Freunde**: Mit Konto kannst du Anfragen verschicken, sehen, wer online ist, dich mit Freunden vergleichen und direkt in ihren Battlefront-Trupp springen. Wer nicht gesehen werden will, schaltet das aus oder sperrt andere
 - **Eigene Klänge und Musik** in Battlefront und Minecraft: alles im Browser berechnet. In Battlefront ein Stück je Karte, das mit der Lage lauter und dichter wird, in Minecraft eine eigene Stimme für jedes Tier und Monster. Die Musik lässt sich einzeln ausschalten
-- **Steuerung in „Letzte Insel“**: `WASD` laufen, `Umschalt` sprinten, `C` ducken (im Sprint rutschen), linke Maustaste feuern, rechte genau zielen, `Leertaste` springen (3D), `Q` Wand, `E` nehmen und aufhelfen, `R` nachladen, `1`–`3` Waffe, `M` Karte. Auf dem Handy gibt es dafür Knöpfe
+- **Steuerung in „Letzte Insel“**: `WASD` laufen, `Umschalt` sprinten, `C` ducken (im Sprint rutschen), linke Maustaste feuern, rechte genau zielen, `Leertaste` springen (3D), `Q` Wand, `E` nehmen und aufhelfen, `R` nachladen (im Sprint geht das nicht), `1`–`3` Waffe, `M` Karte. Wer stehen bleibt, sich duckt und genau zielt, trifft besser, und den Rückstoß in 3D gleicht man mit der Maus aus. Auf dem Handy gibt es dafür Knöpfe
 - **Einstellungen in Minecraft**, in Reitern: automatisch springen und rennen, FOV, Helligkeit, weiche Kamera, Teilchen, Anzeigen, Mausrad und acht Lautstärkeregler
 - **Skins in Minecraft**: Du spielst mit dem Skin von Justus, im Winter in der Winterfassung, oder lädst eigene (PNG mit 64 × 64 oder 64 × 32 Pixeln, HD-Skins bis 2048 Pixel). Mehrere passen in die Auswahl, jeder mit Gesicht und Namen, schmale Arme erkennt die Seite selbst. Die Figur lässt sich mit der Maus drehen und schaut im Spiel dahin, wohin du zeigst. Online sehen ihn auch die anderen in der Welt
 - **Texturpakete in Minecraft**: Wer Minecraft (Java Edition) auf dem Rechner hat, holt sich mit einem Knopf dessen Texturen und Klänge (Minecraft Launcher, ATLauncher oder Prism Launcher) oder zieht den Ordner auf die Seite. Texturpakete gehen genauso, auch mit eigenem Himmel, eigener Schrift und eigenen Klängen. Mehrere lassen sich wie im Original stapeln. Alles bleibt in diesem Browser, hochgeladen wird nichts. Umgekehrt lassen sich die Texturen dieser Seite als Paket für das echte Minecraft speichern
@@ -115,7 +115,7 @@ spiele/fn/                  Fortnite-Welt: „Letzte Insel“. Diese Regeln lauf
   leute.js                    Figuren und Teams: Schaden, zu Boden gehen, Hilfe, ausscheiden
   bewegung.js                 Haltung, Ausdauer, Klettern, Laufen, Absprung und Landung
   beute.js                    Waffen auslosen, aufheben, Truhen, Holz
-  schuss.js                   Feuern, Nachladen, Wände, Flug und Treffer der Kugeln
+  schuss.js                   Streuung, Feuern, Nachladen, Waffenwechsel, Wände, Flug und Treffer der Kugeln
   ki.js                       Computer-Mitspieler
   boss.js                     RxttenKoenig und seine Wachen
   insel.js                    baut aus der Saat die Insel
@@ -123,6 +123,7 @@ spiele/fn/                  Fortnite-Welt: „Letzte Insel“. Diese Regeln lauf
   3d/hoehe.js                 was mit Höhe anders ist: Springen, Klettern, Gleiter, Schüsse in 3D
 spiele/fn/                  „Letzte Insel“, nur im Browser:
   klang.js, effekte.js        Klänge, und was man von einem Ereignis sieht und hört
+  rueckstoss.js, visier.js    Rückstoß, Fadenkreuz, Trefferzeichen und Zielfernrohr, in 2D und 3D
   2d/                         malt die Insel von oben: zeichnen, boden, bauten, figuren, dinge, bilder, bild
   karte.js, anzeige.js        kleine und große Karte, Leisten und Ansagen, in 2D und 3D
   lobby.js                    Bild hinter dem Menü
@@ -135,7 +136,7 @@ spiele/fn/3d/               „Letzte Insel“ in 3D, nur im Browser (außer hoe
   welt.js                     baut die Insel als 3D-Welt, dazu die Tageszeit
   kamera.js, szene.js         Kamera und Zielen, und was in einem Bild zu sehen ist
   tempo.js                    FPS-Anzeige und die Grafikstufe „Auto“
-  eingabe.js, anzeige.js      Maus, Tasten und Finger, Namen, Zahlen und Fadenkreuz
+  eingabe.js, anzeige.js      Maus, Tasten und Finger, Namen und Zahlen im Bild
   online.js, spiel.js         was online mit Höhe anders ist, ein Schritt mit Kamera und Zielen
   webgl.js                    kann der Browser 3D, und was hilft, wenn nicht
   start.js                    Menü, Start und Ende

@@ -3,7 +3,7 @@
    Läuft nur auf dem Server. */
 SV.fn_runde = (() => {
   const { UNFUG, uhr, rund, sag, alle, ganz, zaehle, vorrat } = SV.leitung;
-  const { halt, stelle, gehe, gehe3 } = SV.fn_bewegung;
+  const { halt, stelle, gehe, gehe3, knapp } = SV.fn_bewegung;
   const { PLATZ, runden, warte, warte3 } = SV.fn_warteraum;
   // F: alle Regeln in einem Objekt, jeder Name kommt nur einmal vor. F3: was mit Höhe anders ist
   const F = Object.assign({}, FN.werte, FN.gelaende, FN.leute, FN.bewegung, FN.beute, FN.schuss, FN.insel, FN.runde),
@@ -97,12 +97,11 @@ SV.fn_runde = (() => {
     };
     const melde = {
       // was die Regeln melden, geht an alle, die es sehen oder hören können
-      f(e, x, y, z, k, r, s, sv) {
+      f(e, x, y, z, k, r, q, w) {
         const kopf = d3
-            ? [G(x), G(y), G(z * 100), W(e.a), G(clamp(e.pt || 0, -1.4, 1.4) * 1000)]
-            : [G(x), G(y), W(e.a)],
-          kugeln = d3 ? s.flatMap((d, i) => [G(d * 1000), G((sv[i] || 0) * 1000)]) : s.map(d => G(d * 1000));
-        nah({ x, y }, F.WP[k].rng + 750, ['f', e.id, ...kopf, art(k), r, ...kugeln], e.wer);
+          ? [G(x), G(y), G(z * 100), W(e.a), G(clamp(e.pt || 0, -1.4, 1.4) * 1000)]
+          : [G(x), G(y), W(e.a)];
+        nah({ x, y }, F.WP[k].rng + 750, ['f', e.id, ...kopf, art(k), r, G(q * 1000), G(w * 1000)], e.wer);
       },
       it(o) {
         alle(ps, ['it', o.id, G(o.x), G(o.y), o.k, ...(o.k === 'w' ? [art(o.w.k), o.w.r, o.w.m] : [o.big ? 1 : 0])]);
@@ -129,7 +128,8 @@ SV.fn_runde = (() => {
         alle(ps, ['tu', c.id]);
       },
       tr(e, d, by, x, y, hoch, blau, glas) {
-        const f = (hoch ? 1 : 0) | (blau ? 2 : 0) | (glas ? 4 : 0), D = Math.max(1, G(d));
+        // auf ein Zehntel genau, denn der Browser zählt die Kugeln eines Schusses zusammen
+        const f = (hoch ? 1 : 0) | (blau ? 2 : 0) | (glas ? 4 : 0), D = Math.max(1, G(d * 10)) / 10;
         if (by) an(by, 'tr', e.id, D, G(x), G(y), f);
         an(e, 'au', D, G(x), G(y), f, by ? by.id : -1, hp(e.hp), hp(e.sh));
       },
@@ -200,20 +200,38 @@ SV.fn_runde = (() => {
         e.air = e.dauer = 4.2;
       }
     };
-    /* Ein Schuss, der ankommen durfte: s und sv sind die Streuung quer und hoch. T: wann er beim Schützen fiel.
-       Magazin und Tempo prüft der Server, ein klein wenig zu früh ist erlaubt */
-    const schuss = (e, w, K, s, sv, T) => {
-      if (e.rel > 0 && e.rel < 0.16) {
-        e.rel = 0;
-        w.m = K.mag;
-      }
-      if (e.rel > 0 || w.m <= 0 || e.cd > 0.09) {
-        waffen(e, e.rel);
+    /* Ein Schuss. da: Die Figur darf dort stehen, wo sie schoss. T: wann er beim Schützen fiel, k: die Waffe, q und w:
+       Weite und Richtung der Abweichung in Tausendsteln. Weite, Magazin und Tempo prüft der Server, ein klein wenig zu
+       früh ist erlaubt */
+    const kann = e => e.w[e.i] && !(e.air > 0) && !e.down;
+    const schuss = (e, da, T, k, q, w) => {
+      ganz(T, 0, 1e15);
+      ganz(k, 0, F.WK.length - 1);
+      ganz(q, 0, 2000);
+      ganz(w, 0, 6284);
+      if (e.dead || e.down) return;
+      const W = e.w[e.i],
+        K = F.WP[W.k],
+        [lo, hi] = F.grenzen(K);
+      knapp(e);
+      if (K.einzeln && W.m > 0) e.rel = 0;
+      // abgelehnt, oder der Schuss kam noch mit der alten Waffe: der Browser bekommt den echten Stand
+      if (
+        !da ||
+        F.voll(e) ||
+        k !== art(W.k) ||
+        q < Math.floor(lo * 1000) ||
+        q > Math.ceil(hi * 1000) ||
+        e.rel > 0 ||
+        W.m <= 0 ||
+        e.cd > 0.09
+      ) {
+        waffen(e, e.rel || 0);
         return;
       }
       const vor = e.cd;
-      F.feuer(e, s, sv, clamp(uhr() - T / 1000, 0, 0.35));
-      e.cd += clamp(vor, -0.06, 0.09);
+      F.feuer(e, q / 1000, w / 1000, clamp(uhr() - T / 1000, 0, 0.35));
+      e.cd = 1 / K.rate + clamp(vor, -0.06, 0.09);
     };
     const tut3 = {
       // in 3D: Orte mit Höhe und Neigung
@@ -224,26 +242,8 @@ SV.fn_runde = (() => {
         gehe3(p, e, x, y, z, a, pt);
         e.mv = !!(mv & 1);
       },
-      f(p, e, x, y, z, a, pt, T, ...q) {
-        const w = e.w[e.i], K = w && F.WP[w.k];
-        if (!K || e.air > 0 || e.down) return;
-        if (q.length > 16) throw UNFUG;
-        for (const v of q) ganz(v, -2000, 2000);
-        ganz(T, 0, 1e15);
-        // abgelehnt, oder der Schuss kam noch mit der alten Waffe: der Browser bekommt den echten Stand
-        const m = Math.ceil(K.spr * 1000),
-          s = [],
-          sv = [];
-        if (!gehe3(p, e, x, y, z, a, pt) || F.voll(e) || q.length !== 2 * (K.p || 1) || q.some(v => v < -m || v > m)) {
-          waffen(e, e.rel || 0);
-          return;
-        }
-        if (e.dead || e.down) return;
-        for (let i = 0; i < q.length; i += 2) {
-          s.push(q[i] / 1000);
-          sv.push(q[i + 1] / 1000);
-        }
-        schuss(e, w, K, s, sv, T);
+      f(p, e, x, y, z, a, pt, ...m) {
+        if (kann(e)) schuss(e, gehe3(p, e, x, y, z, a, pt), ...m);
       },
       w(p, e, x, y, z, a) {
         if (e.air > 0 || e.down) return;
@@ -258,34 +258,18 @@ SV.fn_runde = (() => {
         gehe(p, e, x, y, a);
         e.mv = !!(mv & 1);
       },
-      f(p, e, x, y, a, T, ...s) {
-        const w = e.w[e.i], K = w && F.WP[w.k];
-        if (!K || e.air > 0 || e.down) return;
+      f(p, e, x, y, a, ...m) {
+        if (!kann(e)) return;
         gehe(p, e, x, y, a);
-        if (s.length > 8) throw UNFUG;
-        for (const d of s) ganz(d, -2000, 2000);
-        ganz(T, 0, 1e15);
-        // abgelehnt, oder der Schuss kam noch mit der alten Waffe: der Browser bekommt den echten Stand
-        const m = Math.ceil(K.spr * 1000);
-        if (F.voll(e) || s.length !== (K.p || 1) || s.some(d => d < -m || d > m)) {
-          waffen(e, e.rel || 0);
-          return;
-        }
-        schuss(
-          e,
-          w,
-          K,
-          s.map(d => d / 1000),
-          [],
-          T
-        );
+        schuss(e, true, ...m);
       },
       r(p, e) {
         F.lade(e);
       },
       i(p, e, i) {
-        e.i = e.iv = ganz(i, 0, 2);
-        e.rel = 0;
+        if (ganz(i, 0, 2) === e.i) return;
+        knapp(e);
+        F.wechsle(e, (e.iv = i));
       },
       e(p, e) {
         const o = e.offer;

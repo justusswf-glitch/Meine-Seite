@@ -6,7 +6,7 @@ FN.spiel = (() => {
   const { person, team, freund, fuehrer, auge } = FN.leute;
   const { gleiten, landen, takt, walk, gang, turn, weich, nach } = FN.bewegung;
   const { tausch } = FN.beute;
-  const { lade, wall, shoot } = FN.schuss;
+  const { lade, wall, shoot, wechsle } = FN.schuss;
   const { island } = FN.insel;
   const { flach, runde, aufstellen } = FN.runde;
   const { hush, sfx, leer, A, ambient } = FN.klang;
@@ -16,6 +16,7 @@ FN.spiel = (() => {
   const { funken } = FN.effekte;
   const { draw } = FN.bild;
   const { beitritt, los } = FN.online;
+  const { takt: rueck, lage } = FN.rueckstoss;
   const {
     beginn, richtung, fliegen, springen, gelandet, eilig, retten, helfen, bewegt, nehmen, begleiten, ausklang,
     drumherum,
@@ -124,21 +125,10 @@ FN.spiel = (() => {
   }
   function waffe(i) {
     const { g } = FN;
-    const p = g.p;
-    if (p.i !== i) {
-      sfx.click();
-      if (g.on) Netz.sag(['i', i]);
-    }
-    p.i = i;
-    p.rel = 0;
-    bar();
+    if (g.p.i === i) return;
+    if (g.on) Netz.sag(['i', i]);
+    wechsle(g.p, i);
   }
-  const nachladen = () => {
-    const { g } = FN;
-    const p = g.p, r = p.rel;
-    lade(p);
-    if (g.on && p.rel > r) Netz.sag(['r']);
-  };
   const bauen = () => {
     const { g } = FN, p = g.p;
     if (!g.on) wall(p);
@@ -176,20 +166,26 @@ FN.spiel = (() => {
       const hilf = helfen(p);
       if (hilf) m = { x: 0, y: 0 };
       const feuert = (fire || klick || !!aimT || ST.keys.has('Space')) && !!p.w[p.i] && !hilf,
-        eil = eilig(m) && !feuert && !g.zielt && !p.matt && !p.down;
-      const ox = p.x, oy = p.y, b = walk(p, ...gang(p, m.x, m.y, eil, g.zielt, dt), dt);
+        eil = eilig(m) && !feuert && !p.zielt && !p.matt && !p.down;
+      const ox = p.x, oy = p.y, b = walk(p, ...gang(p, m.x, m.y, eil, p.zielt, dt), dt);
       if (!bewegt(p, b, ox, oy, dt)) return;
       const a = (ST.touch || !mouse.on) && !(aimT && aimT.man != null) ? auto() : null;
+      // Der Schusswinkel wandert neben die Maus oder den Daumen. Die Zielhilfe zieht ihn von selbst zurück
+      const seit = rueck(p.her, dt)[1], winkel = (lage().winkel += seit);
       if (eil && p.mv && p.hal !== 3) p.a = turn(p.a, Math.atan2(m.y, m.x), dt * 14);
-      else if (aimT && aimT.man != null) p.a = aimT.man;
-      else if (a) p.a = turn(p.a, Math.atan2(a.y - p.y, a.x - p.x), dt * 14);
+      else if (aimT && aimT.man != null) p.a = aimT.man + winkel;
+      else if (a) p.a = turn(p.a + seit, Math.atan2(a.y - p.y, a.x - p.x), dt * 14);
       else if (mouse.on && !ST.touch)
-        p.a = Math.atan2((mouse.y - h / 2) / g.cam.s + g.cam.y - p.y, (mouse.x - w / 2) / g.cam.s + g.cam.x - p.x);
+        p.a =
+          Math.atan2((mouse.y - h / 2) / g.cam.s + g.cam.y - p.y, (mouse.x - w / 2) / g.cam.s + g.cam.x - p.x) + winkel;
       else if (p.mv) p.a = turn(p.a, Math.atan2(m.y, m.x), dt * 10);
       if (feuert) shoot(p);
       klick = false;
       nehmen(p, dt);
-      const maus = mouse.on && !ST.touch, F = g.zielt ? 0.36 : 0.16;
+      // wer zielt, sieht weiter, mit Zielfernrohr noch weiter
+      const maus = mouse.on && !ST.touch,
+        W = p.w[p.i],
+        F = p.zielt ? (W && WP[W.k].fov ? 0.55 : 0.36) : 0.16;
       kamera(
         p.x + (maus ? ((mouse.x - w / 2) * F) / sc : Math.cos(p.a) * F * 160),
         p.y + (maus ? ((mouse.y - h / 2) * F) / sc : Math.sin(p.a) * F * 160),
@@ -259,7 +255,7 @@ FN.spiel = (() => {
     const f = !!(e.buttons & 1);
     if (f && !fire) klick = true;
     fire = f;
-    FN.g.zielt = !!(e.buttons & 2);
+    FN.g.p.zielt = !!(e.buttons & 2);
   };
   GAMES.fn = {
     resize,
@@ -279,7 +275,7 @@ FN.spiel = (() => {
       hush();
       fire = false;
       FN.stick = aimT = null;
-      if (g) g.zielt = g.eil = false;
+      if (g) g.p.zielt = g.eil = false;
       if (g && !g.on && g.mode === 'seh' && !g.done) wertung(g.teams.filter(t => !t.aus).length);
     },
     idleInit() {
@@ -336,7 +332,7 @@ FN.spiel = (() => {
       if (a === 'build' && g.mode === 'run') bauen();
       if (a === 'eil') g.eil = !g.eil;
       if (a === 'duck') ducken();
-      if (a === 'ziel') g.zielt = !g.zielt;
+      if (a === 'ziel') g.p.zielt = !g.p.zielt;
       if (a === 'swap') swap();
       if (a === 'seh') weiter();
       if (a === 'map' && g.mode !== 'end') gross();
@@ -410,7 +406,7 @@ FN.spiel = (() => {
       if (c === 'Space' && g.mode === 'seh') weiter();
       if (c === 'KeyQ' && g.mode === 'run') bauen();
       if (c === 'KeyE' && !retten(g.p)) swap();
-      if (c === 'KeyR' && g.mode === 'run') nachladen();
+      if (c === 'KeyR' && g.mode === 'run') lade(g.p);
       if (c === 'KeyC') ducken();
       const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(c);
       if (i >= 0 && g.mode === 'run') waffe(i);

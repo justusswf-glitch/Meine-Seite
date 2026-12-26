@@ -7,7 +7,7 @@ FN.online = (() => {
   const { person, team, treffer, raus, nieder, auf } = FN.leute;
   const { haltung, stand, tritt, stellt, landen } = FN.bewegung;
   const { faellt, hacken, oeffnen } = FN.beute;
-  const { salve, wand, bruch } = FN.schuss;
+  const { salve, wand, bruch, wechsle } = FN.schuss;
   const { hofstaat, sieg, wut, wache, kranz, drohe } = FN.boss;
   const { saat, island, quer } = FN.insel;
   const { flach, runde } = FN.runde;
@@ -16,12 +16,11 @@ FN.online = (() => {
   const wer = id => FN.g.men[id] || null,
     teil = id => FN.g.I.ob.find(o => o.id === id);
   const winkel = a => Math.round((((a % TAU) + TAU) % TAU) * 1000);
-  /* So gehen Ort und Strahlen in 2D über die Leitung, und das ist mit den anderen zu tun. Für 3D steht dasselbe in
+  /* So geht der Ort in 2D über die Leitung, und das ist mit den anderen zu tun. Für 3D steht dasselbe in
      3d/online.js */
   Object.assign(flach, {
     sende: schuss,
     ort: p => [Math.round(p.x), Math.round(p.y), winkel(p.a)],
-    strahlen: s => s.map(d => Math.round(d * 1000)),
     lage: ([, x, y, a, ...r]) => [[x, y, a / 1000], ...r], // Ort für die Spur, dahinter Zustand und Leben
     taucht(e) {
       e.z = H(e.x, e.y);
@@ -34,11 +33,15 @@ FN.online = (() => {
     schwebt() {},
     kommtAn: landen,
   });
-  /* Eigener Schuss. Vorher erfährt der Server eine neue Haltung: im Sprint nimmt er keinen an */
-  function schuss(e, s, sv) {
+  /* Eigener Schuss mit Weite und Richtung der Abweichung, die Kugeln daraus rechnet jeder selbst. Vorher erfährt der
+     Server eine neue Haltung: im Sprint nimmt er keinen an */
+  function schuss(e, q, w) {
     const { raum, mh } = FN.g;
     if (haltung(e) !== mh) melden(0);
-    Netz.sag(['f', ...raum.ort(e), Math.round(Netz.sicht() * 1000), ...raum.strahlen(s, sv)]);
+    Netz.sag([
+      'f', ...raum.ort(e), Math.round(Netz.sicht() * 1000), WK.indexOf(e.w[e.i].k),
+      Math.round(q * 1000), Math.round(w * 1000),
+    ]);
   }
   /* spiel: fn oder f3 */
   function beitritt(d, spiel = 'fn') {
@@ -135,7 +138,9 @@ FN.online = (() => {
         if (r.length) {
           [e.hp, e.sh] = r;
           e.i = 0;
-          e.w = [r[2] < 0 ? null : { k: WK[Math.floor(r[2] / 10)], r: r[2] % 10, m: 1 }, null, null];
+          const W = r[2] < 0 ? null : { k: WK[Math.floor(r[2] / 10)], r: r[2] % 10, m: 1 };
+          if (W && !(e.w[0] && e.w[0].k === W.k)) FN.zeige.wechselt(e);
+          e.w = [W, null, null];
         }
       }
       if (ich) {
@@ -146,7 +151,7 @@ FN.online = (() => {
         p.gehilft = !!(f & 2);
       }
     },
-    f(id, x, y, a, k, r, ...s) {
+    f(id, x, y, a, k, r, q, w) {
       const e = wer(id);
       if (!e) return;
       if (e.wait) {
@@ -155,17 +160,7 @@ FN.online = (() => {
         e.z = H(x, y);
       }
       e.a = a / 1000;
-      salve(
-        e,
-        x,
-        y,
-        e.z,
-        WK[k],
-        r,
-        s.map(d => d / 1000),
-        [],
-        e.mensch ? 1 : 0.4
-      );
+      salve(e, x, y, e.z, WK[k], r, q / 1000, w / 1000, e.mensch ? 1 : 0.4);
     },
     it(id, x, y, k, ...r) {
       const o = { id, x, y, z: 0.25, k };
@@ -188,17 +183,17 @@ FN.online = (() => {
       }
     },
     waf(i, ws, rel) {
-      const p = FN.g.p;
-      p.w = ws.map((q, j) => {
+      const p = FN.g.p, j = i < 0 ? p.i : i, alt = p.w[p.i];
+      const neu = ws.map((q, n) => {
         if (!q) return null;
-        const W = { k: WK[q[0]], r: q[1], m: q[2] }, a = p.w[j];
-        if (rel == null && a && a.k === W.k && a.r === W.r) W.m = a.m;
-        return W;
+        const [k, r, m] = [WK[q[0]], q[1], q[2]], a = p.w[n];
+        if (!a || a.k !== k || a.r !== r) return { k, r, m };
+        if (rel != null) a.m = m;
+        return a;
       });
-      if (i >= 0 && p.i !== i) {
-        p.i = i;
-        p.rel = 0;
-      }
+      // eine andere Waffe in der Hand: auch hier dauert das seinen Augenblick, wie auf dem Server
+      if (j !== p.i || neu[j] !== alt) wechsle(p, j, neu[j]);
+      p.w = neu;
       if (rel != null) p.rel = rel / 100;
       bar();
     },
