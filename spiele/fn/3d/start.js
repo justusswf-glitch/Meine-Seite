@@ -64,7 +64,7 @@ FN.start3 = (() => {
     const runter = e => {
       const i = FN.grafik.q.i;
       if (!i) throw e;
-      console.warn('3D-Welt, Stufe ' + i + ':', e);
+      fehler(e, 'Stufe ' + i);
       FP.hoch = true;
       FN.grafik.wahl(i - 1);
       FN.welt.W.stufe = i - 1;
@@ -80,7 +80,7 @@ FN.start3 = (() => {
         }
       groesse();
     } catch (e) {
-      console.error('3D-Welt:', e);
+      fehler(e, 'Insel');
       aus3();
     }
   };
@@ -196,7 +196,7 @@ FN.start3 = (() => {
       } catch (e) {
         const i = FN.grafik.q.i;
         if (!i) throw e;
-        console.warn('3D-Welt, Stufe ' + i + ':', e);
+        fehler(e, 'Stufe ' + i);
         leeren();
         FN.grafik.wahl(i - 1);
       }
@@ -210,7 +210,7 @@ FN.start3 = (() => {
     try {
       gut = FN.grafik.an(leinwand(), stufe0());
     } catch (e) {
-      console.warn('3D:', e);
+      fehler(e, 'WebGL');
     }
     if (!gut) {
       kaputt3();
@@ -236,7 +236,7 @@ FN.start3 = (() => {
     try {
       welt3(g);
     } catch (e) {
-      console.error('3D-Welt:', e);
+      fehler(e, 'Insel');
       g.d3 = 0;
       kaputt3();
       if (g.on) {

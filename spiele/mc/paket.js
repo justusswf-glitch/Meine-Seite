@@ -162,7 +162,7 @@ MC.paket = (() => {
           w = +i.world_version || 0;
         if (!best || w > best.w) best = { z, w, name: String(i.id || f.name).slice(0, 40), f };
       } catch (e) {
-        console.warn(f.name, e.message);
+        fehler(e, f.name);
       }
     return best;
   }
@@ -254,7 +254,7 @@ MC.paket = (() => {
     };
   const webp = c => new Promise(ok => c.toBlob(async b => ok(await b.arrayBuffer()), 'image/webp', 0.9));
   async function himmel(hol) {
-    const versuch = (n, f) => f().catch(e => console.warn(n, e.message)); // was nicht geht, fehlt einfach
+    const versuch = (n, f) => f().catch(e => fehler(e, n)); // was nicht geht, fehlt einfach
     const r = { lagen: [], b: new Map() },
       U = 'textures/environment/',
       hole = async n => {
@@ -358,7 +358,7 @@ MC.paket = (() => {
         try {
           return await f();
         } catch (e) {
-          console.warn(n, e.message);
+          fehler(e, n);
         }
       };
     let i = 0;
@@ -661,7 +661,7 @@ MC.paket = (() => {
         }
         if (r.size) return { index: n, ev, r };
       } catch (e) {
-        console.warn(n, e.message);
+        fehler(e, n);
       }
     return null;
   }

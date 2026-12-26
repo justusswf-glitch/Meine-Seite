@@ -486,7 +486,7 @@ FN.grafik = (() => {
           start();
         } catch (e) {
           kaputt = true;
-          console.warn('3D:', e);
+          fehler(e, 'WebGL');
           return;
         }
         weg = false;

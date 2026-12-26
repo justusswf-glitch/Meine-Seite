@@ -15,11 +15,6 @@
 /spiel
 /status
 1 Stufe
-3D-Anzeige:
-3D-Bild:
-3D-Stufe:
-3D-Welt, Stufe
-3D-Welt:
 600 11.5px "Barlow Semi Condensed",system-ui,sans-serif
 600 12.5px "Barlow Semi Condensed",system-ui,sans-serif
 600 13px
@@ -493,3 +488,16 @@ link[href^="stil/"]
 script[src^="gemeinsam/dateien.js"]
 ladeBalken
 DATEIEN
+WebGL
+Stufe
+Anzeige
+Insel
+Klang {}
+Himmel {}
+Schrift aus dem Paket
+ton {}
+Browser
+{} FPS
+karte lv wave phase ev hp uhr en foe my kap tu kills score tages koop
+mode tg time all men red bul p.hp p.sh p.x p.y p.z p.i p.k p.wood st.ph st.r st.wait
+mode time day dr nr crit fx tnt p.x p.y p.hp p.luft lv xp goal sel

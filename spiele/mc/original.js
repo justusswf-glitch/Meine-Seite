@@ -57,7 +57,7 @@ MC.original = (() => {
         }
         l.push(b);
       } catch (e) {
-        console.warn('klang', n, e.message);
+        fehler(e, `Klang ${n}`);
       }
     fertig.set(gr, l);
   }
@@ -237,7 +237,7 @@ MC.original = (() => {
           });
         }
       } catch (e) {
-        console.warn(n, e.message);
+        fehler(e, n);
       }
     const zahl = Object.keys(l).length;
     if (l[MC.bloecke.ID.schiefer]) l[MC.bloecke.ID.kristall] = kristall(l[MC.bloecke.ID.schiefer]);
@@ -267,7 +267,7 @@ MC.original = (() => {
       try {
         n.b[k] = await createImageBitmap(new Blob([h.b.get(k)]));
       } catch (e) {
-        console.warn('himmel', k, e.message);
+        fehler(e, `Himmel ${k}`);
       }
     };
     for (const k of ['sonne', 'ende', ...Array.from({ length: 8 }, (_, i) => 'mond' + i)]) {
@@ -499,7 +499,7 @@ ${w} option { background: #000; }
         schriftDa = await new FontFace('McOriginal', MC.paket.schriftAus(q)).load();
         document.fonts.add(schriftDa);
       } catch (e) {
-        console.warn('schrift', e.message);
+        fehler(e, 'Schrift');
       }
     /* Es gilt das oberste Paket mit einer Schrift. Bringt es eine TrueType-Datei mit, kommt sie zuerst, was ihr fehlt,
        aus den Pixelbildern. 24 Pixel sind 12 Bildpunkte des Originals */
@@ -511,7 +511,7 @@ ${w} option { background: #000; }
         ttfDa = await new FontFace('McPaket', wer.ttf.b, { sizeAdjust: `${(wer.ttf.size / 12) * 100}%` }).load();
         document.fonts.add(ttfDa);
       } catch (e) {
-        console.warn('schrift-paket', e.message);
+        fehler(e, 'Schrift aus dem Paket');
       }
     const fam = [ttfDa && "'McPaket'", schriftDa && "'McOriginal'", "'Jersey 10', monospace"]
       .filter(Boolean)
@@ -962,6 +962,6 @@ ${w} .einst .tog b { flex: none; padding-inline: 4px; }
       .then(l => (O.pakete = Array.isArray(l) ? l : []))
       .then(() => MC.paket.lade())
       .then(z => (z ? nimm(z) : O.pakete.length ? anwenden() : 0))
-      .catch(e => console.warn('gespeichert', e.message));
+      .catch(e => fehler(e, 'Texturen'));
   return O;
 })();

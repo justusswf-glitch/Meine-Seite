@@ -13,7 +13,8 @@ const DATEIEN = {
   ],
   // Stamm und Seite, immer
   seite: [
-    'gemeinsam/sprache.js?v=5',
+    'gemeinsam/fehler.js?v=1',
+    'gemeinsam/sprache.js?v=6',
     'gemeinsam/kern.js?v=3 server',
     'gemeinsam/klang.js?v=1 server',
     'gemeinsam/buehne.js?v=3 server',
@@ -91,17 +92,17 @@ const DATEIEN = {
     'spiele/fn/3d/modelle.js?v=3',
     'spiele/fn/3d/bauten.js?v=2',
     'spiele/fn/3d/shader.js?v=1',
-    'spiele/fn/3d/grafik.js?v=1',
+    'spiele/fn/3d/grafik.js?v=2',
     'spiele/fn/3d/welt.js?v=3',
     'spiele/fn/3d/kamera.js?v=1',
     'spiele/fn/3d/szene.js?v=1',
-    'spiele/fn/3d/tempo.js?v=1',
+    'spiele/fn/3d/tempo.js?v=2',
     'spiele/fn/3d/eingabe.js?v=1',
     'spiele/fn/3d/anzeige.js?v=1',
     'spiele/fn/3d/online.js?v=1',
-    'spiele/fn/3d/spiel.js?v=1',
+    'spiele/fn/3d/spiel.js?v=2',
     'spiele/fn/3d/webgl.js?v=1',
-    'spiele/fn/3d/start.js?v=1',
+    'spiele/fn/3d/start.js?v=2',
   ],
   mc: [
     'spiele/mc/werte.js?v=1 server',
@@ -135,8 +136,8 @@ const DATEIEN = {
     'spiele/mc/tierbilder.js?v=2',
     'spiele/mc/ferne.js?v=1',
     'spiele/mc/namen.js?v=1',
-    'spiele/mc/paket.js?v=1',
-    'spiele/mc/original.js?v=1',
+    'spiele/mc/paket.js?v=2',
+    'spiele/mc/original.js?v=2',
     'spiele/mc/stimmen.js?v=1',
     'spiele/mc/material.js?v=1',
     'spiele/mc/toene.js?v=1',
@@ -162,6 +163,10 @@ const DATEIEN = {
   // nach dem ersten Spiel
   start: [
     'seite/start.js?v=3',
+  ],
+  // nur mit ?debug in der Adresse
+  debug: [
+    'seite/diagnose.js?v=1',
   ],
   // die Räume, nur auf dem Server
   raeume: [

@@ -21,7 +21,7 @@ const { DATEIEN, SERVERDATEIEN: SERVER } = vm.runInNewContext(
 const ohneVersion = z => z.split(/[? ]/)[0];
 /* INDEX steht in index.html, den Rest holt laden.js: seite, dann ein Spiel, dann start */
 const INDEX = [...lies('index.html').matchAll(/<script src="([^"?]+)/g)].map(m => m[1]),
-  SEITE = [...INDEX, ...['seite', 'bf', 'fn', 'mc', 'start'].flatMap(k => DATEIEN[k].map(ohneVersion))];
+  SEITE = [...INDEX, ...['seite', 'bf', 'fn', 'mc', 'start', 'debug'].flatMap(k => DATEIEN[k].map(ohneVersion))];
 
 /* ---------- Räume ---------- */
 /* Ein gewöhnlicher Raum rechnet in Node ab 22.8 viel schneller als ein überwachter. Ältere kennen ihn nicht, dort
@@ -49,8 +49,8 @@ class Raum {
 /* Die ganze Seite. hash wählt die Welt wie in der Adresse, speicher ist der localStorage von früher,
    stand die Einstellungen daraus, ton schaltet das Mischpult dazu, malt hält schon beim Laden jeden Zeichenbefehl
    fest. Geladen wird wie im Browser über laden.js, also nur dieses eine Spiel. dazu: weitere Spiele, die der Test
-   braucht. fehlt: Von dieser Datei läuft nichts, die übrigen laden trotzdem */
-function seite({ welt = 'bf', saat = 1, speicher = {}, stand = {}, ton = false, malt = false, fehlt, dazu = [] } = {}) {
+   braucht. fehlt: Von dieser Datei läuft nichts, die übrigen laden trotzdem. suche: was in der Adresse hinter ? steht */
+function seite({ welt = 'bf', saat = 1, speicher = {}, stand = {}, ton = false, malt = false, fehlt, dazu = [], suche = '' } = {}) {
   const r = new Raum(SEITE, ['tests/raum/browser.js']);
   r.TEST.saeen(saat);
   const S = {
@@ -60,6 +60,7 @@ function seite({ welt = 'bf', saat = 1, speicher = {}, stand = {}, ton = false, 
   r.TEST.speicher.set('was-justus-zockt', JSON.stringify({ ...S, ...stand }));
   for (const [k, v] of Object.entries(speicher)) r.TEST.speicher.set(k, typeof v === 'string' ? v : JSON.stringify(v));
   if (ton) r.TEST.ton();
+  r.js('location').search = suche;
   r.TEST.malt = malt;
   const lade = d => {
     if (d === fehlt) return;

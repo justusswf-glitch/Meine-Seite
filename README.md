@@ -62,6 +62,14 @@ Braucht ein aktuelles Node (geprüft mit Version 26), sonst nichts. Die Tests la
 
 Ändert sich etwas mit Absicht, schreibt `PRUEFWERTE=neu node --test` die Prüfwerte neu. Welche Runden sich geändert haben, zeigt danach `git diff tests/werte`. Texte, die auf Englisch gleich bleiben, stehen in `tests/namen.txt`.
 
+## Fehler finden
+
+Was schiefgeht, steht in der Konsole des Browsers mit Spiel, Modus, Datei und Funktion davor, zum Beispiel `[fn play d3] spiele/fn/3d/welt.js:103 bauen Insel: …`.
+
+Mit `?debug` in der Adresse erscheint unten links ein Kasten mit Bildrate, Spielzustand, Saat, letzten Ereignissen und Fehlern. Ein Knopf kopiert alles. Konto, Passwort, Anmeldeschlüssel und die Namen von Mitspielern kommen darin nicht vor. Ohne `?debug` wird die Diagnose gar nicht geladen.
+
+`?debug&saat=123#fortnite` beginnt jede Runde allein mit dieser Saat, also mit derselben Insel, denselben Gegnern und derselben Beute. Was danach geschieht, hängt auch vom Spieler und von der Bildrate ab. In Minecraft gehört die Saat in das Feld beim Anlegen einer Welt.
+
 ## Aufbau
 
 ```
@@ -70,6 +78,7 @@ stil/gemeinsam.css          Aussehen: Grundgerüst, Knöpfe, Tafeln, Spielfeld u
 stil/bf.css, fn.css, mc.css   Farben, Schrift und Formen je Welt, dazu Anzeige und Menüs ihres Spiels
 stil/seite.css              alles neben dem Spielfeld
 gemeinsam/dateien.js        die einzige Liste aller JS-Dateien mit Version, in der Reihenfolge des Ladens, für Seite und Server
+gemeinsam/fehler.js         die eine Fehlermeldung mit Spiel, Modus, Datei und Funktion
 gemeinsam/sprache.js        Deutsch oder Englisch: übersetzt die Texte beim Anzeigen, im Code bleiben sie deutsch
 gemeinsam/kern.js           Stamm: Rechnen, Zufall aus einer Saat, Texte säubern, Speicher, auch auf dem Server
 gemeinsam/klang.js          Stamm: Ausgang, Klangbausteine, Mischpult
@@ -161,6 +170,7 @@ spiele/mc/                  „Meine Kraft“, nur im Browser:
   spiel.js                    Start, Menü, Knöpfe und Eingabe
 seite/extras.js             Fortnite-Statistik, Essensrechner, Quiz
 seite/start.js              Weltwechsel, Knöpfe im Menü und am Spielfeld, gespeicherter Stand
+seite/diagnose.js           Diagnose, nur mit ?debug in der Adresse
 seite/laden.js              holt beim Start Stamm, Seite und das gewählte Spiel, die anderen erst beim Wechsel oder wenn
                             jemand auf ihren Knopf zeigt
 seite/altbrowser.js         lädt einmal neu, wenn der Lader fehlt; Hinweis, wenn das nicht hilft oder der Browser zu alt ist
@@ -173,7 +183,7 @@ tests/testserver.js         Seite und Spielserver zusammen auf dem eigenen Rechn
 .github/workflows/tests.yml       Startet die Tests bei jedem Push
 ```
 
-Jedes Spiel meldet sich in `gemeinsam/kern.js` über das gemeinsame Objekt `GAMES` an. Ein neues Spiel braucht also eine eigene Datei, die `GAMES.<kürzel>` setzt, eine Gruppe in `gemeinsam/dateien.js`, seinen Namen in `HASH` in `seite/laden.js` und einen Knopf in `index.html`.
+Jedes Spiel meldet sich in `gemeinsam/kern.js` über das gemeinsame Objekt `GAMES` an. Ein neues Spiel braucht also eine eigene Datei, die `GAMES.<kürzel>` setzt, eine Gruppe in `gemeinsam/dateien.js`, seinen Namen in `HASH` in `seite/laden.js` und einen Knopf in `index.html`. Damit `?debug` es kennt, kommt noch ein Eintrag in `SPIEL` in `seite/diagnose.js` dazu.
 
 ## Fortnite-Statistik automatisch aktualisieren
 

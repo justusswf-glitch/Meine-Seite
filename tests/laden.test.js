@@ -35,7 +35,7 @@ test('Jede Datei der Seite steht genau einmal in dateien.js, nur der Lader selbs
   assert.deepEqual(INDEX, ['seite/altbrowser.js', 'gemeinsam/dateien.js', 'seite/laden.js']);
   // Ohne defer holt Chrome wegen der Content-Security-Policy im Kopf ein Skript nach dem anderen
   const ohne = INDEX.filter(d => !new RegExp(`<script src="${d}\\?v=\\d+" defer>`).test(lies('index.html')));
-  for (const k of ['seite', 'bf', 'fn', 'mc', 'start'])
+  for (const k of ['seite', 'bf', 'fn', 'mc', 'start', 'debug'])
     for (const z of DATEIEN[k]) if (!/^[\w/]+\.js\?v=\d+( server)?$/.test(z)) ohne.push(z);
   assert.deepEqual(ohne, [], 'ohne Versionsnummer oder ohne defer');
 });

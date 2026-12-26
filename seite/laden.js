@@ -122,6 +122,7 @@ const LADEN = (() => {
       an = !!ST.g;
     } catch (e) {} // der Stamm lief nicht
     if (!an) zuAlt();
+    else if (/[?&]debug\b/.test(location.search)) lade(DATEIEN.debug, nix, nix, nix);
   };
   const start = () => lade(DATEIEN.start, nix, ende, melde);
   const spiel = () => {

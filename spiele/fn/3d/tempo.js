@@ -78,7 +78,7 @@ FN.tempo = (() => {
       groesse();
       bauen(FN.g, FN.grafik.q.i);
     } catch (e) {
-      console.warn('3D-Stufe:', e);
+      fehler(e, 'Stufe ' + i);
       FP.probe = null;
       if (i < alt) FP.auto = false;
       try {

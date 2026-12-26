@@ -100,12 +100,12 @@ FN.spiel3 = (() => {
       messen(t0);
       bild3();
     } catch (e) {
-      if (!fehlt++) console.error('3D-Bild:', e);
+      if (!fehlt++) fehler(e, 'Bild');
     }
     try {
       overlay(c);
     } catch (e) {
-      if (!fehlt++) console.error('3D-Anzeige:', e);
+      if (!fehlt++) fehler(e, 'Anzeige');
     }
     FP.cpu += (performance.now() - t0 - FP.cpu) * 0.1;
   }
