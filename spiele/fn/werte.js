@@ -82,6 +82,7 @@ FN.werte = (() => {
     nachsicht: 0.1, // so früh vor der Landung und so spät nach einer Kante gilt die Sprungtaste noch
     klettern: 0.38,
     greifen: 0.12, // Hochziehen je Stufe, vom Boden und aus dem Sprung
+    schirm: 420, frei: 260, // in der Luft: am Fallschirm, im freien Fall (nur 3D)
     fallAb: 4, fall: 10,
     fallJe: 18, // Fallschaden: ab dieser Höhe, am Anfang, je weiterer Stufe
   };
@@ -122,12 +123,34 @@ FN.werte = (() => {
     ['#ffc23d', '#dd9b1a', '#a9730c'],
   ],
     ZELT = [['#ff6a6e', '#c7384a'], ['#4d8dff', '#2a5cc4'], ['#8adf52', '#559f28'], ['#ffc23d', '#cf8a12']];
+  /* Farben für alles, was es in 2D und 3D gibt. Bäume nach ihrer Art k (tree in BI): hell, mittel, dunkel, dazu Glanz
+     und Früchte. Steine nach ihrer Art (st in BI) */
+  const LAUB = {
+    0: ['#2fb552', '#23964a', '#1b7a41', '#4fd36a', '#ff5a5f'], 1: ['#3aa53b', '#2b8734', '#1f6c2e', '#62c94f'],
+    2: ['#1f9e7a', '#17806a', '#106556', '#45c9a0'], 7: ['#ff8f2e', '#e26c18', '#b24c10', '#ffb861'],
+    8: ['#f2563e', '#cb3828', '#96251d', '#ff8466'], 9: ['#f7c433', '#d99f18', '#ab780d', '#ffe07a'],
+  },
+    TANNE = { 3: ['#4fae97', '#2f7d6e', '#1f5c53'], 4: ['#5f9fc0', '#3b7496', '#27536f'] },
+    KAKTUS = { p: ['#6fd06a', '#3fa552', '#25763c'], bluete: '#ff5fa0' },
+    TOT = { 10: '#3a2a2a', 11: '#2a1c1f', glut: '#ff7a2d' },
+    PALME = { blatt: ['#6fd45a', '#3f9c3f'], stamm: ['#c48f5a', '#9a6a3a'], nuss: '#6b4a26' },
+    STEIN = [
+      ['#c9cfe8', '#9aa3c6', '#6b739b'], ['#d3cfc4', '#a7a292', '#77725f'], ['#ffffff', '#c6dcf5', '#86a9d2'],
+      ['#f0b070', '#cc8345', '#975a28'], ['#b7b08a', '#8b8560', '#5f5a3c'], ['#7a6464', '#4d3c3f', '#2c2026'],
+    ],
+    MOOS = ['#5fae4a', '#79c65a'], // auf Stein 0
+    RISS = '#ff6a2d', // glüht in Stein 5
+    HOLZ = ['#c48a4a', '#a86f36', '#87552a'],
+    BLUMEN = ['#ffffff', '#ffe14d', '#ff9ac8', '#9fd0ff'],
+    BLATT = ['#ff8a2a', '#f2503a', '#f5c02c', '#d8641c'], // liegt im Herbstwald
+    TRUHE = [['#ffb01f', '#ffe27a', '#c97b0c', '#5b2fd6'], ['#8a4dff', '#c79bff', '#4a21a8', '#ffd21f']]; // 1: König
 
   /* Der Browser bewegt nur die eigene Figur und zeigt, was der Server meldet. */
   const WK = Object.keys(WP),
     KR = ['ph', 'wait', 'sh', 'x', 'y', 'r', 'nx', 'ny', 'nr', 'ox', 'oy', 'or'];
   return {
     F, LV, RAR, RN, RM, WP, NAMES, COL, STORM, SDMG, R0, DAUER, modus, TEAM, ALLE, HILFE, BLUT, KRIECH, GANG, BI, EDGE,
-    REACH, STUFE, CELL, ROOF, CONT, ZELT, WK, KR,
+    REACH, STUFE, CELL, ROOF, CONT, ZELT, LAUB, TANNE, KAKTUS, TOT, PALME, STEIN, MOOS, RISS, HOLZ, BLUMEN, BLATT,
+    TRUHE, WK, KR,
   };
 })();

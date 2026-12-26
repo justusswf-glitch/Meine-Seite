@@ -1,7 +1,7 @@
 'use strict';
 /* „Letzte Insel“ in 2D: der Boden. Muster je Landschaft, Hügel, Seen, Flüsse und Brücken. */
 FN.boden = (() => {
-  const { BI } = FN.werte;
+  const { BI, BLUMEN, BLATT } = FN.werte;
   const { polar, off, inPoly } = FN.gelaende;
   const { halm, disc, poly, spr, glanz, rect } = FN.zeichnen;
 
@@ -28,7 +28,7 @@ FN.boden = (() => {
           um(x, y, 10, (X, Y) => halm(c, X, Y, l, k, 0.6));
         }
         for (let i = 0; i < 9; i++) {
-          const x = R(0, KA), y = R(0, KA), k = ['#ffffff', '#ffe14d', '#ff9ac8', '#9fd0ff'][i % 4];
+          const x = R(0, KA), y = R(0, KA), k = BLUMEN[i % 4];
           um(x, y, 6, (X, Y) => {
             for (let j = 0; j < 5; j++) {
               const [u, v] = polar(j * 1.257, 2.6);
@@ -145,7 +145,7 @@ FN.boden = (() => {
             y = R(0, KA),
             a = R(0, TAU),
             s = R(2.6, 4.6),
-            k = ['#ff8a2a', '#f2503a', '#f5c02c', '#d8641c', '#c9452a'][i % 5];
+            k = [...BLATT, '#c9452a'][i % 5];
           um(x, y, 6, (X, Y) => {
             c.save();
             c.translate(X, Y);
@@ -280,17 +280,17 @@ FN.boden = (() => {
     c.restore();
   }
 
+  /* Welches Muster liegt oben auf einer Anhöhe? Auf hellen Kuppen Schnee, auf kahlen Fels, sonst wie die Landschaft */
+  const kuppe = q =>
+    q.mu ??
+    (q.mu = /^#f[4-9a-f]f[4-9a-f]ff|^#ffffff/.test(q.top)
+      ? 1
+      : q.top === '#c9c2ad' || q.top === '#b5ab98'
+        ? 5
+        : q.b);
   /* Anhöhen und Senken mit Felskante und Rampen */
   function terrain(c, q) {
-    const B = spr.boden,
-      mu =
-        q.mu ??
-        (q.mu =
-          q.lv > 0 && /^#f[4-9a-f]f[4-9a-f]ff|^#ffffff/.test(q.top)
-            ? 1
-            : q.top === '#c9c2ad' || q.top === '#b5ab98'
-              ? 5
-              : q.b);
+    const B = spr.boden;
     if (q.lv < 0) {
       c.fillStyle = BI[q.b].lo;
       c.fill(q.path);
@@ -329,7 +329,7 @@ FN.boden = (() => {
       c.fillStyle = q.top;
       c.fill(q.path);
       if (B) {
-        c.fillStyle = B[mu];
+        c.fillStyle = B[kuppe(q)];
         c.fill(q.path);
       }
       q.rim.forEach(([p, k]) => poly(c, p, k));
@@ -347,8 +347,11 @@ FN.boden = (() => {
       c.restore();
     }
   }
-  function lake(c, q) {
-    const { t } = FN;
+  /* Wasser von außen nach innen. 3D hat eigene Töne, siehe GRUND in 3d/welt.js */
+  const WASSER = ['#2f9df5', '#2892ef', '#2183e2'],
+    UFER = '#e9d7a0';
+  /* See, soweit er sich nicht bewegt: Ufer, dann Wasser in den Tönen w oder Eis mit Rissen und Löchern */
+  function seegrund(c, q, w) {
     const k = q.R / 224,
       um = (f, col) => {
         c.save();
@@ -359,33 +362,42 @@ FN.boden = (() => {
         c.fill(q.path);
         c.restore();
       };
-    um(1.09, q.eis ? '#d7ecfb' : '#e9d7a0');
+    um(1.09, q.eis ? '#d7ecfb' : UFER);
     um(1.04, q.eis ? '#c4def5' : '#d6c288');
+    c.fillStyle = q.eis ? '#bfe3ff' : w[0];
+    c.fill(q.path);
+    if (!q.eis) {
+      um(0.74, w[1]);
+      um(0.5, w[2]);
+      return;
+    }
+    um(0.62, '#b3dcfb');
+    c.strokeStyle = '#f4fbff';
+    c.lineWidth = 6;
+    c.stroke(q.path);
+    c.strokeStyle = '#ffffffb0';
+    c.lineWidth = 2.5;
+    c.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const [x, y] = off(q.x, q.y, i * 1.05, 40 * k),
+        [u, v] = off(q.x, q.y, i * 1.05 + 0.3, 130 * k),
+        [a, b] = off(q.x, q.y, i * 1.05 + 0.5, 90 * k);
+      c.moveTo(x, y);
+      c.lineTo(u, v);
+      c.moveTo((x + u) / 2, (y + v) / 2);
+      c.lineTo(a, b);
+    }
+    c.stroke();
+    for (const [x, y] of q.loch || []) {
+      disc(c, x, y, 13, '#e8f6ff');
+      disc(c, x, y, 11, '#2f86d6');
+      disc(c, x - 3, y - 3, 4, '#7cc6ff');
+    }
+  }
+  function lake(c, q) {
+    const { t } = FN, k = q.R / 224;
+    seegrund(c, q, WASSER);
     if (q.eis) {
-      c.fillStyle = '#bfe3ff';
-      c.fill(q.path);
-      um(0.62, '#b3dcfb');
-      c.strokeStyle = '#f4fbff';
-      c.lineWidth = 6;
-      c.stroke(q.path);
-      c.strokeStyle = '#ffffffb0';
-      c.lineWidth = 2.5;
-      c.beginPath();
-      for (let i = 0; i < 6; i++) {
-        const [x, y] = off(q.x, q.y, i * 1.05, 40 * k),
-          [u, v] = off(q.x, q.y, i * 1.05 + 0.3, 130 * k),
-          [a, b] = off(q.x, q.y, i * 1.05 + 0.5, 90 * k);
-        c.moveTo(x, y);
-        c.lineTo(u, v);
-        c.moveTo((x + u) / 2, (y + v) / 2);
-        c.lineTo(a, b);
-      }
-      c.stroke();
-      for (const [x, y] of q.loch || []) {
-        disc(c, x, y, 13, '#e8f6ff');
-        disc(c, x, y, 11, '#2f86d6');
-        disc(c, x - 3, y - 3, 4, '#7cc6ff');
-      }
       if (!calm)
         for (let i = 0; i < 6; i++) {
           const u = Math.sin(t * 1.8 + i * 2.1);
@@ -398,10 +410,6 @@ FN.boden = (() => {
         }
       return;
     }
-    c.fillStyle = '#2f9df5';
-    c.fill(q.path);
-    um(0.74, '#2892ef');
-    um(0.5, '#2183e2');
     c.strokeStyle = '#d6f4ff';
     c.lineWidth = 6;
     c.stroke(q.path);
@@ -524,26 +532,26 @@ FN.boden = (() => {
     c.lineJoin = 'miter';
     c.lineCap = 'butt';
   }
-  /* Das tiefere Wasser in der Mitte eines Flusses, außen und innen */
-  function rinne(c, r, aussen, innen) {
+  /* Fluss, soweit er sich nicht bewegt: Ufer, Wasser in den Tönen w, in der Mitte tiefer */
+  function flussgrund(c, r, w) {
+    c.fillStyle = UFER;
+    c.fill(r.ufer);
+    c.fillStyle = w[0];
+    c.fill(r.path);
     if (!r.mp) r.mp = linie(r.pts);
     c.lineCap = 'round';
     c.lineJoin = 'round';
-    c.strokeStyle = aussen;
+    c.strokeStyle = w[1];
     c.lineWidth = 32;
     c.stroke(r.mp);
-    c.strokeStyle = innen;
+    c.strokeStyle = w[2];
     c.lineWidth = 14;
     c.stroke(r.mp);
   }
   /* Fluss mit Ufer, tieferer Mitte, Schaumkante und fließenden Wellen; Brücken darüber */
   function fluss(c, r) {
     const { t } = FN;
-    c.fillStyle = '#e9d7a0';
-    c.fill(r.ufer);
-    c.fillStyle = '#2f9df5';
-    c.fill(r.path);
-    rinne(c, r, '#2892ef', '#2183e2');
+    flussgrund(c, r, WASSER);
     c.strokeStyle = '#d6f4ffb0';
     c.lineWidth = 3.5;
     c.stroke(r.path);
@@ -635,5 +643,5 @@ FN.boden = (() => {
     },
   };
   const stueck = (c, q) => STUECK[q.art](c, q);
-  return { KA, BODEN, glow, terrain, lake, wege, rinne, fluss, bruecke, stueck };
+  return { KA, BODEN, glow, kuppe, terrain, seegrund, lake, wege, flussgrund, fluss, bruecke, stueck };
 })();

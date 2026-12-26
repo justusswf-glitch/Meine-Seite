@@ -2,7 +2,7 @@
 /* „Meine Kraft“: die Bilder aller Blöcke als Tabelle aus Malweisen.
    Läuft nur im Browser. */
 MC.stoffe = (() => {
-  const { ton, rng, speck } = MC.malen;
+  const { ton, speck } = MC.malen;
 
   const earth = (p, r) => {
       p(0, 0, '#8a5a36', 16, 16);
@@ -1032,7 +1032,7 @@ MC.stoffe = (() => {
     },
     zaubertisch(p) {
       p(0, 7, '#1c1230', 16, 9);
-      speck((X, Y, k, a) => p(X, 8 + (Y % 8), k, a, 1), rng(5), ['#2e2050', '#0f0a1c'], 12, 3);
+      speck((X, Y, k, a) => p(X, 8 + (Y % 8), k, a, 1), zufall(5, true), ['#2e2050', '#0f0a1c'], 12, 3);
       p(0, 7, '#a8241c', 16, 2);
       p(0, 7, '#d0463e', 16, 1);
       for (const X of [0, 13]) {

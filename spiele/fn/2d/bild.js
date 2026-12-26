@@ -1,7 +1,7 @@
 'use strict';
 /* „Letzte Insel“ in 2D: setzt ein Bild der laufenden Runde zusammen. */
 FN.bild = (() => {
-  const { F, BI, STORM, WP } = FN.werte;
+  const { F, BI, STORM, WP, BLATT } = FN.werte;
   const { off } = FN.gelaende;
   const { auge, freund } = FN.leute;
   const { shade, spr, rect, disc, poly, frac, blades } = FN.zeichnen;
@@ -205,7 +205,7 @@ FN.bild = (() => {
         c.save();
         c.translate(x, y);
         c.rotate(t * 1.5 + i);
-        poly(c, [[-6, 0], [0, -3.5], [6, 0], [0, 3.5]], ['#ff8a2a', '#f2503a', '#f5c02c'][i % 3]);
+        poly(c, [[-6, 0], [0, -3.5], [6, 0], [0, 3.5]], BLATT[i % 3]);
         c.restore();
       } else disc(c, x, y, 1 + r * 1.8, i % 3 ? '#ff9a3d' : '#ffd24d');
     }

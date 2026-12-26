@@ -1,7 +1,7 @@
 'use strict';
 /* „Letzte Insel“ in 2D: Häuser und alles Runde und Eckige, das herumsteht. */
 FN.bauten = (() => {
-  const { ROOF, CONT, ZELT } = FN.werte;
+  const { ROOF, CONT, ZELT, HOLZ } = FN.werte;
   const { off, polar } = FN.gelaende;
   const { disc, poly, rect, frac, shade, oct } = FN.zeichnen;
 
@@ -164,7 +164,7 @@ FN.bauten = (() => {
     },
     holz(c, x, y, W, H) {
       const q = W > H;
-      ['#c48a4a', '#a86f36', '#87552a'].forEach((k, i) =>
+      HOLZ.forEach((k, i) =>
         q
           ? rect(c, x - W, y - H + (i * H * 2) / 3, W * 2, (H * 2) / 3 - 1, k)
           : rect(c, x - W + (i * W * 2) / 3, y - H, (W * 2) / 3 - 1, H * 2, k)

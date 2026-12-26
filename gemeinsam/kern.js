@@ -34,13 +34,16 @@ const rnd = (a, b) => a + Math.random() * (b - a),
   irnd = (a, b) => Math.floor(rnd(a, b + 1)),
   pick = a => a[Math.floor(Math.random() * a.length)];
 /* Zufall mit festem Startwert: gleiche Zahl, gleiche Folge. So bekommt im Tages-Einsatz jeder dieselben Wellen, und
-   Server und Browser bauen dieselbe Insel */
-function zufall(n) {
+   Server und Browser bauen dieselbe Insel.
+   kette: Jede Zahl entsteht aus der vorigen statt aus einem Zähler. Mit dieser anderen Folge sind die Texturen in
+   Minecraft gemalt */
+function zufall(n, kette) {
   let s = n | 0;
   const f = () => {
-    s = (s + 0x6d2b79f5) | 0;
+    if (!kette) s = (s + 0x6d2b79f5) | 0;
     let r = Math.imul(s ^ (s >>> 15), 1 | s);
     r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    if (kette) s = r;
     return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
   };
   f.r = (a, b) => a + f() * (b - a);

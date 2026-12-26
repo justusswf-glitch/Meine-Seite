@@ -8,7 +8,7 @@
    64 Einheiten.
    Vorn ist bei allen Modellen +x, wie bei den 2D-Figuren. */
 FN.modelle = (() => {
-  const { WP, STUFE, RAR } = FN.werte;
+  const { WP, STUFE, RAR, LAUB, TANNE, KAKTUS, TOT, PALME, STEIN, MOOS, RISS, HOLZ, BLUMEN, BLATT, TRUHE } = FN.werte;
   const { zuf } = FN.zeichnen;
 
   const lin = v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
@@ -278,11 +278,6 @@ FN.modelle = (() => {
   const wahl = (l, u) => l[Math.min(l.length - 1, Math.floor(u * l.length))];
 
   /* ---------- Bäume (Art k wie in 2D), Höhe etwa 3,5 Stufen, Stamm wie der Kollisionsradius ---------- */
-  const LAUB = {
-    0: ['#2fb552', '#23964a', '#1b7a41', '#4fd36a', '#ff5a5f'], 1: ['#3aa53b', '#2b8734', '#1f6c2e', '#62c94f'],
-    2: ['#1f9e7a', '#17806a', '#106556', '#45c9a0'], 7: ['#ff8f2e', '#e26c18', '#b24c10', '#ffb861'],
-    8: ['#f2563e', '#cb3828', '#96251d', '#ff8466'], 9: ['#f7c433', '#d99f18', '#ab780d', '#ffe07a'],
-  };
   function baum(k) {
     const b = bau(), r = zuf(91 + k * 17), STAMM = ['#8a5a2e', '#6b4422', '#5a3a1c'];
     if (LAUB[k]) {
@@ -318,8 +313,8 @@ FN.modelle = (() => {
           );
         }
       }
-    } else if (k === 3 || k === 4) {
-      const p = k === 3 ? ['#4fae97', '#2f7d6e', '#1f5c53'] : ['#5f9fc0', '#3b7496', '#27536f'];
+    } else if (TANNE[k]) {
+      const p = TANNE[k];
       b.x(0).cyl(9, 6, 0, 70, 6, STAMM[1]);
       [[52, 58, 124], [42, 104, 162], [30, 142, 196], [18, 176, 222]].forEach(([R, y0, y1], i) => {
         b.x(0.25 + i * 0.22).cyl(R, 0, y0, y1, 8, i % 2 ? p[0] : p[1], 0, 0, i * 0.4);
@@ -343,7 +338,7 @@ FN.modelle = (() => {
             );
         }
     } else if (k === 5 || k === 6) {
-      const g = ['#6fd06a', '#3fa552', '#25763c'];
+      const g = KAKTUS.p;
       b.x(0.05).cyl(13, 12, 0, 120, 8, [g[1], g[0], null]);
       b.cyl(12, 0, 120, 132, 8, g[0]);
       const arm = (s, h, l) => {
@@ -370,12 +365,12 @@ FN.modelle = (() => {
         b.pop();
       }
       b.pop();
-      b.f('#ff5fa0')
+      b.f(KAKTUS.bluete)
         .e(0.4)
-        .ball(0, 134, 0, 6, 5, 6, () => '#ff5fa0', 0, 3)
+        .ball(0, 134, 0, 6, 5, 6, () => KAKTUS.bluete, 0, 3)
         .e(0);
-    } else if (k === 10 || k === 11) {
-      const s = k === 10 ? '#3a2a2a' : '#2a1c1f';
+    } else if (TOT[k]) {
+      const s = TOT[k];
       b.x(0).cyl(12, 6, 0, 100, 6, [s, null, null]);
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * TAU + k, h = 50 + i * 9;
@@ -389,15 +384,15 @@ FN.modelle = (() => {
           .move(48, 0, 0)
           .tilt(0.6)
           .box(0, -2, -2, 26, 2, 2, s)
-          .f('#ff7a2d')
+          .f(TOT.glut)
           .e(1.6)
-          .box(24, -3, -3, 30, 3, 3, '#ff7a2d')
+          .box(24, -3, -3, 30, 3, 3, TOT.glut)
           .e(0)
           .pop()
           .pop();
       }
     } else if (k === 12) {
-      const s = ['#c48f5a', '#9a6a3a'];
+      const s = PALME.stamm;
       let x = 0;
       for (let i = 0; i < 7; i++) {
         const y0 = i * 22, nx = x + Math.sin(i * 0.4) * 4;
@@ -412,23 +407,19 @@ FN.modelle = (() => {
       for (let i = 0; i < 7; i++) {
         const a = (i / 7) * TAU + 0.2;
         b.push().move(x, 156, 0).turn(a).tilt(-0.35);
-        b.f(i % 2 ? '#6fd45a' : '#3f9c3f')
+        b.f(PALME.blatt[i % 2 ? 0 : 1])
           .quad([0, 0, -9], [70, -26, -4], [78, -34, 0], [0, 0, 9], [0, 1, 0])
           .quad([0, 0, 9], [78, -34, 0], [70, -26, 4], [0, 0, -9], [0, 1, 0]);
         b.pop();
       }
       b.x(0.3);
       for (const [u, v] of [[6, 4], [-4, 6], [6, -5]])
-        b.f('#6b4a26').ball(x + u, 148, v, 5, 5, 5, () => '#6b4a26', 0, u * 9);
+        b.f(PALME.nuss).ball(x + u, 148, v, 5, 5, 5, () => PALME.nuss, 0, u * 9);
     }
     return b.fertig();
   }
 
   /* ---------- Felsen (Art k wie in 2D): Radius 1, Höhe 1, wird beim Aufstellen gestreckt ---------- */
-  const STEIN = [
-    ['#c9cfe8', '#9aa3c6', '#6b739b'], ['#d3cfc4', '#a7a292', '#77725f'], ['#ffffff', '#c6dcf5', '#86a9d2'],
-    ['#f0b070', '#cc8345', '#975a28'], ['#b7b08a', '#8b8560', '#5f5a3c'], ['#7a6464', '#4d3c3f', '#2c2026'],
-  ];
   function fels(k) {
     const p = STEIN[k], b = bau();
     b.ball(
@@ -440,11 +431,9 @@ FN.modelle = (() => {
       1,
       (n, u) =>
         k === 0 && n[1] > 0.6 && u < 0.5
-          ? u < 0.25
-            ? '#5fae4a'
-            : '#79c65a'
+          ? MOOS[u < 0.25 ? 0 : 1]
           : k === 5 && u < 0.12
-            ? '#ff6a2d'
+            ? RISS
             : n[1] > 0.5
               ? p[0]
               : n[1] > -0.1
@@ -456,7 +445,7 @@ FN.modelle = (() => {
     );
     if (k === 5) {
       b.e(1.5);
-      b.f('#ff6a2d').box(-0.5, 0.82, -0.05, 0.4, 0.9, 0.05, '#ff6a2d');
+      b.f(RISS).box(-0.5, 0.82, -0.05, 0.4, 0.9, 0.05, RISS);
     }
     return b.fertig();
   }
@@ -477,7 +466,7 @@ FN.modelle = (() => {
     /* liegende Stämme: 96 lang (x), 34 tief (z), 0,55 Stufen hoch */ const o = bau();
     for (let r = 0; r < 3; r++)
       for (let i = 0; i < 3 - (r % 2); i++) {
-        const z = -11 + i * 11 + (r % 2) * 5.5, y = 6 + r * 11, col = ['#c48a4a', '#a86f36', '#87552a'][(i + r) % 3];
+        const z = -11 + i * 11 + (r % 2) * 5.5, y = 6 + r * 11, col = HOLZ[(i + r) % 3];
         o.push()
           .move(-48, y, z)
           .tilt(-Math.PI / 2)
@@ -497,10 +486,7 @@ FN.modelle = (() => {
 
   /* ---------- Truhen: offen dreht sich der Deckel (Zusatz 1 = Deckel) ---------- */
   function truhe(king) {
-    const [a, c, d, e] = king
-      ? ['#8a4dff', '#c79bff', '#4a21a8', '#ffd21f']
-      : ['#ffb01f', '#ffe27a', '#c97b0c', '#5b2fd6'],
-      b = bau();
+    const [a, c, d, e] = TRUHE[king ? 1 : 0], b = bau();
     b.x(0).box(-17, 0, -11, 17, 15, 11, [c, a, d]);
     b.f(d).box(-18, 0, -12, -14, 15, 12, d).box(14, 0, -12, 18, 15, 12, d);
     b.f(e).e(0.3).box(15, 6, -3, 19, 11, 3, e).e(0);
@@ -675,7 +661,7 @@ FN.modelle = (() => {
     if (bi === 0) {
       if (k > 3) {
         for (let j = 0; j < 5; j++) {
-          const a = j * 1.257, c = ['#ffffff', '#ffe14d', '#ff9ac8', '#9fd0ff'][j % 4];
+          const a = j * 1.257, c = BLUMEN[j % 4];
           b.f(c).box(
             Math.cos(a) * 3.3 - 1.6,
             5,
@@ -746,7 +732,7 @@ FN.modelle = (() => {
         b.cyl(8, 7.5, 0, 7, 8, ['#8a5a28', '#d9a86a', null]);
       } else
         for (let j = 0; j < 4; j++) {
-          const a = r() * TAU, R = r() * 10, c = ['#ff8a2a', '#f2503a', '#f5c02c', '#d8641c'][j];
+          const a = r() * TAU, R = r() * 10, c = BLATT[j];
           b.f(c).quad(
             [Math.cos(a) * R - 4, 0.6, Math.sin(a) * R],
             [Math.cos(a) * R, 0.6, Math.sin(a) * R - 2.5],

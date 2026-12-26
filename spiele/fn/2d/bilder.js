@@ -1,6 +1,7 @@
 'use strict';
 /* „Letzte Insel“ in 2D: malt beim Start und bei neuer Größe alle Bilder vor, die sich oft wiederholen. */
 FN.bilder = (() => {
+  const { LAUB, TANNE, KAKTUS, TOT, PALME, STEIN, MOOS, RISS } = FN.werte;
   const { polar } = FN.gelaende;
   const { zuf, poly, disc, oct, spr } = FN.zeichnen;
   const { KA, BODEN } = FN.boden;
@@ -24,7 +25,8 @@ FN.bilder = (() => {
       x.drawImage(s, 0, 0);
       return o;
     };
-    const star = (p, n = 9, R1 = 52, R2 = 34, fr) =>
+    const R1 = 52, R2 = 34;
+    const star = (p, n = 9) =>
       rand(
         layer(112, 112, q, c => {
           c.translate(56, 56);
@@ -67,10 +69,10 @@ FN.bilder = (() => {
             disc(c, x, y, 1.8 + r() * 2.6, p[3]);
             c.globalAlpha = 1;
           }
-          if (fr)
+          if (p[4])
             for (let i = 0; i < 5; i++) {
               const [x, y] = polar(r() * TAU, R1 * (0.3 + r() * 0.42));
-              disc(c, x, y, 3.4, fr);
+              disc(c, x, y, 3.4, p[4]);
               disc(c, x - 1, y - 1, 1.2, '#ffffffcc');
             }
         })
@@ -100,7 +102,7 @@ FN.bilder = (() => {
         layer(112, 112, q, c => {
           c.translate(56, 56);
           const arm = (x, y, r) => {
-            oct(c, x, y, r, ['#6fd06a', '#3fa552', '#25763c'], r * 0.42, 10);
+            oct(c, x, y, r, KAKTUS.p, r * 0.42, 10);
             disc(c, x - r * 0.12, y - r * 0.12, r * 0.4, '#8be57f');
             for (let i = 0; i < 8; i++) {
               const [u, v] = polar((i / 8) * TAU + 0.2, r * 0.74);
@@ -124,7 +126,7 @@ FN.bilder = (() => {
           c.lineCap = 'butt';
           (m ? [[-34, 8], [30, -20]] : [[0, -36], [32, 14]]).forEach(([x, y]) => arm(x, y, 14));
           arm(0, 0, 25);
-          disc(c, m ? 30 : 0, m ? -20 : -36, 4, '#ff5fa0');
+          disc(c, m ? 30 : 0, m ? -20 : -36, 4, KAKTUS.bluete);
           disc(c, m ? 29 : -1, m ? -21 : -37, 1.6, '#ffd0e6');
         })
       );
@@ -132,7 +134,7 @@ FN.bilder = (() => {
       rand(
         layer(112, 112, q, c => {
           c.translate(56, 56);
-          c.strokeStyle = m ? '#2a1c1f' : '#3a2a2a';
+          c.strokeStyle = TOT[10 + m];
           c.lineJoin = 'miter';
           for (let i = 0; i < 7; i++) {
             const a = (i / 7) * TAU + m * 0.4,
@@ -150,7 +152,7 @@ FN.bilder = (() => {
             c.lineTo(x, y);
             c.lineTo(k, l);
             c.stroke();
-            disc(c, u, v, 2.6, '#ff7a2d');
+            disc(c, u, v, 2.6, TOT.glut);
           }
           oct(c, 0, 0, 12, ['#6a4f4a', '#4a3533', '#2f2122'], 4);
         }),
@@ -164,7 +166,7 @@ FN.bilder = (() => {
             const a = (i / 7) * TAU + 0.2, l = Math.cos(a - 3.9) > 0;
             c.save();
             c.rotate(a);
-            poly(c, [[4, 0], [22, -9], [50, -3], [52, 2], [22, 8]], l ? '#6fd45a' : '#3f9c3f');
+            poly(c, [[4, 0], [22, -9], [50, -3], [52, 2], [22, 8]], PALME.blatt[l ? 0 : 1]);
             poly(c, [[4, 0], [50, -1], [52, 2], [22, 8]], l ? '#4fb84a' : '#2f7f35');
             c.strokeStyle = '#2a6d2e';
             c.lineWidth = 1.5;
@@ -180,20 +182,17 @@ FN.bilder = (() => {
             c.stroke();
             c.restore();
           }
-          disc(c, 0, 0, 7, '#9a6a3a');
-          disc(c, -2, -2, 3.5, '#c48f5a');
+          disc(c, 0, 0, 7, PALME.stamm[1]);
+          disc(c, -2, -2, 3.5, PALME.stamm[0]);
           for (const [x, y] of [[5, 4], [-3, 6], [6, -4]]) {
-            disc(c, x, y, 3, '#6b4a26');
+            disc(c, x, y, 3, PALME.nuss);
             disc(c, x - 0.8, y - 0.8, 1, '#b98a5a');
           }
         })
       );
     spr.tree = [
-      star(['#2fb552', '#23964a', '#1b7a41', '#4fd36a'], 9, 52, 34, '#ff5a5f'),
-      star(['#3aa53b', '#2b8734', '#1f6c2e', '#62c94f']), star(['#1f9e7a', '#17806a', '#106556', '#45c9a0']),
-      tanne(['#4fae97', '#2f7d6e', '#1f5c53']), tanne(['#5f9fc0', '#3b7496', '#27536f']), kaktus(0), kaktus(1),
-      star(['#ff8f2e', '#e26c18', '#b24c10', '#ffb861'], 10), star(['#f2563e', '#cb3828', '#96251d', '#ff8466'], 9),
-      star(['#f7c433', '#d99f18', '#ab780d', '#ffe07a'], 11), tot(0), tot(1), palme(),
+      star(LAUB[0]), star(LAUB[1]), star(LAUB[2]), tanne(TANNE[3]), tanne(TANNE[4]), kaktus(0), kaktus(1),
+      star(LAUB[7], 10), star(LAUB[8]), star(LAUB[9], 11), tot(0), tot(1), palme(),
     ];
     const stein =
       ([a, b, d]) =>
@@ -226,10 +225,10 @@ FN.bilder = (() => {
             if (k === 0)
               for (let i = 0; i < 6; i++) {
                 const [x, y] = polar(1.2 + r() * 2, 10 + r() * 14);
-                disc(c, x, y, 2 + r() * 2, i % 2 ? '#5fae4a' : '#79c65a');
+                disc(c, x, y, 2 + r() * 2, MOOS[i % 2 ? 0 : 1]);
               }
             if (k === 5) {
-              c.strokeStyle = '#ff6a2d';
+              c.strokeStyle = RISS;
               c.lineWidth = 1.3;
               c.beginPath();
               c.moveTo(-14, 6);
@@ -242,10 +241,7 @@ FN.bilder = (() => {
           0.5,
           1.5
         );
-    spr.rock = [
-      ['#c9cfe8', '#9aa3c6', '#6b739b'], ['#d3cfc4', '#a7a292', '#77725f'], ['#ffffff', '#c6dcf5', '#86a9d2'],
-      ['#f0b070', '#cc8345', '#975a28'], ['#b7b08a', '#8b8560', '#5f5a3c'], ['#7a6464', '#4d3c3f', '#2c2026'],
-    ].map((p, k) => stein(p)(k));
+    spr.rock = STEIN.map((p, k) => stein(p)(k));
     const glut = (r, m, e) =>
       layer(128, 128, 1, c => {
         const G = c.createRadialGradient(64, 64, 0, 64, 64, 64);

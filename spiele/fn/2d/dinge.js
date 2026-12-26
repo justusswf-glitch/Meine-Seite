@@ -1,7 +1,7 @@
 'use strict';
 /* „Letzte Insel“ in 2D: Bäume, Steine, Kleinkram am Boden, Truhen und Beute. */
 FN.dinge = (() => {
-  const { RAR, WP } = FN.werte;
+  const { RAR, WP, BLUMEN, BLATT, TRUHE } = FN.werte;
   const { polar } = FN.gelaende;
   const { rect, fleck, disc, poly, glanz, frac, spr } = FN.zeichnen;
   const { glow } = FN.boden;
@@ -24,7 +24,7 @@ FN.dinge = (() => {
     (c, x, y, k) => {
       const v = fleck(x, y);
       if (k > 3) {
-        const col = ['#ffffff', '#ffe14d', '#ff9ac8', '#9fd0ff'][v & 3];
+        const col = BLUMEN[v & 3];
         for (let j = 0; j < 5; j++) {
           const a = j * 1.257 + v;
           disc(c, x + Math.cos(a) * 3.3, y + Math.sin(a) * 3.3, 2.4, col);
@@ -124,12 +124,12 @@ FN.dinge = (() => {
       poly(
         c,
         [[x - 6, y], [x, y - 4], [x + 6, y], [x, y + 4]],
-        ['#ff8a2a', '#f2503a', '#f5c02c', '#d8641c', '#ffb054'][k]
+        [...BLATT, '#ffb054'][k]
       );
       poly(
         c,
         [[x + 9, y + 6], [x + 13, y + 3], [x + 17, y + 6], [x + 13, y + 9]],
-        ['#f2503a', '#f5c02c', '#ff8a2a', '#ffb054', '#d8641c'][k]
+        [BLATT[1], BLATT[2], BLATT[0], '#ffb054', BLATT[3]][k]
       );
     },
     (c, x, y, k) => {
@@ -181,9 +181,7 @@ FN.dinge = (() => {
       );
       c.globalAlpha = 1;
     }
-    const [a, b, d, e] = o.king
-      ? ['#8a4dff', '#c79bff', '#4a21a8', '#ffd21f']
-      : ['#ffb01f', '#ffe27a', '#c97b0c', '#5b2fd6'];
+    const [a, b, d, e] = TRUHE[o.king ? 1 : 0];
     poly(c, [[-17, -11], [17, -11], [17, 12], [-17, 12]], o.open ? '#8f5c17' : a);
     if (!o.open) {
       poly(c, [[-17, -11], [17, -11], [13, -2], [-13, -2]], b);

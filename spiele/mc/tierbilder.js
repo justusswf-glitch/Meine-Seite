@@ -3,12 +3,12 @@
    Läuft nur im Browser. */
 MC.tierbilder = (() => {
   const { MOB } = MC.tiere;
-  const { ton, rng } = MC.malen;
+  const { ton } = MC.malen;
   const { leer, doll, haeute } = MC.figuren;
 
   function haut(k, h, s, b, arm, gesicht) {
     if (haeute[k]) return haeute[k];
-    const [c, f] = leer(), r = rng(k.length * 77 + 3);
+    const [c, f] = leer(), r = zufall(k.length * 77 + 3, true);
     f(0, 8, 32, 8, h);
     f(16, 16, 24, 16, s);
     for (const [X, Y] of [[40, 20], [32, 52]]) {

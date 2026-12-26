@@ -6,9 +6,9 @@
    Bild STUFE Einheiten hoch. */
 FN.hoehe = (() => {
   const { LV, GANG, STUFE } = FN.werte;
-  const { H, inPoly, wet, at, hitBox, inside, polar } = FN.gelaende;
+  const { H, inPoly, wet, at, hitBox, inside } = FN.gelaende;
   const { melde, hurt } = FN.leute;
-  const { fallSchaden, kehrt, zieh, haltung, schwung, hinauf, tritt } = FN.bewegung;
+  const { shove, gleiten, fallSchaden, kehrt, zieh, haltung, schwung, hinauf, tritt } = FN.bewegung;
   const { dick } = FN.schuss;
 
   // RS: so weit darf die Mitte neben etwas sein, auf dem man steht
@@ -20,13 +20,11 @@ FN.hoehe = (() => {
     KOPF = 0.78,
     KOPFX = 1.5,
     RS = 8;
-  // Flughöhe, freier Fall, Schirm, Schirm geht auf, Tempo waagerecht, längste Zeit in der Luft
+  // Flughöhe, freier Fall, Schirm, Schirm geht auf, längste Zeit in der Luft
   const FLUGZ = 20,
     FREI = 6,
     SCHIRM = 1.5,
     OFFEN = 5,
-    FREIV = 260,
-    SCHIRMV = 420,
     LUFTMAX = 25;
 
   /* ---------- Körper und Hindernisse ---------- */
@@ -105,43 +103,9 @@ FN.hoehe = (() => {
   const fest = (e, m) => m.o > e.z + (m.steh ? STEP : 0.02); // versperrt den Weg, solange die Füße darunter sind
 
   /* ---------- Laufen, Springen, Fallen ---------- */
-  function shove3(e) {
-    const R = e.boss ? 26 : 15;
-    let bump = null;
-    for (const o of at(e.x, e.y)) {
-      if (o.ab > e.jung || !fest(e, mass(o)) || !hitBox(o, e.x, e.y, R)) continue;
-      bump = o; // jung: nur für die Prüfung auf dem Server, dort zählen eben erst gebaute Wände noch nicht
-      const dx = e.x - o.x, dy = e.y - o.y;
-      if (o.w) {
-        const px = o.w / 2 + R - Math.abs(dx), py = o.h / 2 + R - Math.abs(dy);
-        if (px < py) e.x += px * Math.sign(dx || 1);
-        else e.y += py * Math.sign(dy || 1);
-      } else if (o.t === 'wall') {
-        const c = Math.cos(o.a),
-          s = Math.sin(o.a),
-          u = dx * c + dy * s,
-          v = -dx * s + dy * c,
-          pu = 8 + R - Math.abs(u),
-          pv = 44 + R - Math.abs(v);
-        if (pu < pv) {
-          e.x += c * pu * Math.sign(u || 1);
-          e.y += s * pu * Math.sign(u || 1);
-        } else {
-          e.x -= s * pv * Math.sign(v || 1);
-          e.y += c * pv * Math.sign(v || 1);
-        }
-      } else {
-        const d = Math.hypot(dx, dy) || 1, q = o.r + R - d;
-        e.x += (dx / d) * q;
-        e.y += (dy / d) * q;
-      }
-    }
-    if (!inside(e.x, e.y)) {
-      const a = Math.atan2(e.y, e.x);
-      [e.x, e.y] = polar(a, FN.g.I.cr(a) * 0.984);
-    }
-    return bump;
-  }
+  // jung: nur für die Prüfung auf dem Server, dort zählen eben erst gebaute Wände noch nicht
+  const sperrt = (e, o) => !(o.ab > e.jung) && fest(e, mass(o)),
+    shove3 = e => shove(e, sperrt);
   /* So tief steckt eine Figur mit Radius R an (x, y) in Hindernis o. Unter 0: daneben */
   function tiefe(o, x, y, R) {
     const dx = x - o.x, dy = y - o.y;
@@ -156,11 +120,11 @@ FN.hoehe = (() => {
     if (!inside(x, y)) return 99;
     const R = e.boss ? 26 : 15;
     let t = 0;
-    for (const o of at(x, y)) if (!(o.ab > e.jung) && fest(e, mass(o))) t = Math.max(t, tiefe(o, x, y, R));
+    for (const o of at(x, y)) if (sperrt(e, o)) t = Math.max(t, tiefe(o, x, y, R));
     return t;
   }
   /* Alle Hindernisse, in denen sie dort tiefer als t steckt */
-  const drin3 = (e, x, y, t) => at(x, y).filter(o => !(o.ab > e.jung) && fest(e, mass(o)) && tiefe(o, x, y, 15) > t);
+  const drin3 = (e, x, y, t) => at(x, y).filter(o => sperrt(e, o) && tiefe(o, x, y, 15) > t);
   /* Führt der gerade Weg von (x, y) nach (u, v) durch etwas Festes? Nicht mitgezählt: was man erklettern kann und worin
      die Figur schon steckt. Steckt sie mitten in einem Haus oder Turm, ist jeder Weg hinaus recht.
      ohne: gebaute Wände zählen nicht */
@@ -427,14 +391,7 @@ FN.hoehe = (() => {
     e.ab = FN.g.on && typeof Netz !== 'undefined' ? Netz.zeit() : FN.g.time;
   }
   function gleiten3(p, m, dt) {
-    const v = p.fs ? SCHIRMV : FREIV;
-    p.x += m.x * v * dt;
-    p.y += m.y * v * dt;
-    if (!inside(p.x, p.y)) {
-      const a = Math.atan2(p.y, p.x), [x, y] = polar(a, FN.g.I.cr(a) * 0.975);
-      p.x = lerp(p.x, x, dt * 4);
-      p.y = lerp(p.y, y, dt * 4);
-    }
+    gleiten(p, m, p.fs ? GANG.schirm : GANG.frei, dt);
     // auch am Schirm geht es nicht durch Dächer und Mauern
     p.vz = lerp(p.vz || -FREI, p.fs ? -SCHIRM : -FREI, Math.min(1, dt * 4));
     const z0 = p.z, vz = p.vz;

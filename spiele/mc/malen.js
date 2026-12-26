@@ -2,15 +2,8 @@
 /* „Meine Kraft“: Werkzeug zum Malen: Bilder mit 16 × 16 Punkten, Tupfen und Farbtöne.
    Läuft nur im Browser. */
 MC.malen = (() => {
-  function rng(s) {
-    return () => (
-      (s = Math.imul(s ^ (s >>> 15), 1 | s)),
-      (s ^= s + Math.imul(s ^ (s >>> 7), 61 | s)),
-      ((s ^ (s >>> 14)) >>> 0) / 4294967296
-    );
-  }
   function paint(seed, f) {
-    const c = leinwand(16), x = c.getContext('2d'), r = rng(seed);
+    const c = leinwand(16), x = c.getContext('2d'), r = zufall(seed, true);
     f(
       (X, Y, k, a = 1, b = 1) => {
         x.fillStyle = k;
@@ -39,5 +32,5 @@ MC.malen = (() => {
         .join('')
     );
   };
-  return { ton, rng, paint, speck };
+  return { ton, paint, speck };
 })();

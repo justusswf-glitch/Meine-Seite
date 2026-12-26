@@ -2,7 +2,7 @@
 /* „Letzte Insel“ in 3D: Häuser und alle anderen festen Bauten der Insel. Sie werden einmal je Runde in ein großes
    Modell gebacken, in Weltkoordinaten. b ist der Baukasten aus modelle.js. */
 FN.bauten3 = (() => {
-  const { STUFE, ROOF, CONT, ZELT } = FN.werte;
+  const { STUFE, ROOF, CONT, ZELT, HOLZ } = FN.werte;
 
   /* Haus: Wände 1,7 Stufen, Dach bis 2,6 Stufen. Der Grundriss ist genau der aus den Regeln. */
   function haus(b, o, y0) {
@@ -156,7 +156,7 @@ FN.bauten3 = (() => {
     } else if (o.s === 'kiste') {
       b.box(-W, 0, -D, W, 0.45 * STUFE, D, ['#c48f4e', '#c48f4e', '#8a5a28']);
     } else if (o.s === 'holz') {
-      b.box(-W, 0, -D, W, 0.55 * STUFE, D, ['#e8b676', '#c48a4a', '#87552a']);
+      b.box(-W, 0, -D, W, 0.55 * STUFE, D, ['#e8b676', HOLZ[0], HOLZ[2]]);
     }
     b.pop();
   }

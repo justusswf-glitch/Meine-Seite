@@ -5,15 +5,17 @@
    Dazu das Wasser und das Licht der Tageszeit. */
 FN.welt = (() => {
   const { BI, STUFE } = FN.werte;
-  const { path, inPoly, off, edge, wet, H, at } = FN.gelaende;
+  const { path, inPoly, edge, wet, H, at } = FN.gelaende;
   const { spr } = FN.zeichnen;
-  const { wege, rinne, stueck } = FN.boden;
+  const { kuppe, wege, seegrund, flussgrund, stueck } = FN.boden;
   const { alle, bau } = FN.modelle;
   const { haus, kasten, rund, planken } = FN.bauten3;
   const R = FN.hoehe;
 
   const S = 3600,
     FERN = 5200;
+  // Boden unter Seen und Flüssen, dunkler als das Wasser in 2D: Das Wasser liegt in 3D noch darüber
+  const GRUND = ['#2f948e', '#288690', '#217784'];
   let M = null, W = null;
   const modelle = () => M || (M = alle());
   /* Auf wie vielen Hügeln steht dieser? Gezählt wird ein Hügel, der die meisten Randpunkte enthält (bei Bergen liegen
@@ -78,68 +80,18 @@ FN.welt = (() => {
     });
     for (const q of [...I.hills].sort((a, b) => basis(I, a) - basis(I, b)))
       if (q.lv > 0) {
-        const mu =
-          q.mu ??
-          (q.mu = /^#f[4-9a-f]f[4-9a-f]ff|^#ffffff/.test(q.top)
-            ? 1
-            : q.top === '#c9c2ad' || q.top === '#b5ab98'
-              ? 5
-              : q.b);
         fill(q.path, q.top);
-        muster(q.path, mu);
+        muster(q.path, kuppe(q));
       } else {
         fill(q.path, BI[q.b].lo);
         muster(q.path, q.b);
       }
     for (const q of I.lakes) {
-      const um = (f, col) => {
-        c.save();
-        c.translate(q.x, q.y);
-        c.scale(f, f);
-        c.translate(-q.x, -q.y);
-        fill(q.path, col);
-        c.restore();
-      };
-      um(1.09, q.eis ? '#d7ecfb' : '#e9d7a0');
-      um(1.04, q.eis ? '#c4def5' : '#d6c288');
-      if (q.eis) {
-        fill(q.path, '#bfe3ff');
-        um(0.62, '#b3dcfb');
-        c.strokeStyle = '#f4fbff';
-        c.lineWidth = 6;
-        c.stroke(q.path);
-        const kk = q.R / 224;
-        c.strokeStyle = '#ffffffb0';
-        c.lineWidth = 2.5;
-        c.beginPath();
-        for (let i = 0; i < 6; i++) {
-          const [a, b] = off(q.x, q.y, i * 1.05, 40 * kk),
-            [u, v] = off(q.x, q.y, i * 1.05 + 0.3, 130 * kk),
-            [e, f] = off(q.x, q.y, i * 1.05 + 0.5, 90 * kk);
-          c.moveTo(a, b);
-          c.lineTo(u, v);
-          c.moveTo((a + u) / 2, (b + v) / 2);
-          c.lineTo(e, f);
-        }
-        c.stroke();
-        for (const [a, b] of q.loch || [])
-          for (const [r, col, o] of [[13, '#e8f6ff', 0], [11, '#2f86d6', 0], [4, '#7cc6ff', -3]]) {
-            c.fillStyle = col;
-            c.beginPath();
-            c.arc(a + o, b + o, r, 0, TAU);
-            c.fill();
-          }
-      } else {
-        fill(q.path, '#2f948e');
-        um(0.74, '#288690');
-        um(0.5, '#217784');
-      }
+      seegrund(c, q, GRUND);
       if (q.land) fill(q.land, '#ffe08a');
     }
     for (const r of I.rivers) {
-      fill(r.ufer, '#e9d7a0');
-      fill(r.path, '#2f948e');
-      rinne(c, r, '#288690', '#217784');
+      flussgrund(c, r, GRUND);
       c.lineCap = 'butt';
       c.lineJoin = 'miter';
     }

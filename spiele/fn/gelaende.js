@@ -37,7 +37,7 @@ FN.gelaende = (() => {
   /* Bergstufen von unten nach oben: Fläche, hell, mittel, dunkel, dazu drei Töne für die Felswand */
   const BERG = [
     [
-      ['#86e26a', '#a9f28c', '#6ed257', '#4ba83f'], ['#9bd66b', '#b9ea8a', '#84c65a', '#5f9c42'],
+      BI[0].hi, ['#9bd66b', '#b9ea8a', '#84c65a', '#5f9c42'],
       ['#c9c2ad', '#ddd7c4', '#b3ab94', '#8a8370'], ['#ffffff', '#ffffff', '#e3ecf8', '#b9cbe4'],
     ],
     [
@@ -49,16 +49,16 @@ FN.gelaende = (() => {
       ['#d98a4c', '#ea9f60', '#c4773e', '#9c5a2c'], ['#cc7a40', '#df8f52', '#b66934', '#8e4f26'],
     ],
     [
-      ['#dccb62', '#eee085', '#c4b046', '#94812c'], ['#cfa94e', '#e3c06a', '#b89040', '#8c6c2c'],
+      BI[3].hi, ['#cfa94e', '#e3c06a', '#b89040', '#8c6c2c'],
       ['#b5ab98', '#ccc3b0', '#9f9584', '#7a7262'], ['#ffffff', '#ffffff', '#e6edf6', '#bccbe0'],
     ],
     [
-      ['#80655f', '#9c8078', '#6c524d', '#463330'], ['#6f5650', '#8a6e67', '#5d4641', '#3c2b28'],
+      BI[4].hi, ['#6f5650', '#8a6e67', '#5d4641', '#3c2b28'],
       ['#5e4843', '#785e57', '#4f3b37', '#332422'], ['#4f3c38', '#684f49', '#42312d', '#2b1e1c'],
     ],
   ];
   const FELS = [
-    ['#b9a58a', '#8f7c62', '#665742'], ['#a9bedd', '#8199c2', '#5c7298'], ['#c9784a', '#a65d34', '#7c4222'],
+    ['#b9a58a', '#8f7c62', '#665742'], BI[1].cl, ['#c9784a', '#a65d34', '#7c4222'],
     ['#a88a5a', '#7f663f', '#574429'], ['#5d4642', '#3e2d2a', '#271b19'],
   ];
   /* Anhöhe (lv 1) oder Senke (lv -1). ramps sind Richtungen, in denen man ohne Klettern hinauf- oder hinabkommt. */

@@ -6,11 +6,12 @@ FN.bewegung = (() => {
   const { at, hitBox, inside, polar, H, wet } = FN.gelaende;
   const { melde } = FN.leute;
 
-  function shove(e) {
+  /* Schiebt eine Figur aus Hindernissen heraus. sperrt(e, o): Steht o ihr im Weg? In 2D immer, in 3D zählt die Höhe */
+  function shove(e, sperrt) {
     const R = e.boss ? 26 : 15;
     let bump = null;
     for (const o of at(e.x, e.y)) {
-      if (!hitBox(o, e.x, e.y, R)) continue;
+      if ((sperrt && !sperrt(e, o)) || !hitBox(o, e.x, e.y, R)) continue;
       bump = o;
       const dx = e.x - o.x, dy = e.y - o.y;
       if (o.w) {
@@ -272,7 +273,7 @@ FN.bewegung = (() => {
         e.von = { x: P.x, y: P.y };
         e.x = P.x;
         e.y = P.y;
-        e.dauer = e.air = clamp(dist(e.ziel, P) / 420, 2.4, 5.2);
+        e.dauer = e.air = clamp(dist(e.ziel, P) / GANG.schirm, 2.4, 5.2);
       } else if (e.air > 0) {
         const u = clamp(1 - (e.air -= dt) / e.dauer, 0, 1);
         e.x = lerp(e.von.x, e.ziel.x, u);
@@ -281,16 +282,15 @@ FN.bewegung = (() => {
       }
     }
   }
-  /* Am Fallschirm: steuern, aber nicht über die Insel hinaus */
-  function gleiten(p, m, dt) {
-    p.x += m.x * 420 * dt;
-    p.y += m.y * 420 * dt;
+  /* In der Luft steuern, v Einheiten je Sekunde, aber nicht über die Insel hinaus */
+  function gleiten(p, m, v, dt) {
+    p.x += m.x * v * dt;
+    p.y += m.y * v * dt;
     if (!inside(p.x, p.y)) {
       const a = Math.atan2(p.y, p.x), [x, y] = polar(a, FN.g.I.cr(a) * 0.975);
       p.x = lerp(p.x, x, dt * 4);
       p.y = lerp(p.y, y, dt * 4);
     }
-    if (m.x || m.y) p.a = turn(p.a, Math.atan2(m.y, m.x), dt * 5);
   }
   return {
     shove, haltung, geduckt, voll, nach, weich, kraft, gang, schwung, hinauf, kehrt, zieh, tritt, fallSchaden, stellt,
