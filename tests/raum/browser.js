@@ -4,6 +4,7 @@
    bild (jeder Zeichenbefehl, nur solange TEST.malt an ist) und anzeige (Menüs, Texte, Leisten).
    Braucht: raum/fest.js davor. */
 TEST.malt = false;
+TEST.holt = [];
 TEST.spur = { bild: 0, anzeige: 0, klang: 0 };
 /* Prüfsumme weiterführen. Die Folge zählt, nicht nur der letzte Stand */
 TEST.merke = (art, text) => {
@@ -249,7 +250,8 @@ var window = globalThis, self = window, devicePixelRatio = 1, scrollY = 0, inner
   globalThis.document = {
     documentElement: seite,
     body: knoten('body', 'body'),
-    readyState: 'complete',
+    // was laden.js einhängt. werkzeug.js liest es und ruft onload
+    head: { append: e => TEST.holt.push(e) },
     hidden: false,
     activeElement: null,
     pointerLockElement: null,

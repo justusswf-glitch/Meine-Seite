@@ -1284,6 +1284,10 @@ const SPRACHE = (() => {
     'So läuft 3D flüssig': 'How to make 3D run smoothly',
     'So bekommst du 3D': 'How to get 3D',
     'Seite neu laden': 'Reload page',
+    '{} wird geladen …': '{} is loading …',
+    '{} konnte nicht geladen werden': '{} could not be loaded',
+    'Prüfe deine Verbindung und versuch es noch einmal.': 'Check your connection and try again.',
+    'Neu laden': 'Reload',
     'Grafik wird neu geladen …': 'Reloading graphics …',
     'Links laufen, rechts ziehen zum Umsehen, Knöpfe für Feuer, Sprung, Sprint, Ducken und Zielen':
       'Move on the left, drag on the right to look around, buttons for fire, jump, sprint, crouch and aim',

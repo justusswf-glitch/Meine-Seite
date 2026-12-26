@@ -69,7 +69,7 @@ index.html                  Seite und Grundgerüst
 stil/gemeinsam.css          Aussehen: Grundgerüst, Knöpfe, Tafeln, Spielfeld und Online-Menüs
 stil/bf.css, fn.css, mc.css   Farben, Schrift und Formen je Welt, dazu Anzeige und Menüs ihres Spiels
 stil/seite.css              alles neben dem Spielfeld
-gemeinsam/dateien.js        die Liste aller JS-Dateien mit Version, in der Reihenfolge des Ladens, auch für den Server
+gemeinsam/dateien.js        die einzige Liste aller JS-Dateien mit Version, in der Reihenfolge des Ladens, für Seite und Server
 gemeinsam/sprache.js        Deutsch oder Englisch: übersetzt die Texte beim Anzeigen, im Code bleiben sie deutsch
 gemeinsam/kern.js           Stamm: Rechnen, Zufall aus einer Saat, Texte säubern, Speicher, auch auf dem Server
 gemeinsam/klang.js          Stamm: Ausgang, Klangbausteine, Mischpult
@@ -161,7 +161,8 @@ spiele/mc/                  „Meine Kraft“, nur im Browser:
   spiel.js                    Start, Menü, Knöpfe und Eingabe
 seite/extras.js             Fortnite-Statistik, Essensrechner, Quiz
 seite/start.js              Weltwechsel, Knöpfe im Menü und am Spielfeld, gespeicherter Stand
-seite/altbrowser.js         lädt einmal neu, wenn eine Datei fehlt; Hinweis, wenn das nicht hilft oder der Browser zu alt ist
+seite/laden.js              holt beim Start Stamm, Seite und das gewählte Spiel, die anderen Spiele erst beim Wechsel
+seite/altbrowser.js         lädt einmal neu, wenn der Lader fehlt; Hinweis, wenn das nicht hilft oder der Browser zu alt ist
 stats.json                  Aktuelle Fortnite-Werte
 server/                     Spielserver für den Online-Modus, läuft nicht auf GitHub
 tests/                      Prüfungen für Seite und Server, starten mit: node --test
@@ -171,7 +172,7 @@ tests/testserver.js         Seite und Spielserver zusammen auf dem eigenen Rechn
 .github/workflows/tests.yml       Startet die Tests bei jedem Push
 ```
 
-Jedes Spiel meldet sich in `gemeinsam/kern.js` über das gemeinsame Objekt `GAMES` an. Ein neues Spiel braucht also nur eine eigene Datei, die `GAMES.<kürzel>` setzt, und einen Knopf in `index.html`.
+Jedes Spiel meldet sich in `gemeinsam/kern.js` über das gemeinsame Objekt `GAMES` an. Ein neues Spiel braucht also eine eigene Datei, die `GAMES.<kürzel>` setzt, eine Gruppe in `gemeinsam/dateien.js`, seinen Namen in `HASH` in `seite/laden.js` und einen Knopf in `index.html`.
 
 ## Fortnite-Statistik automatisch aktualisieren
 

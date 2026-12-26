@@ -15,10 +15,13 @@ const WURZEL = path.join(__dirname, '..');
 const lies = datei => fs.readFileSync(path.join(WURZEL, datei), 'utf8');
 
 /* ---------- Dateilisten: gelesen wird dieselbe Stelle, die auch Seite und Server benutzen ---------- */
-const SEITE = [...lies('index.html').matchAll(/<script src="([^"?]+)/g)].map(m => m[1]);
 const { DATEIEN, SERVERDATEIEN: SERVER } = vm.runInNewContext(
   lies('gemeinsam/dateien.js') + ';({ DATEIEN, SERVERDATEIEN })'
 );
+const ohneVersion = z => z.split(/[? ]/)[0];
+/* INDEX steht in index.html, den Rest holt laden.js: seite, dann ein Spiel, dann start */
+const INDEX = [...lies('index.html').matchAll(/<script src="([^"?]+)/g)].map(m => m[1]),
+  SEITE = [...INDEX, ...['seite', 'bf', 'fn', 'mc', 'start'].flatMap(k => DATEIEN[k].map(ohneVersion))];
 
 /* ---------- Räume ---------- */
 /* Ein gewöhnlicher Raum rechnet in Node ab 22.8 viel schneller als ein überwachter. Ältere kennen ihn nicht, dort
@@ -45,8 +48,9 @@ class Raum {
 
 /* Die ganze Seite. hash wählt die Welt wie in der Adresse, speicher ist der localStorage von früher,
    stand die Einstellungen daraus, ton schaltet das Mischpult dazu, malt hält schon beim Laden jeden Zeichenbefehl
-   fest. fehlt: diese Datei kommt nicht an. Dann laden die übrigen trotzdem, wie im Browser */
-function seite({ welt = 'bf', saat = 1, speicher = {}, stand = {}, ton = false, malt = false, fehlt } = {}) {
+   fest. Geladen wird wie im Browser über laden.js, also nur dieses eine Spiel. dazu: weitere Spiele, die der Test
+   braucht. fehlt: Von dieser Datei läuft nichts, die übrigen laden trotzdem */
+function seite({ welt = 'bf', saat = 1, speicher = {}, stand = {}, ton = false, malt = false, fehlt, dazu = [] } = {}) {
   const r = new Raum(SEITE, ['tests/raum/browser.js']);
   r.TEST.saeen(saat);
   const S = {
@@ -57,16 +61,32 @@ function seite({ welt = 'bf', saat = 1, speicher = {}, stand = {}, ton = false, 
   for (const [k, v] of Object.entries(speicher)) r.TEST.speicher.set(k, typeof v === 'string' ? v : JSON.stringify(v));
   if (ton) r.TEST.ton();
   r.TEST.malt = malt;
-  for (const d of SEITE)
-    if (d !== fehlt)
-      try {
-        r.lade(d);
-        // spätere Dateien holen sich diese Namen schon beim Laden
-        if (d === 'spiele/bf/klang.js') hoere(r, r.js('BF.klang'), ['spiel']);
-        if (d === 'spiele/mc/klang.js') hoere(r, r.js('MC.klang'), ['ton', 'tier', 'block']);
-      } catch (e) {
-        if (!fehlt) throw e;
-      }
+  const lade = d => {
+    if (d === fehlt) return;
+    try {
+      r.lade(d);
+      // spätere Dateien holen sich diese Namen schon beim Laden
+      if (d === 'spiele/bf/klang.js') hoere(r, r.js('BF.klang'), ['spiel']);
+      if (d === 'spiele/mc/klang.js') hoere(r, r.js('MC.klang'), ['ton', 'tier', 'block']);
+      // hier lief es früher im nachgebauten Browser, daran hängen die Prüfsummen der Anzeige
+      if (d === 'seite/konto_anzeige.js') r.js('Konto.anzeige.bereit()');
+    } catch (e) {
+      if (!fehlt) throw e;
+    }
+  };
+  INDEX.forEach(lade);
+  // gibt aus, was der Lader angefordert hat, bis nichts mehr aussteht
+  r.hole = () => {
+    for (let e; (e = r.TEST.holt.shift()); ) {
+      if (e.tagName === 'SCRIPT') lade(ohneVersion(e.src));
+      // was der Lader selbst anzeigt, zählt nicht
+      const spur = { ...r.TEST.spur };
+      e.onload();
+      Object.assign(r.TEST.spur, spur);
+    }
+  };
+  r.hole();
+  for (const w of dazu) DATEIEN[w].map(ohneVersion).forEach(lade);
   r.TEST.malt = false;
   r.spiel = r.js('GAMES.' + welt);
   r.ST = r.js('ST');
@@ -97,6 +117,7 @@ function hoere(r, o, namen) {
 function hoereAlle(r) {
   const mit = (o, namen) => hoere(r, o, namen);
   mit(r.js('Snd'), ['tone']);
+  if (r.js("typeof FN === 'undefined'")) return;
   const sfx = r.js('FN.klang.sfx');
   mit(sfx, Object.keys(sfx));
 }
@@ -210,4 +231,4 @@ function vergleiche(name, zeilen) {
   );
 }
 
-module.exports = { WURZEL, DATEIEN, SEITE, SERVER, lies, seite, server, verbinde, abdruck, nimm, zeile, vergleiche, mcRegeln };
+module.exports = { WURZEL, DATEIEN, INDEX, SEITE, SERVER, lies, seite, server, verbinde, abdruck, nimm, zeile, vergleiche, mcRegeln };

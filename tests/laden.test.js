@@ -5,7 +5,7 @@ const test = require('node:test');
 const { execFileSync } = require('node:child_process');
 const assert = require('node:assert');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-const { WURZEL, DATEIEN, SEITE, SERVER, lies, seite, server, abdruck } = require('./werkzeug.js');
+const { WURZEL, DATEIEN, INDEX, SEITE, SERVER, lies, seite, server, abdruck } = require('./werkzeug.js');
 const { knopf, fn } = require('./mensch.js');
 
 for (const [welt, name] of [['bf', 'Battlefront'], ['fn', 'Letzte Insel'], ['mc', 'Minecraft']])
@@ -28,11 +28,15 @@ const js = ordner =>
     .readdirSync(path.join(WURZEL, ordner), { recursive: ordner === 'spiele' })
     .filter(d => d.endsWith('.js'))
     .sort();
-test('index.html lädt jede Datei der Seite genau einmal', () => {
+test('Jede Datei der Seite steht genau einmal in dateien.js, nur der Lader selbst in index.html', () => {
   const da = [...js('.'), ...['gemeinsam', 'seite', 'spiele'].flatMap(o => js(o).map(d => `${o}/${d}`))];
-  assert.deepEqual([...SEITE].sort(), da.filter(d => d !== 'gemeinsam/dateien.js').sort());
+  assert.deepEqual([...SEITE].sort(), da.sort());
+  // altbrowser.js zuerst: nur so sieht es, wenn eine der anderen fehlt
+  assert.deepEqual(INDEX, ['seite/altbrowser.js', 'gemeinsam/dateien.js', 'seite/laden.js']);
   // Ohne defer holt Chrome wegen der Content-Security-Policy im Kopf ein Skript nach dem anderen
-  const ohne = SEITE.filter(d => !new RegExp(`<script src="${d}\\?v=\\d+" defer>`).test(lies('index.html')));
+  const ohne = INDEX.filter(d => !new RegExp(`<script src="${d}\\?v=\\d+" defer>`).test(lies('index.html')));
+  for (const k of ['seite', 'bf', 'fn', 'mc', 'start'])
+    for (const z of DATEIEN[k]) if (!/^[\w/]+\.js\?v=\d+( server)?$/.test(z)) ohne.push(z);
   assert.deepEqual(ohne, [], 'ohne Versionsnummer oder ohne defer');
 });
 
@@ -56,52 +60,231 @@ test('einrichten.sh findet genau die Dateien, die der Server lädt', () => {
   assert.deepEqual(gefunden.trim().split('\n'), [...SERVER]);
 });
 
-/* Kommt eine Datei nicht an, lädt die Seite genau einmal neu. Bleibt es dabei, steht statt der halben Seite ein Hinweis */
-test('Fehlt eine Datei, lädt die Seite einmal von selbst neu, danach kommt ein Hinweis', () => {
-  assert.equal(SEITE[0], 'seite/altbrowser.js', 'nur als erste Datei sieht sie jede fehlende');
+/* Fehlt der Lader selbst, lädt die Seite genau einmal neu. Bleibt es dabei, steht statt der halben Seite ein Hinweis */
+test('Fehlt der Lader, lädt die Seite einmal von selbst neu, danach kommt ein Hinweis', () => {
   const notiz = new Map(),
     menu = { innerHTML: '' };
   let hinweis, knopf, rest;
-  const lade = ({ js, css, an = true, sprache }) => {
+  const lade = ({ fehlt, laedt = !fehlt, sprache }) => {
     const hoert = {};
     let neu = 0;
     hinweis = null;
     knopf = { focus() {} };
     rest = [{ setAttribute: a => (rest[0][a] = true) }];
-    vm.runInNewContext(lies('seite/altbrowser.js'), {
+    const raum = {
       window: { addEventListener: (was, f) => (hoert[was] = f) },
-      location: { origin: 'https://x.de', reload: () => neu++ },
+      location: { reload: () => neu++ },
       sessionStorage: { getItem: k => notiz.get(k), setItem: (k, v) => notiz.set(k, v), removeItem: k => notiz.delete(k) },
       localStorage: { getItem: () => sprache },
       document: {
-        querySelectorAll: () => [{ sheet: { cssRules: css ? [] : [1] } }],
         getElementById: () => menu,
         createElement: () => ({ style: {}, setAttribute() {}, getElementsByTagName: () => [knopf] }),
         body: { children: rest, appendChild: d => (hinweis = d.innerHTML) },
       },
-      ST: { g: an },
-    });
-    if (js) hoert.error({ target: { src: js } });
+    };
+    vm.runInNewContext(lies('seite/altbrowser.js'), raum);
+    if (fehlt) hoert.error({ target: fehlt });
+    raum.ALTBROWSER.laedt = laedt;
     hoert.load();
     lade.klick = () => (knopf.onclick(), neu);
     return neu;
   };
-  const eigene = { js: 'https://x.de/spiele/mc/licht.js?v=1' };
+  const lader = { fehlt: { defer: true } };
   assert.equal(lade({}), 0, 'alles da');
-  assert.equal(lade({ js: 'https://anders.de/x.js' }), 0, 'fremde Datei');
-  assert.equal(lade(eigene), 1);
+  assert.equal(lade({ fehlt: {}, laedt: true }), 0, 'um alle anderen Dateien kümmert sich laden.js');
+  assert.equal(lade(lader), 1);
   assert.equal(hinweis, null);
-  assert.equal(lade(eigene), 0, 'nicht im Kreis');
+  assert.equal(lade(lader), 0, 'nicht im Kreis');
   assert.match(hinweis, />Nicht alles ist angekommen<.*>Neu laden</);
   assert.ok(rest[0].inert, 'die halbe Seite dahinter ist nicht mehr bedienbar');
   assert.equal(lade.klick(), 1, 'der Knopf lädt neu');
-  lade({ ...eigene, sprache: 'en' });
+  lade({ ...lader, sprache: 'en' });
   assert.match(hinweis, />Something didn’t load<.*>Reload</);
   assert.equal(lade({}), 0);
   assert.equal(hinweis, null);
-  assert.equal(lade({ css: true }), 1, 'nach einem guten Start wieder bereit, auch für CSS');
-  lade({ an: false });
+  assert.equal(lade(lader), 1, 'nach einem guten Start wieder bereit');
+  lade({ laedt: false });
   assert.match(menu.innerHTML, /startet nicht/, 'alles da, aber der Browser ist zu alt');
+});
+
+/* ---------- laden.js ---------- */
+const adressen = (...k) => k.flatMap(n => DATEIEN[n].map(z => z.split(' ')[0]));
+/* Nur der Lader, ohne die Seite. holt ist, was er anfordert, weiter() lässt die Uhr laufen */
+function lader({ hash = '', stand = null, css = [] } = {}) {
+  const l = { holt: [], uhr: [], gemeldet: 0, neu: 0 }, neu = tag => ({ tag });
+  const raum = {
+    ALTBROWSER: { melde: () => l.gemeldet++, zuAlt: () => (l.zuAlt = true) },
+    location: { hash, reload: () => l.neu++ },
+    localStorage: { getItem: () => stand },
+    setTimeout: (f, ms) => l.uhr.push([ms, f]),
+    document: {
+      createElement: neu,
+      getElementById: id => (id === 'schriften' ? (l.schriften = {}) : null),
+      querySelectorAll: () => css,
+      documentElement: (l.html = { dataset: {} }),
+      head: { append: e => l.holt.push(e) },
+    },
+  };
+  raum.window = raum;
+  vm.runInNewContext(lies('gemeinsam/dateien.js') + lies('seite/laden.js'), raum);
+  l.skripte = () => l.holt.filter(e => e.tag === 'script').map(e => e.src);
+  l.vorab = () => l.holt.filter(e => e.tag === 'link').map(e => e.href);
+  l.letztes = () => l.holt.filter(e => e.tag === 'script').at(-1);
+  l.weiter = () => l.uhr.splice(0).map(([ms, f]) => (f(), ms));
+  return l;
+}
+
+test('Beim Start kommen nur Stamm, Seite und das gewählte Spiel, zugleich geholt und nacheinander ausgeführt', () => {
+  for (const [was, w] of [
+    [{}, 'bf'],
+    [{ stand: '{"w":"mc"}' }, 'mc'],
+    [{ stand: '{"w":"mc"}', hash: '#fortnite' }, 'fn'],
+    [{ stand: 'kaputt', hash: '#gibtesnicht' }, 'bf'],
+    [{ stand: '{"w":"toString"}' }, 'bf'],
+  ]) {
+    const l = lader(was), soll = adressen('seite', w, 'start');
+    assert.equal(l.html.dataset.w, w);
+    assert.equal(l.schriften.media, 'all');
+    assert.deepEqual(l.vorab(), soll, 'alles auf einmal angefordert');
+    for (let i = 0; i < soll.length; i++) {
+      assert.deepEqual(l.skripte(), soll.slice(0, i + 1), 'das nächste erst, wenn das davor lief');
+      l.letztes().onload();
+    }
+    assert.ok(l.zuAlt, 'der Stamm lief hier nie, das ist wie in einem zu alten Browser');
+    assert.equal(l.gemeldet, 0);
+  }
+});
+
+test('Kommt eine Datei nicht an, wird nur sie noch einmal geholt, und erst dann kommt ein Hinweis', () => {
+  const l = lader(), [erste, zweite, dritte] = adressen('seite');
+  l.letztes().onload();
+  l.letztes().onerror();
+  assert.deepEqual(l.skripte(), [erste, zweite], 'die nächste wartet');
+  l.weiter();
+  assert.deepEqual(l.skripte(), [erste, zweite, zweite]);
+  l.letztes().onload();
+  assert.equal(l.letztes().src, dritte, 'danach geht es weiter wie immer');
+  const pausen = [];
+  for (let i = 0; i < 4; i++) {
+    assert.equal(l.gemeldet, 0);
+    l.letztes().onerror();
+    pausen.push(...l.weiter());
+  }
+  assert.deepEqual(pausen, [300, 1000, 3000]);
+  assert.equal(l.skripte().filter(s => s === dritte).length, 4);
+  assert.equal(l.gemeldet, 1);
+  assert.equal(l.neu, 0, 'die Seite lädt nie von selbst neu');
+  // auch das Holen im Voraus wird einzeln wiederholt, ohne dass ein Hinweis kommt
+  const link = l.holt.find(e => e.tag === 'link');
+  link.onerror();
+  l.weiter();
+  assert.deepEqual([l.vorab().at(-1), l.vorab().length], [link.href, adressen('seite', 'bf', 'start').length + 1]);
+});
+
+test('Fehlt eine CSS-Datei, wird nur sie an ihrer Stelle noch einmal geholt', () => {
+  const blatt = regeln => ({
+    sheet: { cssRules: regeln },
+    cloneNode: () => blatt([]),
+    replaceWith(e) {
+      this.durch = e;
+    },
+  });
+  const da = blatt([1]), weg = blatt([]), l = lader({ css: [da, weg] });
+  assert.equal(da.durch, undefined);
+  assert.ok(weg.durch);
+  weg.durch.onerror();
+  l.weiter();
+  assert.ok(weg.durch.durch, 'der zweite Versuch steht dort, wo der erste stand');
+});
+
+/* Der Wechsel auf der ganzen Seite. liste ist die Liste, die gerade auf dem Server liegt */
+const warten = () => new Promise(f => setImmediate(f));
+async function offen(liste = lies('gemeinsam/dateien.js')) {
+  const r = seite({ welt: 'bf' }), G = r.js('globalThis');
+  Object.assign(G, {
+    fetch: async () => ({ ok: true, text: async () => liste }),
+    location: { hash: '', reload: () => (r.neu = (r.neu || 0) + 1) },
+  });
+  r.menue = () => r.js('document').getElementById('menu').innerHTML;
+  r.geholt = () => r.TEST.holt.filter(e => e.tagName === 'SCRIPT').map(e => e.src);
+  r.welt = w => (r.js(`SEITE.start.world('${w}', true)`), warten());
+  return r;
+}
+
+test('Beim Wechsel erscheint eine Ladeanzeige, danach ist das Spiel da und kommt nie ein zweites Mal', async () => {
+  const r = await offen(), { ziel } = r.js('LADEN');
+  assert.equal(ziel, 'bf');
+  assert.equal(r.js('typeof MC'), 'undefined');
+  await r.welt('mc');
+  assert.match(r.menue(), /Minecraft wird geladen …/);
+  assert.equal(r.js('S.w'), 'bf', 'bis dahin gilt das bisherige Spiel');
+  r.hole();
+  assert.equal(r.js('S.w + ST.mode + location.hash'), 'mcmenuminecraft');
+  assert.ok(r.js('ST.g === GAMES.mc'));
+  assert.doesNotMatch(r.menue(), /wird geladen/);
+  await r.welt('bf');
+  assert.equal(r.js('S.w'), 'bf');
+  await r.welt('mc');
+  assert.equal(r.js('S.w'), 'mc', 'jetzt sofort');
+  assert.deepEqual([...r.TEST.holt], []);
+  assert.deepEqual(r.TEST.fehler, []);
+});
+
+test('Wer schnell wechselt, landet nur beim letzten Ziel', async () => {
+  const r = await offen();
+  await r.welt('mc');
+  await r.welt('fn');
+  await r.welt('mc');
+  assert.deepEqual(r.geholt(), [adressen('mc')[0], adressen('fn')[0]], 'jedes Spiel läuft nur einmal an');
+  await r.welt('bf');
+  assert.equal(r.js('S.w'), 'bf');
+  r.spiel.act('start');
+  const vorher = r.menue();
+  assert.equal(r.ST.mode, 'play');
+  r.hole();
+  assert.equal(r.js('S.w + ST.mode'), 'bfplay', 'was noch ankommt, stört die Runde nicht');
+  assert.equal(r.menue(), vorher);
+  assert.ok(r.js("LADEN.da('mc') && LADEN.da('fn')"));
+  assert.deepEqual(r.TEST.fehler, []);
+});
+
+test('Bleibt beim Wechsel eine Datei aus, steht ein Hinweis im Menü, und „Neu laden“ holt nur, was fehlt', async () => {
+  const r = await offen(), [erste, zweite] = adressen('fn'), holt = r.TEST.holt;
+  await r.welt('fn');
+  const nur = art => holt.splice(0).filter(e => e.tagName === 'SCRIPT').forEach(e => e[art]());
+  nur('onload'); // läuft hier nicht wirklich, der Lader hält sie für da
+  for (let i = 0; i < 4; i++) {
+    assert.deepEqual(r.geholt(), [zweite]);
+    assert.doesNotMatch(r.menue(), /Neu laden/);
+    nur('onerror');
+    r.weiter(3000);
+  }
+  assert.match(r.menue(), /Fortnite konnte nicht geladen werden.*data-act="laden">Neu laden</);
+  assert.equal(r.js('S.w'), 'bf');
+  r.js('LADEN.nochmal()');
+  await warten();
+  assert.deepEqual(r.geholt(), [zweite], `${erste} kommt nicht noch einmal`);
+  assert.equal(r.neu, undefined);
+});
+
+test('Wurde die Seite inzwischen erneuert, lädt sie beim Wechsel neu, aber nie in einer Runde', async () => {
+  const neuer = lies('gemeinsam/dateien.js').replace(/(kern\.js\?v=)\d+/, '$1999'), r = await offen(neuer);
+  await r.welt('mc');
+  assert.equal(r.neu, 1);
+  assert.equal(r.js('location.hash'), 'minecraft', 'und kommt dort an, wo man hinwollte');
+  assert.deepEqual(r.geholt(), [], 'alte und neue Dateien mischen sich nicht');
+  const q = await offen(neuer);
+  q.js("SEITE.start.world('mc', true)");
+  q.js("SEITE.start.world('bf', true)");
+  q.spiel.act('start');
+  await warten();
+  assert.equal(q.neu, undefined);
+  assert.equal(q.ST.mode, 'play');
+  // keine Antwort oder eine fremde Seite davor: weiter wie gewohnt
+  const s = await offen('<html>Bitte im WLAN anmelden');
+  await s.welt('mc');
+  assert.equal(s.neu, undefined);
+  assert.equal(s.geholt().length, 1);
 });
 
 const gleich = (a, b, spiel) => Math.abs(a - b) <= spiel * Math.max(1, Math.abs(b));

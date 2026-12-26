@@ -10,7 +10,7 @@ const { SEITE, SERVER, lies, seite, mcRegeln } = require('./werkzeug.js');
 const TABELLEN = ['bloecke', 'dinge', 'rezepte', 'tiere', 'zauber', 'landschaften', 'namen', 'dingbilder'].map(
   n => `spiele/mc/${n}.js`
 );
-const OHNE = [...TABELLEN, 'gemeinsam/sprache.js', 'server/umgebung.js'];
+const OHNE = [...TABELLEN, 'gemeinsam/sprache.js', 'gemeinsam/dateien.js', 'server/umgebung.js'];
 const DATEIEN = [...new Set([...SEITE, ...SERVER])].filter(d => !OHNE.includes(d));
 
 /* Alle Zeichenketten einer JS-Datei. Einsetzungen in Vorlagen werden {}, ihr Inhalt wird extra gelesen */

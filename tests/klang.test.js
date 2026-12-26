@@ -60,7 +60,7 @@ test('Klangrezepte von Minecraft', () => {
 });
 
 test('Noten der Musik', () => {
-  const r = seite(), B = r.js('BF.musik'), M = r.js(MCKLANG), zeilen = [];
+  const r = seite({ dazu: ['mc'] }), B = r.js('BF.musik'), M = r.js(MCKLANG), zeilen = [];
   for (let ka = 0; ka < B.STUECK.length; ka++)
     for (const ak of [0, 1, 2]) {
       const noten = [],

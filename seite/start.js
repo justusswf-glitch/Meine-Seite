@@ -1,12 +1,19 @@
 'use strict';
-/* Start der Seite: Weltwechsel, Knöpfe im Menü und am Spielfeld, gespeicherter Stand. Wird nach allen Spielen geladen.
-   Läuft nur im Browser. */
+/* Start der Seite: Weltwechsel, Knöpfe im Menü und am Spielfeld, gespeicherter Stand. Kommt beim Start als letzte Datei,
+   nach dem ersten Spiel. Läuft nur im Browser. */
 SEITE.start = (() => {
   const { eat, quiz } = SEITE.extras;
-  const HASH = { bf: 'battlefront', fn: 'fortnite', mc: 'minecraft' }, root = document.documentElement;
+  const { HASH } = LADEN, root = document.documentElement;
 
-  /* Weltwechsel */
-  function world(w, hash) {
+  /* Weltwechsel. Fehlt das Spiel noch, kommt es erst. hash: auch die Adresse ändern, danach: was dann noch zu tun ist */
+  function world(w, hash, danach) {
+    document.querySelectorAll('[data-go]').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === w));
+    LADEN.spiel(w, () => {
+      wechsle(w, hash);
+      if (danach) danach();
+    });
+  }
+  function wechsle(w, hash) {
     if (ST.g && ST.g.quit) ST.g.quit();
     if (ST.g && ST.g.leave) ST.g.leave();
     S.w = w;
@@ -20,7 +27,6 @@ SEITE.start = (() => {
       void s.offsetWidth;
       s.classList.add('sw');
     }
-    document.querySelectorAll('[data-go]').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === w));
     $('cv').setAttribute(
       'aria-label',
       { bf: 'Spielfeld „Stellung halten“', fn: 'Spielfeld „Letzte Insel“', mc: 'Spielfeld „Meine Kraft“' }[w]
@@ -34,13 +40,12 @@ SEITE.start = (() => {
   document.querySelectorAll('[data-go]').forEach(
     b =>
       (b.onclick = () => {
-        if (b.dataset.go !== S.w) world(b.dataset.go, true);
+        if (b.dataset.go !== LADEN.ziel) world(b.dataset.go, true);
       })
   );
-  const fromHash = () => Object.keys(HASH).find(k => '#' + HASH[k] === location.hash);
   addEventListener('hashchange', () => {
-    const w = fromHash();
-    if (w && w !== S.w) world(w);
+    const w = LADEN.ausAdresse();
+    if (w && w !== LADEN.ziel) world(w);
   });
 
   /* Menü- und HUD-Knöpfe */
@@ -59,6 +64,7 @@ SEITE.start = (() => {
     Snd.klick();
     if (a === 'menu') toMenu();
     else if (a === 'resume') resume();
+    else if (a === 'laden') LADEN.nochmal();
     else ST.g.act(a, b);
   });
   let tapped = 0;
@@ -147,7 +153,7 @@ SEITE.start = (() => {
     } catch (e) {}
     const old = alt && load(alt),
       o = d && d.w ? d : load(KEY) || (old && { w: old.w, bf: old.bf, fn: old.fn, mc: old.mc, srv: old.srv, q: old.q });
-    if (o && GAMES[o.w])
+    if (o && HASH[o.w])
       S = {
         ...S, ...o, rec: { ...o.rec }, lvl: { ...S.lvl, ...o.lvl },
         q: Array.isArray(o.q) && o.q.length === 4 ? o.q : S.q,
@@ -155,7 +161,11 @@ SEITE.start = (() => {
     snd();
     quiz();
     inputs();
-    world(fromHash() || S.w);
+    const w = LADEN.ausAdresse() || S.w;
+    // Ein sehr alter Stand kann ein anderes Spiel wollen als das, was schon da ist. Dann von dort aus wechseln
+    if (!LADEN.da(w)) world(Object.keys(HASH).find(LADEN.da));
+    world(w);
+    if (window.Konto) Konto.anzeige.bereit();
     requestAnimationFrame(t => {
       _last = t;
       frame(t);

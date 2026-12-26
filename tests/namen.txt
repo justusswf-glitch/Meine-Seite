@@ -490,3 +490,6 @@ neue Landschaft, rund um alle Bauten bleibt alles, wie es war
 ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-
 welt-{}.json
 link[href^="stil/"]
+script[src^="gemeinsam/dateien.js"]
+ladeBalken
+DATEIEN

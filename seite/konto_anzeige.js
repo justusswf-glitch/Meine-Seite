@@ -19,9 +19,11 @@ Konto.anzeige = (() => {
   let wahl = {}, toasts = [], toastT = 0, fHtml = '';
   /* In den Trupp eines Freundes: Battlefront öffnen und mit seinem Code beitreten */
   function mitspielen(c) {
-    if (S.w !== 'bf') document.querySelector('[data-go=bf]').click();
-    else toMenu();
-    GAMES.bf.trupp(c);
+    const los = () => GAMES.bf.trupp(c);
+    if (S.w === 'bf' && LADEN.ziel === 'bf') {
+      toMenu();
+      los();
+    } else SEITE.start.world('bf', true, los);
     $('stage').scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
   }
 
@@ -294,7 +296,7 @@ Konto.anzeige = (() => {
     zeigeErfolge();
   }
 
-  /* ---------- Bedienung ---------- */
+  /* ---------- Bedienung: start.js ruft bereit, sobald die Seite steht ---------- */
   function bereit() {
     if (!$('liga')) return;
     $('lWahl').onclick = e => {
@@ -355,10 +357,7 @@ Konto.anzeige = (() => {
     freunde();
     document.addEventListener('visibilitychange', sichtbar);
   }
-  // erst wenn alle Skripte gelaufen sind. Mit defer steht readyState hier schon auf 'interactive'
-  if (document.readyState === 'complete') bereit();
-  else document.addEventListener('DOMContentLoaded', bereit);
-  return { toast, zeigeListe, zeigeKonto, zeigeFreunde, zeige };
+  return { bereit, toast, zeigeListe, zeigeKonto, zeigeFreunde, zeige };
 })();
 Konto.zeige = Konto.anzeige.zeige;
 // Spiele und Seite fragen window.Konto: Fehlt eine der beiden Dateien, läuft alles ohne Konto

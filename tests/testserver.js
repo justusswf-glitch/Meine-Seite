@@ -9,7 +9,7 @@ const fs = require('node:fs'),
   vm = require('node:vm'),
   http = require('node:http'),
   crypto = require('node:crypto');
-const { WURZEL, SERVER, lies } = require('./werkzeug.js');
+const { WURZEL, SEITE, SERVER, lies } = require('./werkzeug.js');
 
 const option = (name, sonst) => {
   const i = process.argv.indexOf('--' + name);
@@ -192,9 +192,9 @@ function seite(q, r, u) {
   // so findet die Seite diesen Server statt des echten
   if (u.pathname === '/' && !u.searchParams.has('server'))
     return r.writeHead(302, { Location: '/?server=http://' + q.headers.host, 'Cache-Control': 'no-store' }).end();
-  // nur die Dateien der Seite selbst: was index.html lädt, dazu die Statistik
+  // nur die Dateien der Seite selbst: was index.html und laden.js holen, dazu die Statistik
   const name = u.pathname === '/' ? 'index.html' : u.pathname.slice(1), art = ART[path.extname(name)],
-    frei = [...lies('index.html').matchAll(/(?:src|href)="([\w/-]+\.\w+)/g)].map(m => m[1]);
+    frei = [...SEITE, ...[...lies('index.html').matchAll(/href="([\w/-]+\.\w+)/g)].map(m => m[1])];
   if (!art || !['index.html', 'stats.json', ...frei].includes(name) || !fs.existsSync(path.join(WURZEL, name)))
     return antworte(q, r, 404, 'Gibt es hier nicht');
   antworte(q, r, 200, fs.readFileSync(path.join(WURZEL, name)), art);

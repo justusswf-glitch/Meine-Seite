@@ -14,7 +14,7 @@ Arbeitsregeln für Claude in diesem Repository. Was die Seite kann, steht in [RE
 
 Falsches löschen statt ergänzen. Keine Zahlen, die schnell veralten, und kein Änderungsprotokoll, dafür gibt es `git log`. Ändert sich, was Besucher sehen, gehört das ins README.
 
-## Laufender Umbau (Stand 24.12.2026)
+## Laufender Umbau (Stand 26.12.2026)
 
 Der ganze Code wird in Phasen neu geordnet. **Vor jeder größeren Änderung klären, welche Phase gerade läuft**, sonst gibt es Konflikte in fast jeder Datei. Justus' Plan `UMBAU.md` liegt nicht im Repository.
 
@@ -25,6 +25,7 @@ Der ganze Code wird in Phasen neu geordnet. **Vor jeder größeren Änderung kl�
 | 2 | gemeinsamer Stamm in `gemeinsam/` | fertig, Commit `37d555f` |
 | 3 | „Letzte Insel“ in 2D und 3D zusammenführen, danach `fn.js` aufteilen | fertig, Commit `20224be` |
 | 4 | Battlefront, Minecraft, Seite und CSS nach demselben Muster | fertig, Commit `34e53b4` |
+| 5 | eine Dateiliste, jedes Spiel lädt erst, wenn es gebraucht wird | fertig, noch nicht hochgeladen |
 
 Ziel ist dieser Baum: `gemeinsam/` (kern, buehne, klang, netz, sprache), `spiele/bf/`, `spiele/fn/` mit `3d/`, `spiele/mc/`, `seite/`, `stil/` und `server/`.
 
@@ -84,9 +85,12 @@ Der echte Spielserver läuft nur auf macOS (Swift). Eine lokale Seite nimmt mit 
 
 ## Aufbau
 
-Klassische Skripte ohne Module. Alle teilen sich einen globalen Raum, die Reihenfolge in `index.html` zählt. Die Liste aller Dateien steht im README.
+Klassische Skripte ohne Module. Alle teilen sich einen globalen Raum, die Reihenfolge in `gemeinsam/dateien.js` zählt. Das ist die einzige Liste der JS-Dateien, Seite, Server, `einrichten.sh` und Tests lesen sie dort. Was jede Datei tut, steht im README.
 
 - `gemeinsam/` ist der Stamm für alle Spiele und weiß nichts über einzelne Spiele: `kern.js` (Helfer, Zufall, Speicher `S`, `GAMES`), `klang.js` (Klangbausteine und Mischpult), `buehne.js` (Spielfeld `ST`, Menü, Eingabe), `netz.js` (Leitung, Warteraum), `sprache.js`. Jedes Spiel trägt sich mit `GAMES.bf`, `GAMES.fn` oder `GAMES.mc` ein und bringt seine Klänge und Texte selbst mit. Was dort schon steht, nicht noch einmal bauen.
+- **Laden:** `index.html` nennt nur `altbrowser.js`, `dateien.js` und `laden.js` aus `seite/` und `gemeinsam/`. `laden.js` holt den Rest: beim Start Stamm, Seite und das gewählte Spiel, die anderen beim Wechsel mit Ladeanzeige. Eine fehlende Datei holt es bis zu dreimal nach, nur sie, erst dann kommt der Hinweis mit „Neu laden“. Der Stamm und `seite/` dürfen darum nie voraussetzen, dass `BF`, `FN`, `MC` oder ein bestimmtes `GAMES.x` da ist. Wer etwas in einem anderen Spiel braucht, geht über `SEITE.start.world(w, true, danach)`. `S.w` und `ST.g` zeigen immer auf ein geladenes Spiel, `LADEN.ziel` auf das gewünschte.
+- **Nie von selbst neu laden, solange gespielt wird.** Erlaubt ist es nur in `altbrowser.js`, wenn der Lader selbst fehlt, und beim Weltwechsel, wenn die Seite inzwischen erneuert wurde: Alte und neue Dateien dürfen sich nicht mischen.
+- Das CSS aller Welten kommt weiter beim Start. Viele Klassen teilen sich die Welten, und zu sparen gäbe es wenig.
 - Je Spiel getrennt: Regeln, Bilder und Klänge. Battlefront steht in `spiele/bf/` (`BF`), „Letzte Insel“ in `spiele/fn/` (`FN`), Minecraft in `spiele/mc/` (`MC`).
 - `seite/` ist alles rund ums Spielfeld. `konto.js` hält den Stand auf `Konto` und spricht mit dem Server, `konto_anzeige.js` zeigt ihn. `extras.js` und `start.js` stehen in `SEITE`, `start.js` kommt nach allen Spielen.
 - `stil/` ist das Aussehen: `gemeinsam.css` (Grundgerüst, Knöpfe, Tafeln, Spielfeld, Online-Menüs), je Welt eine Datei und `seite.css` für alles neben dem Spielfeld. Geladen wird in der Reihenfolge gemeinsam, bf, fn, mc, seite. Bei gleichem Gewicht gewinnt die spätere Regel, darum nicht umstellen.
@@ -113,13 +117,13 @@ Klassische Skripte ohne Module. Alle teilen sich einen globalen Raum, die Reihen
 
 ## Checkliste bei Änderungen
 
-1. **Version hochzählen:** Für jede geänderte JS- oder CSS-Datei in `index.html` das `?v=` um eins erhöhen. Sonst sehen Besucher den alten Stand. Die Tests prüfen nur, dass eine Nummer da ist, nicht, ob sie erhöht wurde.
+1. **Version hochzählen:** Für jede geänderte Datei das `?v=` um eins erhöhen: JS in `gemeinsam/dateien.js`, CSS und die drei Dateien des Laders in `index.html`. Ändert sich `dateien.js`, zählt es also auch dort. Sonst sehen Besucher den alten Stand. Die Tests prüfen nur, dass eine Nummer da ist, nicht, ob sie erhöht wurde.
 2. **Englisch:** Jeder neue sichtbare Text braucht einen Eintrag in `gemeinsam/sprache.js`. Bleibt er auf Englisch gleich, gehört er in `tests/namen.txt`. In den Tabellen von `spiele/mc/` steht der englische Name direkt dabei (`'Fackel|Torch'`).
-3. **Neue Datei:** In `index.html` und `gemeinsam/dateien.js` eintragen, in die Übersicht im README und hier. Läuft sie auf dem Server, kommt in `dateien.js` `server` dahinter.
+3. **Neue Datei:** In `gemeinsam/dateien.js` eintragen, eine Zeile je Datei, in die Übersicht im README und hier. Läuft sie auf dem Server, kommt in `dateien.js` `server` dahinter.
 4. **Protokoll:** Verstehen sich alte Seite und neuer Server nicht mehr, `FASSUNG` in `gemeinsam/kern.js` erhöhen, Seite und Server lesen sie beide dort. Betrifft es nur Minecraft, reicht die Zahl hinter `U` und `K` (`welten` in `server/mc_welten.js`, `los()` in `spiele/mc/online.js`), dann bleiben die anderen Spiele online. Kennt der Server ein Spiel noch nicht, muss die Seite das sagen, statt kaputtzugehen.
 5. **Gespeichertes:** Spielstände im `localStorage`, Online-Welten und Konten gehören den Spielern. Alte Stände müssen weiter laden oder von selbst umziehen, kein selbst gebauter Block darf verschwinden. Die Reihenfolge der Blöcke in `spiele/mc/bloecke.js` und `dinge.js` ist das Speicherformat: Neues nur hinten anhängen. Umzüge an einer Kopie prüfen.
 6. **Fremde Adressen:** Die Content-Security-Policy in `index.html` erlaubt nur bestimmte Quellen und keine Skripte im HTML.
-7. **`seite/altbrowser.js`** bleibt die erste Datei in `index.html`, sonst entgeht ihr eine fehlende. Es muss auch ein uralter Browser verstehen: kein `const`, keine Pfeilfunktionen, keine Vorlagen mit Backticks.
+7. **`seite/altbrowser.js`** bleibt die erste Datei in `index.html`, sonst entgeht ihr, wenn der Lader fehlt. Es muss auch ein uralter Browser verstehen: kein `const`, keine Pfeilfunktionen, keine Vorlagen mit Backticks.
 8. **Prüfen:** Tests laufen lassen und das Ergebnis im Browser ansehen: Konsole leer, Deutsch und Englisch, Computer und Handybreite. CSS sehen die Tests kaum, `tests/stil.test.js` prüft nur einzelne Regeln.
 
 ## Prüfwerte
@@ -130,8 +134,8 @@ Die Tests spielen mit festem Zufall und vergleichen Spielstand, Bild, Anzeige un
 
 - **Alte Fassung im Browser:** Nach dem Veröffentlichen liefert GitHub bis zu zehn Minuten lang den alten Stand. Erst frisch laden, dann nach Fehlern suchen.
 - **Kommentar schluckt Code:** Ein `//` mitten in einer langen Zeile hat schon mehrmals Code verschwinden lassen, ohne Fehlermeldung, einmal bis auf die echte Seite. Vor dem Hochladen alle JS-Dateien darauf durchsehen, die Tests suchen nicht danach.
-- **Skripte ohne `defer`:** Steht eine Content-Security-Policy im HTML, lädt Chrome normale Skripte nicht voraus, sondern eins nach dem anderen. Auf dem Handy dauerte das Menü so 26 statt 5 Sekunden. Safari ist nicht betroffen, in Node und ohne gedrosselte Leitung fällt es nicht auf.
-- **Chrome startet gerade erst:** In den ersten Sekunden bricht er laufende Abrufe ab (`ERR_CERT_VERIFIER_CHANGED`), dann fehlen Dateien. `altbrowser.js` lädt deshalb einmal neu. Zeigt sich nur über https, also nicht auf `localhost`.
+- **Skripte ohne `defer`:** Steht eine Content-Security-Policy im HTML, lädt Chrome normale Skripte nicht voraus, sondern eins nach dem anderen. Auf dem Handy dauerte das Menü so 26 statt 5 Sekunden. Safari ist nicht betroffen, in Node und ohne gedrosselte Leitung fällt es nicht auf. `defer` wartet auf alles CSS davor, darum stehen die Schriften von Google auf `media="print"`, bis `laden.js` sie einschaltet.
+- **Chrome startet gerade erst:** In den ersten Sekunden bricht er laufende Abrufe ab (`ERR_CERT_VERIFIER_CHANGED`), dann fehlen Dateien. Deshalb versucht es `laden.js` je Datei mehrmals, und `altbrowser.js` lädt einmal neu, wenn der Lader fehlt. Zeigt sich nur über https, also nicht auf `localhost`.
 - **Viele Prüfläufe:** Nach einigen tausend Abrufen in wenigen Minuten sperrt GitHub den Anschluss eine Weile (`429`). Die echte Seite sparsam laden.
 - **Hintergrund-Tab:** Ist das Fenster verdeckt, rechnet der Browser kaum Bilder. Das sieht im Test wie ein Spielfehler aus.
 - **Nur ein Rechner gleich:** Zufall und Landschaft müssen in Node, Chrome, Safari und im Server (JavaScriptCore) dasselbe ergeben. Ein grüner Test in Node beweist das nicht allein.
@@ -144,6 +148,7 @@ Die Tests spielen mit festem Zufall und vergleichen Spielstand, Bild, Anzeige un
 
 ## Bekannte Fehler, noch nicht behoben
 
+- Minecraft: Eigene Klänge aus den Original-Dateien werden gelesen, aber nie gespielt. `klang.js` holt sich `puffer` schon beim Laden, bevor `original.js` `Snd.puffer` ersetzt.
 - Letzte Insel 3D: Nahe an Bäumen oder Wänden verdeckt die Kamera die Figur. Dafür ist ein eigener Auftrag geplant.
 
 ## Veröffentlichen

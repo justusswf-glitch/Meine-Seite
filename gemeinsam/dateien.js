@@ -13,16 +13,15 @@ const DATEIEN = {
   ],
   // Stamm und Seite, immer
   seite: [
-    'gemeinsam/sprache.js?v=4',
+    'gemeinsam/sprache.js?v=5',
     'gemeinsam/kern.js?v=2 server',
     'gemeinsam/klang.js?v=1 server',
     'gemeinsam/buehne.js?v=3 server',
     'gemeinsam/netz.js?v=1',
     'seite/erfolge.js?v=1 server',
     'seite/konto.js?v=1',
-    'seite/konto_anzeige.js?v=2',
+    'seite/konto_anzeige.js?v=3',
     'seite/extras.js?v=1',
-    'seite/start.js?v=1',
   ],
   // je Spiel, erst wenn es gebraucht wird
   bf: [
@@ -159,6 +158,10 @@ const DATEIEN = {
     'spiele/mc/skins.js?v=1',
     'spiele/mc/online.js?v=1',
     'spiele/mc/spiel.js?v=1',
+  ],
+  // nach dem ersten Spiel
+  start: [
+    'seite/start.js?v=2',
   ],
   // die Räume, nur auf dem Server
   raeume: [
