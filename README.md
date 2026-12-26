@@ -65,7 +65,7 @@ Braucht ein aktuelles Node (geprüft mit Version 26), sonst nichts. Die Tests la
 ## Aufbau
 
 ```
-index.html                  Seite und Grundgerüst
+index.html                  Seite und Grundgerüst, dazu das Symbol im Tab
 stil/gemeinsam.css          Aussehen: Grundgerüst, Knöpfe, Tafeln, Spielfeld und Online-Menüs
 stil/bf.css, fn.css, mc.css   Farben, Schrift und Formen je Welt, dazu Anzeige und Menüs ihres Spiels
 stil/seite.css              alles neben dem Spielfeld

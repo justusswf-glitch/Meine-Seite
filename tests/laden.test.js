@@ -40,6 +40,16 @@ test('Jede Datei der Seite steht genau einmal in dateien.js, nur der Lader selbs
   assert.deepEqual(ohne, [], 'ohne Versionsnummer oder ohne defer');
 });
 
+/* Ohne eigenes Symbol fragt der Browser nach favicon.ico, das es nicht gibt */
+test('Das Symbol im Tab steckt als eigenes SVG in index.html', () => {
+  const [, adresse] = /<link\s+rel="icon"\s+type="image\/svg\+xml"\s+href="data:image\/svg\+xml,([^"]+)"/.exec(lies('index.html'));
+  assert.doesNotMatch(adresse, /#/, 'nach einem rohen # wäre die Adresse zu Ende');
+  const svg = decodeURIComponent(adresse).trim();
+  assert.match(svg, /^<svg xmlns='http:\/\/www\.w3\.org\/2000\/svg' viewBox='0 0 32 32'>[^]+<\/svg>$/);
+  assert.equal(svg.match(/fill='#[0-9a-f]{6}'/g).length, 4);
+  assert.match(lies('index.html'), /img-src 'self' data:/, 'die Content-Security-Policy lässt es zu');
+});
+
 /* Bei gleichem Gewicht gewinnt die spätere Regel, darum zählt die Reihenfolge */
 test('index.html lädt alle Dateien aus stil/ in der richtigen Reihenfolge', () => {
   const da = [...lies('index.html').matchAll(/href="stil\/(\w+)\.css\?v=\d+"/g)].map(m => m[1]);
