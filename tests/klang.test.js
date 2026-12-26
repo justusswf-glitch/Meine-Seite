@@ -163,6 +163,35 @@ test('Minecraft: jeder Klang am Mischpult, dazu die Lautstärkeregler', () => {
   vergleiche('klang-pult-mc', zeilen);
 });
 
+/* klang.js holt sich puffer beim Laden. Darum muss original.js in der Dateiliste davor stehen, sonst werden eigene Klänge
+   gelesen, aber nie gespielt */
+test('Minecraft: Eigene Klänge werden gespielt, ausgeschaltet kommen unsere', () => {
+  const { r } = mitTon('mc'), K = r.js('MC.klang'), O = r.js('MC.original'), M = mcRegeln(r), { KLANG } = r.js('MC.namen');
+  const { STIMME } = r.js('MC.stimmen'), eigen = { eigen: true };
+  M.g = M.neueWelt('überleben', 5);
+  K.hoert({ x: 0, y: 50 });
+  O.klang = {};
+  O.fertig = { get: () => [eigen] };
+  const gruppen = {
+    mcbsteinl: () => K.block(3, 'brich', 2, 50),
+    mcbsteink: () => K.block(3, 'tritt', 2, 50),
+  };
+  for (const n of Object.keys(r.js('MC.toene.TON'))) gruppen['mct' + n] = () => K.ton(n, 3, 49);
+  for (const k of Object.keys(STIMME)) for (const a of ['au', 'tot']) gruppen['mc' + k + a] = () => K.tier(k, a, -4, 50);
+  for (const an of [1, 0]) {
+    O.an.klang = an;
+    const falsch = Object.keys(gruppen).filter(k => {
+      r.TEST.wege.length = 0;
+      r.weiter(1000);
+      gruppen[k]();
+      const q = r.TEST.wege.map(w => w[0]).find(q => /^BufferSource/.test(q.kennung));
+      return !q || (q.buffer === eigen) !== !!(an && KLANG[k]);
+    });
+    assert.deepEqual(falsch, [], an ? 'eingeschaltet' : 'ausgeschaltet');
+  }
+  assert.deepEqual(r.TEST.fehler, []);
+});
+
 /* Von jeder Quelle bis zum Ausgang: So laut kommt sie an, wenn man alle Regler auf dem Weg malnimmt */
 function lautester(wege) {
   const nach = new Map();

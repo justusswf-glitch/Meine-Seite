@@ -25,7 +25,7 @@ Der ganze Code wird in Phasen neu geordnet. **Vor jeder größeren Änderung kl�
 | 2 | gemeinsamer Stamm in `gemeinsam/` | fertig, Commit `37d555f` |
 | 3 | „Letzte Insel“ in 2D und 3D zusammenführen, danach `fn.js` aufteilen | fertig, Commit `20224be` |
 | 4 | Battlefront, Minecraft, Seite und CSS nach demselben Muster | fertig, Commit `34e53b4` |
-| 5 | eine Dateiliste, jedes Spiel lädt erst, wenn es gebraucht wird | fertig, noch nicht hochgeladen |
+| 5 | eine Dateiliste, jedes Spiel lädt erst, wenn es gebraucht wird | fertig, Commit `a4c6f4f` |
 
 Ziel ist dieser Baum: `gemeinsam/` (kern, buehne, klang, netz, sprache), `spiele/bf/`, `spiele/fn/` mit `3d/`, `spiele/mc/`, `seite/`, `stil/` und `server/`.
 
@@ -95,7 +95,7 @@ Klassische Skripte ohne Module. Alle teilen sich einen globalen Raum, die Reihen
 - `seite/` ist alles rund ums Spielfeld. `konto.js` hält den Stand auf `Konto` und spricht mit dem Server, `konto_anzeige.js` zeigt ihn. `extras.js` und `start.js` stehen in `SEITE`, `start.js` kommt nach allen Spielen.
 - `stil/` ist das Aussehen: `gemeinsam.css` (Grundgerüst, Knöpfe, Tafeln, Spielfeld, Online-Menüs), je Welt eine Datei und `seite.css` für alles neben dem Spielfeld. Geladen wird in der Reihenfolge gemeinsam, bf, fn, mc, seite. Bei gleichem Gewicht gewinnt die spätere Regel, darum nicht umstellen.
 - `server/` teilt sich `SV` (angelegt in `leitung.js`), jede Art von Raum hat ihre Datei. `raeume.js` meldet an, verteilt und taktet.
-- **Texturen aus Minecraft:** `original.js` in `spiele/mc/` legt sich über `tex`, `url`, `wand` und `start` in `MC.texturen` und über `Snd.puffer`. Diese vier darum immer mit vollem Namen rufen, nie beim Laden holen. `paket.js` liest die Dateien, `namen.js` übersetzt Nummern in Namen. Ohne diese drei Dateien und ausgeschaltet muss alles genau aussehen wie vorher. Ein neuer Block braucht einen Eintrag in `BILD` (`namen.js`), sonst behält er unser Bild.
+- **Texturen aus Minecraft:** `original.js` in `spiele/mc/` legt sich über `tex`, `url`, `wand` und `start` in `MC.texturen` und über `Snd.puffer`. Diese vier darum immer mit vollem Namen rufen, nie beim Laden holen. Einzige Ausnahme: `klang.js` holt sich `puffer` beim Laden und muss deshalb in `dateien.js` hinter `original.js` stehen, das prüft `tests/klang.test.js`. `paket.js` liest die Dateien, `namen.js` übersetzt Nummern in Namen. Ohne diese drei Dateien und ausgeschaltet muss alles genau aussehen wie vorher. Ein neuer Block braucht einen Eintrag in `BILD` (`namen.js`), sonst behält er unser Bild.
 - **Skins:** Eigene liegen als Liste unter `was-justus-zockt-skin` (`haeute()` in `spiele/mc/skins.js`), ein alter einzelner Skin zieht von selbst um. Jede Zeichenfläche mit der Klasse `figur` zeigt die drehbare Figur (`zeigeSkin()`).
 - In `spiele/` hat jede Datei einen Namensraum: `BF.werte`, `FN.schuss`, `MC.welt` und so weiter. Der Zustand der laufenden Runde liegt direkt auf `BF`, `FN` und `MC` (`g` ist die Runde oder Welt, `t` die Zeit). Er wechselt bei jedem Start und auf dem Server bei jedem Raum, darum erst in der Funktion holen, nie beim Laden.
 - Eine Datei holt sich Namen aus früher geladenen Dateien oben mit `const { … } = FN.datei`. Was erst später geladen wird, ruft sie als `FN.datei.name` auf.
@@ -148,7 +148,6 @@ Die Tests spielen mit festem Zufall und vergleichen Spielstand, Bild, Anzeige un
 
 ## Bekannte Fehler, noch nicht behoben
 
-- Minecraft: Eigene Klänge aus den Original-Dateien werden gelesen, aber nie gespielt. `klang.js` holt sich `puffer` schon beim Laden, bevor `original.js` `Snd.puffer` ersetzt.
 - Letzte Insel 3D: Nahe an Bäumen oder Wänden verdeckt die Kamera die Figur. Dafür ist ein eigener Auftrag geplant.
 
 ## Veröffentlichen
