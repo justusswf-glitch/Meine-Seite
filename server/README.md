@@ -37,7 +37,7 @@ Zum Ausprobieren ohne Mac gibt es `node tests/testserver.js`, siehe [README](../
 | `fn_bewegung.js` | Prüft jede gemeldete Bewegung in Fortnite, in 2D und mit Höhe |
 | `bf_trupps.js` | Halle und Trupps für Battlefront |
 | `bf_stellung.js` | Eine gemeinsame Battlefront-Stellung |
-| `../spiele/fn/` | Regeln für Fortnite, dieselben Dateien wie auf der Seite. Was in 3D anders ist (Höhe, Springen, Gleiter, Schüsse), steht in `3d/hoehe.js` |
+| `../spiele/fn/` | Regeln für Fortnite, dieselben Dateien wie auf der Seite. Was in 3D anders ist (Höhe, Springen, Gleiter, Schüsse), steht in `../spiele/fn/3d/hoehe.js` |
 | `../spiele/bf/` | Regeln für Battlefront, dieselben Dateien wie auf der Seite |
 | `../spiele/mc/` | Regeln und Landschaft für Minecraft, dieselben Dateien wie auf der Seite. Gespeichert werden je Welt nur die Saat und die geänderten Blöcke |
 | `konten.js` | Konten, Anmeldung, Rundenprüfung, Erfolge und Bestenliste |

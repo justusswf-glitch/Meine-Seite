@@ -58,7 +58,7 @@ Startet Seite und Spielserver zusammen auf diesem Rechner, auch ohne Mac. Es bra
 node --test
 ```
 
-Braucht ein aktuelles Node (geprüft mit Version 26), sonst nichts. Die Tests laden die ganze Seite und den Server ohne Browser, spielen alle drei Spiele allein und online mit festem Zufall durch und vergleichen Spielstand, Bild, Anzeige und Klang mit den Prüfwerten in `tests/werte/`. Dazu prüfen sie, ob die Dateilisten und die Fassung von Seite und Server zusammenpassen und ob jeder Text eine englische Fassung hat. Bei jedem Push laufen sie auch auf GitHub.
+Braucht ein aktuelles Node (geprüft mit Version 26), sonst nichts. Die Tests laden die ganze Seite und den Server ohne Browser, spielen alle drei Spiele allein und online mit festem Zufall durch und vergleichen Spielstand, Bild, Anzeige und Klang mit den Prüfwerten in `tests/werte/`. Dazu prüfen sie, ob die Dateilisten und die Fassung von Seite und Server zusammenpassen, ob jeder Text eine englische Fassung hat und ob es jede Datei gibt, die in den Anleitungen steht. Bei jedem Push laufen sie auch auf GitHub.
 
 Ändert sich etwas mit Absicht, schreibt `PRUEFWERTE=neu node --test` die Prüfwerte neu. Welche Runden sich geändert haben, zeigt danach `git diff tests/werte`. Texte, die auf Englisch gleich bleiben, stehen in `tests/namen.txt`.
 
@@ -176,6 +176,8 @@ seite/laden.js              holt beim Start Stamm, Seite und das gewählte Spiel
 seite/altbrowser.js         lädt einmal neu, wenn der Lader fehlt; Hinweis, wenn das nicht hilft oder der Browser zu alt ist
 stats.json                  Aktuelle Fortnite-Werte
 server/                     Spielserver für den Online-Modus, läuft nicht auf GitHub
+CLAUDE.md, AGENTS.md        Arbeitsregeln für Claude und andere KIs
+WEGWEISER.md                „Ich will … ändern“: wo was steht, Vorgaben zu den Spielen, Fallen, Veröffentlichen
 tests/                      Prüfungen für Seite und Server, starten mit: node --test
 tests/testserver.js         Seite und Spielserver zusammen auf dem eigenen Rechner
 .github/scripts/update_stats.py   Holt neue Werte von fortnite-api.com
@@ -187,9 +189,9 @@ Jedes Spiel meldet sich in `gemeinsam/kern.js` über das gemeinsame Objekt `GAME
 
 ## Fortnite-Statistik automatisch aktualisieren
 
-Die GitHub-Action [`stats.yml`](.github/workflows/stats.yml) läuft jeden Tag um 4:17 UTC (und auf Knopfdruck unter *Actions → Run workflow*). Sie
+Die GitHub-Action [`.github/workflows/stats.yml`](.github/workflows/stats.yml) läuft jeden Tag um 4:17 UTC (und auf Knopfdruck unter *Actions → Run workflow*). Sie
 
-1. ruft `update_stats.py` auf, das die Werte der laufenden Season von [fortnite-api.com](https://fortnite-api.com) holt,
+1. ruft `.github/scripts/update_stats.py` auf, das die Werte der laufenden Season von [fortnite-api.com](https://fortnite-api.com) holt,
 2. schreibt sie in `stats.json`, aber nur wenn sich etwas geändert hat,
 3. committet und veröffentlicht die Seite neu.
 
