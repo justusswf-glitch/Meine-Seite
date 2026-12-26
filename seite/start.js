@@ -37,12 +37,13 @@ SEITE.start = (() => {
     save();
     if (hash) location.hash = HASH[w];
   }
-  document.querySelectorAll('[data-go]').forEach(
-    b =>
-      (b.onclick = () => {
-        if (b.dataset.go !== LADEN.ziel) world(b.dataset.go, true);
-      })
-  );
+  document.querySelectorAll('[data-go]').forEach(b => {
+    b.onclick = () => {
+      if (b.dataset.go !== LADEN.ziel) world(b.dataset.go, true);
+    };
+    // Maus darüber, Finger darauf oder mit der Tastatur ausgewählt
+    b.onpointerenter = b.onfocus = () => LADEN.voraus(b.dataset.go);
+  });
   addEventListener('hashchange', () => {
     const w = LADEN.ausAdresse();
     if (w && w !== LADEN.ziel) world(w);

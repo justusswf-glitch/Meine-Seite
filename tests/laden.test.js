@@ -248,6 +248,63 @@ test('Wer schnell wechselt, landet nur beim letzten Ziel', async () => {
   assert.deepEqual(r.TEST.fehler, []);
 });
 
+test('Wer auf ein Spiel zeigt, holt es schon, aber nie in einer Runde und nicht im Datensparmodus', async () => {
+  const r = await offen(), knopf = { dataset: { go: 'mc' }, setAttribute() {} }, holt = r.TEST.holt;
+  r.js('document').querySelectorAll = q => (q === '[data-go]' ? [knopf] : []);
+  r.lade('seite/start.js');
+  const voraus = () => holt.filter(e => e.tagName === 'LINK').map(e => e.href);
+  const menue = r.menue();
+  for (const mode of ['play', 'pause', 'pick']) {
+    r.ST.mode = mode;
+    knopf.onpointerenter();
+    knopf.onfocus();
+    assert.deepEqual(voraus(), [], mode);
+  }
+  r.ST.mode = 'menu';
+  r.js('navigator').connection = { saveData: true };
+  knopf.onfocus();
+  assert.deepEqual(voraus(), [], 'Datensparmodus');
+  r.js('navigator').connection = { saveData: false };
+  knopf.onfocus();
+  knopf.onpointerenter();
+  assert.deepEqual(voraus(), adressen('mc'), 'jede Datei einmal');
+  await warten();
+  r.hole();
+  assert.ok(r.js("LADEN.da('mc')"));
+  assert.equal(r.js('S.w + LADEN.ziel + ST.mode'), 'bfbfmenu', 'gewechselt wird erst mit dem Klick');
+  assert.equal(r.menue(), menue, 'davon ist nichts zu sehen');
+  knopf.onfocus();
+  assert.deepEqual([...holt], [], 'was da ist, kommt nicht noch einmal');
+  knopf.onclick();
+  assert.equal(r.js('S.w'), 'mc', 'ohne Warten');
+  assert.deepEqual(r.TEST.fehler, []);
+});
+
+test('Ein Klick übernimmt, was das Zeigen angefangen hat, und fehlt etwas, meldet es sich erst nach dem Klick', async () => {
+  const r = await offen(), holt = r.TEST.holt, menue = r.menue();
+  r.js("LADEN.voraus('mc')");
+  await warten();
+  const zahl = holt.length;
+  await r.welt('mc');
+  assert.equal(holt.length, zahl, 'nichts doppelt');
+  assert.match(r.menue(), /Minecraft wird geladen …/);
+  r.hole();
+  assert.equal(r.js('S.w'), 'mc');
+  await r.welt('bf');
+  r.js("LADEN.voraus('fn')");
+  await warten();
+  for (let i = 0; i < 4; i++) {
+    holt.splice(0).filter(e => e.tagName === 'SCRIPT').forEach(e => e.onerror());
+    r.weiter(3000);
+  }
+  assert.equal(r.menue(), menue, 'nur gezeigt: kein Hinweis');
+  await r.welt('fn');
+  assert.match(r.menue(), /Fortnite wird geladen …/);
+  r.hole();
+  assert.equal(r.js('S.w'), 'fn', 'der Klick versucht es noch einmal');
+  assert.deepEqual(r.TEST.fehler, []);
+});
+
 test('Bleibt beim Wechsel eine Datei aus, steht ein Hinweis im Menü, und „Neu laden“ holt nur, was fehlt', async () => {
   const r = await offen(), [erste, zweite] = adressen('fn'), holt = r.TEST.holt;
   await r.welt('fn');

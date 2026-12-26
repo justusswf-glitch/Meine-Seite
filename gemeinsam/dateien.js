@@ -161,7 +161,7 @@ const DATEIEN = {
   ],
   // nach dem ersten Spiel
   start: [
-    'seite/start.js?v=2',
+    'seite/start.js?v=3',
   ],
   // die Räume, nur auf dem Server
   raeume: [

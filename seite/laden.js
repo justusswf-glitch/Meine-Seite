@@ -1,7 +1,7 @@
 'use strict';
 /* Wofür: lädt die Seite. Beim Start kommen Stamm, Seite und das gewählte Spiel, die anderen Spiele erst beim Wechsel.
-   Bietet: LADEN mit HASH (Name je Welt in der Adresse), ausAdresse(), ziel (die zuletzt gewünschte Welt), da(), spiel()
-   und nochmal().
+   Bietet: LADEN mit HASH (Name je Welt in der Adresse), ausAdresse(), ziel (die zuletzt gewünschte Welt), da(), spiel(),
+   voraus() und nochmal().
    Braucht: gemeinsam/dateien.js und seite/altbrowser.js. Läuft nur im Browser, vor allem anderen.
 
    Die Dateien werden gleichzeitig geholt, laufen aber streng nacheinander. Kommt eine nicht an, wird nur sie noch einmal
@@ -64,14 +64,9 @@ const LADEN = (() => {
       .then(r => (r.ok ? r.text() : ''))
       .then(t => t.includes('DATEIEN') && !Object.values(DATEIEN).flat().every(z => t.includes(`'${z}'`)))
       .catch(() => false); // ohne Antwort weiter wie gewohnt, das Laden meldet sich dann selbst
-  /* Ruft fertig, sobald das Spiel ganz da und noch gewünscht ist: Wer schnell wechselt, landet nur beim letzten Ziel */
-  L.spiel = (w, fertig) => {
-    L.ziel = w;
-    if (L.da(w)) return fertig();
-    danach[w] = fertig;
-    toMenu(); // beendet eine laufende Runde, dahinter bewegt sich das bisherige Spiel weiter
-    zeige(w);
-    if (laeuft.has(w)) return;
+  /* Lädt ein Spiel. Zu sehen ist davon nur etwas, solange es auch gewünscht ist */
+  function besorge(w) {
+    if (laeuft.has(w) || L.da(w)) return;
     laeuft.add(w);
     vorab(DATEIEN[w]);
     const ende = f => () => {
@@ -85,6 +80,19 @@ const LADEN = (() => {
         location.reload();
       })();
     });
+  }
+  /* Ruft fertig, sobald das Spiel da und noch gewünscht ist: Wer schnell wechselt, landet nur beim letzten Ziel */
+  L.spiel = (w, fertig) => {
+    L.ziel = w;
+    if (L.da(w)) return fertig();
+    danach[w] = fertig;
+    toMenu(); // beendet eine laufende Runde, dahinter bewegt sich das bisherige Spiel weiter
+    zeige(w);
+    besorge(w);
+  };
+  /* Gleich will wohl jemand dieses Spiel. Eine laufende Runde geht vor, und wer Daten spart, lädt nur, was er wählt */
+  L.voraus = w => {
+    if (/^(menu|over)$/.test(ST.mode) && !(navigator.connection || {}).saveData) besorge(w);
   };
   L.nochmal = () => L.spiel(L.ziel, danach[L.ziel]);
 

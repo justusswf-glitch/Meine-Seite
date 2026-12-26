@@ -161,7 +161,8 @@ spiele/mc/                  „Meine Kraft“, nur im Browser:
   spiel.js                    Start, Menü, Knöpfe und Eingabe
 seite/extras.js             Fortnite-Statistik, Essensrechner, Quiz
 seite/start.js              Weltwechsel, Knöpfe im Menü und am Spielfeld, gespeicherter Stand
-seite/laden.js              holt beim Start Stamm, Seite und das gewählte Spiel, die anderen Spiele erst beim Wechsel
+seite/laden.js              holt beim Start Stamm, Seite und das gewählte Spiel, die anderen erst beim Wechsel oder wenn
+                            jemand auf ihren Knopf zeigt
 seite/altbrowser.js         lädt einmal neu, wenn der Lader fehlt; Hinweis, wenn das nicht hilft oder der Browser zu alt ist
 stats.json                  Aktuelle Fortnite-Werte
 server/                     Spielserver für den Online-Modus, läuft nicht auf GitHub
