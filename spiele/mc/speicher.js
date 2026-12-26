@@ -180,10 +180,7 @@ MC.speicher = (() => {
     for (const n of Object.keys(MC.g.inv)) MC.figur.leiste(+n);
     MC.g.day = zahl(d.day, 0, 1, 0.2);
     for (let i = 0; i < 60 && hits(MC.g.p.x, MC.g.p.y); i++) MC.g.p.y--;
-    if (store())
-      try {
-        localStorage.removeItem(ALT);
-      } catch (e) {}
+    if (store()) lege(ALT, null);
   }
   return { start, welten, echt, uebernehmen, frisch, oeffne, lies, store, alterStand, umzug };
 })();

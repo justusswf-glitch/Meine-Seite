@@ -1,9 +1,9 @@
 'use strict';
 /* Fehlermeldung (gemeinsam/fehler.js) und Diagnose (seite/diagnose.js, nur mit ?debug). Nichts vom Konto darf in den
-   Bericht, und ohne ?debug darf nichts davon da sein. */
+   Bericht, und ohne ?debug darf nichts davon da sein. Kein Fehler darf still verschwinden. */
 const test = require('node:test');
 const assert = require('node:assert');
-const { seite } = require('./werkzeug.js');
+const { SEITE, SERVER, lies, seite } = require('./werkzeug.js');
 
 function mitDebug(welt, suche = '?debug') {
   const r = seite({ welt, suche, dazu: ['bf', 'fn', 'mc'].filter(w => w !== welt) });
@@ -115,4 +115,18 @@ test('Die Fehlermeldung nennt Spiel, Modus, Datei und Funktion, in Chrome wie in
   // ein echter Fehler aus dem Spiel
   r.js("FN.zeige.sturm = null; try { FN.zeige.sturm() } catch (e) { fehler(e, 'Probe') }");
   assert.match(r.js('fehler.liste.at(-1).text'), /Probe: TypeError/);
+});
+
+test('Kein catch schluckt einen Fehler ohne Begründung, und im Browser meldet nur fehler()', () => {
+  const still = [];
+  for (const d of new Set([...SEITE, ...SERVER]))
+    lies(d)
+      .replace(/catch\s*(\(\w+\))?\s*\{\s*\}/g, 'catch-leer')
+      .split('\n')
+      .forEach((z, i) => {
+        const leer = /catch-leer|\.catch\(\(\) => (null|false|\{\}|\(\{\}\))\)/.test(z);
+        const anders = d !== 'gemeinsam/fehler.js' && /\bconsole[.[]/.test(z);
+        if ((leer && !/\/\/ \S/.test(z)) || anders) still.push(`${d}:${i + 1}`);
+      });
+  assert.deepEqual(still, []);
 });

@@ -55,7 +55,9 @@ FN.welt = (() => {
           try {
             c.fillStyle = B[i];
             c.fill(p);
-          } catch (e) {}
+          } catch (e) {
+            fehler(e, 'Bodenmuster');
+          }
       };
     c.setTransform(k, 0, 0, k, N / 2, N / 2);
     c.fillStyle = '#c9b07a';
@@ -102,6 +104,7 @@ FN.welt = (() => {
         c.restore();
       } catch (e) {
         c.restore();
+        fehler(e, 'Bodentextur');
       }
     /* Eis glänzt, Senken werden zum Loch (etwas kleiner als der Rand, damit keine Fuge bleibt) */
     c.globalCompositeOperation = 'destination-out';

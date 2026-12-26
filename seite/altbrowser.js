@@ -17,7 +17,7 @@ var ALTBROWSER = { laedt: false };
     ];
     try {
       en = localStorage.getItem('was-justus-zockt-sprache') === 'en';
-    } catch (e) {}
+    } catch (e) {} // ohne Speicher auf Deutsch
     for (var i = 0; i < t.length; i++) t[i] = t[i].split('|')[en ? 1 : 0];
     for (var j = 0; j < rest.length; j++) rest[j].setAttribute('inert', '');
     d.setAttribute('role', 'alert');

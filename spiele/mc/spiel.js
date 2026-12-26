@@ -155,9 +155,7 @@
           LISTE,
           welten().filter(q => q.id !== id)
         );
-        try {
-          localStorage.removeItem(ALT + '-' + id);
-        } catch (e) {}
+        lege(ALT + '-' + id, null);
         kulisse();
         weltenMenue();
       }

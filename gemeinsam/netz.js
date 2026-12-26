@@ -28,7 +28,7 @@ const Netz = (() => {
     if (a)
       try {
         a.close(1000);
-      } catch (e) {}
+      } catch (e) {} // schon zu
   }
   /* hallo: erste Nachricht. hoerer: je Nachrichtenart eine Funktion, dazu weg(code), wenn die Leitung abreißt. */
   function auf(hallo, hoerer) {
@@ -109,7 +109,7 @@ const Netz = (() => {
         r = await fetch(adr + '/status', { cache: 'no-store', signal: c.signal });
       clearTimeout(z);
       if (r.ok) d = await r.json();
-    } catch (_) {}
+    } catch (_) {} // der Server ist aus, das steht gleich im Menü
     stand = d;
     zeige();
     if ($('nzS')) frag = setTimeout(frage, d ? 15000 : 20000);

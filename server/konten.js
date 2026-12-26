@@ -84,7 +84,9 @@ const konten = (() => {
         try {
           const x = JSON.parse(r);
           if (x && Array.isArray(x.k) && (!d || x.zeit > d.zeit)) d = x;
-        } catch (e) {}
+        } catch (e) {
+          wirt.log('Die Sicherung ' + w + ' ist unlesbar');
+        }
       }
     if (d && Array.isArray(d.k))
       for (const k of d.k) {
@@ -671,7 +673,7 @@ const konten = (() => {
     let m = null;
     try {
       m = JSON.parse(text);
-    } catch (e) {}
+    } catch (e) {} // die übernächste Zeile lehnt es ab
     const b = ip(String(a));
     if (!m || typeof m !== 'object' || Array.isArray(m) || typeof m.a !== 'string' || !Object.hasOwn(TUN, m.a))
       return aus(nr, 400, { f: 'Diese Anfrage versteht der Server nicht' });

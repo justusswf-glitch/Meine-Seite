@@ -43,7 +43,7 @@ MC.welten = (() => {
     if (f.size < 8e6)
       try {
         d = JSON.parse(await f.text());
-      } catch (e) {}
+      } catch (e) {} // keine Welt, das sagt gleich das Menü
     if (!oeffne(d)) {
       weltenMenue('Das ist keine Welt aus diesem Spiel.');
       return;

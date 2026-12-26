@@ -151,7 +151,7 @@ SEITE.start = (() => {
     let alt = null;
     try {
       alt = Object.keys(localStorage).find(k => k !== KEY && /^was-\w+-zockt$/.test(k));
-    } catch (e) {}
+    } catch (e) {} // ohne Speicher gibt es keinen alten Stand
     const old = alt && load(alt),
       o = d && d.w ? d : load(KEY) || (old && { w: old.w, bf: old.bf, fn: old.fn, mc: old.mc, srv: old.srv, q: old.q });
     if (o && HASH[o.w])

@@ -1773,7 +1773,7 @@ const SPRACHE = (() => {
   let start = 'de';
   try {
     start = localStorage.getItem(KEY) || 'de';
-  } catch (e) {}
+  } catch (e) {} // ohne Speicher beginnt es auf Deutsch
   setze(start);
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('#sprache button');
@@ -1781,7 +1781,7 @@ const SPRACHE = (() => {
     setze(b.lang);
     try {
       localStorage.setItem(KEY, W.lang);
-    } catch (_) {}
+    } catch (_) {} // ohne Speicher gilt die Wahl bis zum Neuladen
   });
   /* Namen, die in ihrer eigenen Datei zweisprachig stehen (Minecraft: Blöcke, Dinge, Tiere und Landschaften in spiele/mc/) */
   const dazu = (de, en) => {

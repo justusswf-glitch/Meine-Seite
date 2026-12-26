@@ -12,9 +12,9 @@ MC.paket = (() => {
     MAXHIMMEL = 25e6,
     MAXJSON = 20e6;
   const v = (f, ...a) => new Promise((ok, no) => f(...a, ok, no)),
-    ordner = (d, p) => v(d.getDirectory.bind(d), p, {}).catch(() => null),
+    ordner = (d, p) => v(d.getDirectory.bind(d), p, {}).catch(() => null), // gibt es nicht
     datei = async (d, p) => {
-      const e = await v(d.getFile.bind(d), p, {}).catch(() => null);
+      const e = await v(d.getFile.bind(d), p, {}).catch(() => null); // gibt es nicht
       return e && v(e.file.bind(e));
     },
     liste = async d => {
@@ -346,7 +346,7 @@ MC.paket = (() => {
   /* Zusatzangaben neben einem Bild, meistens gibt es keine */
   const angabe = async (hol, n) => {
     const b = await hol(`textures/${n}.png.mcmeta`, 1e5);
-    return b ? locker(b).catch(() => ({})) : {};
+    return b ? locker(b).catch(() => ({})) : {}; // Unlesbares zählt wie keine Angabe
   };
   /* Alle Bilder aus einer Quelle. fassung: pack_format. Bis 1.20.1 (15) stehen die Knöpfe zusammen in widgets.png */
   async function sammle(hol, namen, fassung, sag = () => {}) {
@@ -536,7 +536,7 @@ MC.paket = (() => {
         });
   async function paketklaenge(hol) {
     const b = await hol('sounds.json', MAXJSON),
-      sj = b ? await locker(b).catch(() => ({})) : {},
+      sj = b ? await locker(b).catch(() => ({})) : {}, // Unlesbares zählt wie keine Angabe
       ev = {},
       r = new Map();
     for (const e of EREIGNIS)
@@ -635,7 +635,7 @@ MC.paket = (() => {
       name,
       format: ziel,
       klang: kl,
-      icon: await bildchen().catch(() => null),
+      icon: await bildchen().catch(() => null), // nur für die Liste, es geht auch ohne
       text: flach(p.description).replace(/§./g, '').replace(/\s+/g, ' ').trim().slice(0, 120),
     };
   }

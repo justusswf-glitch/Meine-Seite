@@ -501,3 +501,9 @@ Browser
 karte lv wave phase ev hp uhr en foe my kap tu kills score tages koop
 mode tg time all men red bul p.hp p.sh p.x p.y p.z p.i p.k p.wood st.ph st.r st.wait
 mode time day dr nr crit fx tnt p.x p.y p.hp p.luft lv xp goal sel
+Bodenmuster
+Bodentextur
+zurück auf Stufe
+Letztes Bild im Battlefront-Koop ging nicht:
+Die Sicherung
+ist unlesbar

@@ -87,7 +87,7 @@ FN.eingabe = (() => {
     if (document.pointerLockElement)
       try {
         document.exitPointerLock();
-      } catch (e) {}
+      } catch (e) {} // schon frei
   };
   document.addEventListener('pointerlockchange', () => {
     const an = document.pointerLockElement === $('cv');

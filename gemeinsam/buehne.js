@@ -127,7 +127,7 @@ function inputs() {
     e.preventDefault();
     try {
       cv.setPointerCapture(e.pointerId);
-    } catch (_) {}
+    } catch (_) {} // der Finger ist schon wieder weg
     ST.g.down(...pos(e), e);
   });
   cv.addEventListener('pointermove', e => {

@@ -37,7 +37,7 @@ SEITE.extras = (() => {
   fetch('stats.json', { cache: 'no-store' })
     .then(r => (r.ok ? r.json() : null))
     .then(career)
-    .catch(() => {});
+    .catch(e => fehler(e, 'stats.json'));
 
   /* Essen */
   let msg = '';

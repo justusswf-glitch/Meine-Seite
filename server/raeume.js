@@ -90,7 +90,7 @@ const dienst = (() => {
           let m = null;
           try {
             m = JSON.parse(s);
-          } catch (e) {}
+          } catch (e) {} // die nächste Zeile lehnt es ab
           if (!Array.isArray(m) || typeof m[0] !== 'string') throw UNFUG;
           if (p.ort) p.ort.text(p, ...m);
           else hallo(p, m);

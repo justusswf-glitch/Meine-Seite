@@ -85,7 +85,9 @@ FN.tempo = (() => {
         FN.grafik.wahl(alt);
         groesse();
         bauen(FN.g, FN.grafik.q.i);
-      } catch (f) {}
+      } catch (f) {
+        fehler(f, 'zurück auf Stufe ' + alt);
+      }
     }
   }
   function setz(s) {

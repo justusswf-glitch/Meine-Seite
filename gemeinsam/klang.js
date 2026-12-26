@@ -444,7 +444,7 @@ const Snd = (() => {
       if (dauer) {
         try {
           dauer.s.stop();
-        } catch (e) {}
+        } catch (e) {} // schon still
         dauer = null;
       }
     }

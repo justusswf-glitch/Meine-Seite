@@ -882,8 +882,8 @@ ${w} .einst .tog b { flex: none; padding-inline: 4px; }
         ort = () => ORT[w.value][1];
       (w.onchange = () => (d.querySelector('code').textContent = ort()))();
       d.querySelector('#origM').onclick = async () => {
-        // erst kopieren, dann öffnen: Danach gehört der Fokus dem Fenster. Ohne Zwischenablage steht der Ort auch da
-        await navigator.clipboard?.writeText(ort()).catch(() => {});
+        // erst kopieren, dann öffnen: Danach gehört der Fokus dem Fenster
+        await navigator.clipboard?.writeText(ort()).catch(() => {}); // der Ort steht auch lesbar da
         a.click();
       };
       a.onchange = async () => {

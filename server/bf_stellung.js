@@ -326,7 +326,10 @@ SV.bf_stellung = (() => {
       sitze.forEach((x, i) => gutschrift(i));
       try {
         bild();
-      } catch (e) {}
+      } catch (e) {
+        // nach einer Panne kann auch das letzte Bild scheitern, das Ergebnis kommt trotzdem
+        wirt.log('Letztes Bild im Battlefront-Koop ging nicht: ' + e);
+      }
       const ps = sitze.map((x, i) => [i, x.name, x.u.score, x.u.kills, x.u.shots, x.u.hits]);
       for (const x of sitze.slice())
         if (x.p)

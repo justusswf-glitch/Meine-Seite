@@ -45,7 +45,7 @@ Konto.leitung = (() => {
       let j = null;
       try {
         j = await r.json();
-      } catch (e) {}
+      } catch (e) {} // keine lesbare Antwort, das meldet die übernächste Zeile
       if (r.status === 401 && j && j.ab && Konto.ich) abmelden(true);
       return { s: r.status, j: j || { f: 'Unerwartete Antwort vom Server' } };
     } catch (e) {
