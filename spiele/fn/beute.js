@@ -78,7 +78,10 @@ FN.beute = (() => {
         if (nimm && p.wer) {
           // Online wechselt der Browser und meldet es. Bis dahin gelten Schüsse mit der Waffe, die er noch hält
           p.wahl = j;
-          if (j === p.i) p.rel = 0;
+          if (j === p.i) {
+            p.rel = 0;
+            o.w.neu = FN.g.time + 0.5; // so lange kommen Schüsse aus dem alten Magazin an (server/fn_runde.js)
+          }
         }
       } else if (o.k === 'kr' && !p.b) p.crown = true;
       else if (o.k === 'wd' && p.wood < 200) p.wood = Math.min(200, p.wood + (o.big ? 100 : 30));

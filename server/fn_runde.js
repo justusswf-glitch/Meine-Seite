@@ -246,6 +246,8 @@ SV.fn_runde = (() => {
       const vor = e.cd;
       F.feuer(e, q / 1000, w / 1000, clamp(uhr() - T / 1000, 0, 0.35));
       e.cd = 1 / K.rate + clamp(vor, -0.06, 0.09);
+      // eben aufgewertet, und der Browser hat es noch nicht bestätigt: Die Patrone war noch aus dem alten Magazin
+      if (g.time < W.neu) W.m++;
     };
     const tut3 = {
       // in 3D: Orte mit Höhe und Neigung
@@ -282,7 +284,10 @@ SV.fn_runde = (() => {
         if (W && F.HEIL[W.k] && !(e.air > 0) && !(e.rel > 0) && !e.down) F.heile(e, F.HEIL[W.k]);
       },
       i(p, e, i) {
-        if (ganz(i, 0, F.PLAETZE - 1) === e.i) return;
+        if (ganz(i, 0, F.PLAETZE - 1) === e.i) {
+          if (e.w[i]) e.w[i].neu = 0;
+          return;
+        }
         knapp(e);
         F.wechsle(e, (e.iv = i));
       },

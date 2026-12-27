@@ -134,10 +134,10 @@ beide('Beim Aufheben zählt der Schuss von unterwegs, danach haben beide dieselb
     s.weiter(100); // der Server hebt auf, der Browser weiß es noch nicht
   };
   const schiesst = k => {
-    const w = e.w[e.i], vor = w.m;
     e.cd = Math.min(e.cd, 0.05); // so viel zu früh ist erlaubt
+    e.her = 9;
     sag('f', e.x, e.y, 0, WK.indexOf(k), 60, 0);
-    return w.m === vor - 1;
+    return e.her < 1;
   };
   for (const i of [2, 3, 4]) e.w[i] = { k: 'pistole', r: 5, m: 12 }; // kein Platz mehr frei
   seiten[0].js('Netz').sag(['i', 1]);
@@ -156,6 +156,19 @@ beide('Beim Aufheben zählt der Schuss von unterwegs, danach haben beide dieselb
   leitung.weiter(0);
   assert.equal(p.w[1].r, 4);
   assert.ok(p.cd > 0.8, 'auch im Browser bleibt die Abklingzeit');
+  // Schüsse von unterwegs gehen nicht vom neuen Magazin ab, das meldet der Browser ja voll. Danach schon
+  e.cd = 0;
+  g.I.items.push({ id: 2e6, x: e.x, y: e.y, z: 0, k: 'w', w: { k: 'sturm', r: 5, m: 25 } });
+  s.weiter(100);
+  assert.deepEqual([e.w[1].r, e.w[1].m], [5, 25]);
+  const schuss = () => ((e.cd = 0), sag('f', e.x, e.y, 0, WK.indexOf('sturm'), 60, 0), e.w[1].m);
+  const ort = t.d3 ? [e.x, e.y, e.z * 100, 0, 0] : [e.x, e.y, 0];
+  seiten[0].js('Netz').sag(['f', ...ort.map(Math.round), 0, WK.indexOf('sturm'), 60, 0]);
+  assert.equal(e.w[1].m, 25, 'der Schuss von unterwegs');
+  leitung.weiter(100);
+  leitung.weiter(100);
+  assert.equal(p.w[1].m, 25);
+  assert.equal(schuss(), 24, 'ab jetzt zählt jeder');
   // etwas Goldenes will in die Hand, gleichzeitig wechselt Anna selbst
   e.w[4] = null;
   lege('fern', 5);
