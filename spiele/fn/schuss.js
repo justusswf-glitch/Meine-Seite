@@ -78,6 +78,8 @@ FN.schuss = (() => {
   function wechsle(e, i, N = e.w[i]) {
     const { time } = FN.g, W = e.w[e.i];
     if (W) W.frei = time + e.cd;
+    // eine andere derselben Art an ihrer Stelle übernimmt sie, sonst schösse man nach dem Aufheben zu früh
+    if (W && N && i === e.i && N.k === W.k) N.frei = W.frei;
     e.w[i] = N;
     e.i = i;
     e.rel = e.blu = 0;

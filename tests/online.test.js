@@ -150,6 +150,12 @@ beide('Beim Aufheben zählt der Schuss von unterwegs, danach haben beide dieselb
   assert.equal(e.w[1].r, 3);
   assert.ok(e.cd <= 0.05, 'kein Wechsel von allein');
   assert.ok(schiesst('sturm'), 'der Schuss zählt');
+  leitung.weiter(100);
+  p.cd = 1; // eben geschossen, und dann kommt die bessere an
+  lege('sturm', 4);
+  leitung.weiter(0);
+  assert.equal(p.w[1].r, 4);
+  assert.ok(p.cd > 0.8, 'auch im Browser bleibt die Abklingzeit');
   // etwas Goldenes will in die Hand, gleichzeitig wechselt Anna selbst
   e.w[4] = null;
   lege('fern', 5);
