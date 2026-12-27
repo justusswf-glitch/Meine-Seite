@@ -1,12 +1,12 @@
 'use strict';
 /* „Letzte Insel“ in 2D: Bäume, Steine, Kleinkram am Boden, Truhen und Beute. */
 FN.dinge = (() => {
-  const { RAR, WP, BLUMEN, BLATT, TRUHE } = FN.werte;
+  const { WP, HEIL, farbVon, BLUMEN, BLATT, TRUHE } = FN.werte;
   const { polar } = FN.gelaende;
   const { rect, fleck, disc, poly, glanz, frac, spr } = FN.zeichnen;
   const { glow } = FN.boden;
   const { BOX, RND } = FN.bauten;
-  const { gun } = FN.figuren;
+  const { gun, heilung } = FN.figuren;
 
   function thing(c, o) {
     if (o.t === 'box') {
@@ -216,14 +216,10 @@ FN.dinge = (() => {
     const top = o.k === 'kr' || (o.k === 'w' && o.w.r > 4),
       col =
         o.k === 'w'
-          ? RAR[o.w.r]
-          : o.k === 'sh'
-            ? '#28b8ff'
-            : o.k === 'hp'
-              ? '#5fe04a'
-              : o.k === 'kr'
-                ? '#ffd21f'
-                : '#e0a45c';
+          ? farbVon(o.w)
+          : o.k === 'kr'
+            ? '#ffd21f'
+            : '#e0a45c';
     if (top) glow(c, spr.gold, o.x, o.y, 62 + Math.sin(t * 4) * 8, 0.9);
     c.save();
     c.translate(o.x, o.y + Math.sin(t * 4 + o.x) * 2);
@@ -231,19 +227,10 @@ FN.dinge = (() => {
     c.globalAlpha = 0.35;
     poly(c, [[0, -24], [24, 0], [0, 24], [-24, 0]], col);
     c.globalAlpha = 1;
-    if (o.k === 'w') {
+    if (o.k === 'w' && HEIL[o.w.k]) heilung(c, o.w.k);
+    else if (o.k === 'w') {
       c.rotate(-0.5);
       gun(c, o.w.k, o.w.r, -WP[o.w.k].len / 2);
-    } else if (o.k === 'sh') {
-      poly(c, [[-7, -4], [7, -4], [8, 12], [-8, 12]], '#28b8ff');
-      poly(c, [[-4, -11], [4, -11], [4, -4], [-4, -4]], '#e8f6ff');
-      poly(c, [[0, -4], [7, -4], [8, 12], [0, 12]], '#1583c9');
-    } else if (o.k === 'hp') {
-      c.fillStyle = '#fff';
-      c.fillRect(-11, -9, 22, 18);
-      c.fillStyle = '#ff4d57';
-      c.fillRect(-3, -6, 6, 12);
-      c.fillRect(-6, -3, 12, 6);
     } else if (o.k === 'kr') {
       poly(c, [[-13, 9], [-15, -7], [-6, 0], [0, -12], [6, 0], [15, -7], [13, 9]], '#ffd21f');
       poly(c, [[-13, 9], [13, 9], [13, 5], [-13, 5]], '#c98a12');

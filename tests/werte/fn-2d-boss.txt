@@ -1,7 +1,7 @@
-  0 s fly 48 übrig, ich 0/0 100+0 0 besiegt, Boss 560 | stand bd538f5b klang 0/00000000 anzeige cd252253 bild 6ed88006
- 10 s run 48 übrig, ich 1122/-1668 1421+0 0 besiegt, Boss 333 | stand 430b66f9 klang 329/5c2eb00e anzeige 151f8648
- 20 s run 48 übrig, ich 1129/-1745 1324+0 1 besiegt, Boss -7 | stand 7c5cb8bc klang 1851/5aa7b99f anzeige 48bc0e67
- 30 s run 42 übrig, ich 1129/-1745 1324+0 1 besiegt, Boss -7 | stand da4c1d67 klang 3772/b66ce3b2 anzeige 6a0ac6e0 bild de1426d9
- 40 s run 35 übrig, ich 1129/-1745 1324+0 1 besiegt, Boss -7 | stand 3a04c4c4 klang 5427/8f4ac701 anzeige 2559eaa2
- 50 s run 32 übrig, ich 1129/-1745 1324+0 1 besiegt, Boss -7 | stand 6c018c3d klang 6893/dccdcef0 anzeige d8af3832
- 60 s run 29 übrig, ich 1129/-1745 1324+0 1 besiegt, Boss -7 | stand 762b8d8d klang 8250/5d5f2783 anzeige 76f34c6c bild f05cedf4
+  0 s fly 48 übrig, ich 0/0 100+0 0 besiegt, Boss 560 | stand ddb1e304 klang 0/00000000 anzeige 5ba3d714 bild 6ed88006
+ 10 s run 48 übrig, ich 1122/-1668 1421+0 0 besiegt, Boss 333 | stand 24ef50be klang 329/5c2eb00e anzeige 7a3a397f
+ 20 s run 48 übrig, ich 1129/-1745 1324+0 1 besiegt, Boss -7 | stand f0ff2815 klang 1838/c48c1d28 anzeige 3d49f3ae
+ 30 s run 42 übrig, ich 1129/-1745 1324+0 1 besiegt, Boss -7 | stand cc2646df klang 3781/37a253d4 anzeige 71203401 bild 82a2f47f
+ 40 s run 34 übrig, ich 1129/-1745 1324+0 1 besiegt, Boss -7 | stand 3ae6a9be klang 5383/d6545442 anzeige 63c5ce29
+ 50 s run 32 übrig, ich 1129/-1745 1324+0 1 besiegt, Boss -7 | stand 5c4bb383 klang 6831/c0281f9c anzeige ac87b761
+ 60 s run 30 übrig, ich 1129/-1745 1324+0 1 besiegt, Boss -7 | stand 95572aea klang 8179/deecce64 anzeige 27e77f97 bild 5dea7371

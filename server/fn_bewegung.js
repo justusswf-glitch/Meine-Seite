@@ -5,10 +5,11 @@
    p ist die Verbindung, e die Figur dazu. Läuft nur auf dem Server. */
 SV.fn_bewegung = (() => {
   const { uhr, sag, ganz } = SV.leitung;
-  const { GANG } = FN.werte;
+  const { GANG, EDGE } = FN.werte;
   const { H, wet, inside, at, hitBox } = FN.gelaende;
+  const { flur, sperrt2, drauf } = FN.bauen;
   const { hurt } = FN.leute;
-  const { shove, fallSchaden } = FN.bewegung;
+  const { shove, nass2, fallSchaden } = FN.bewegung;
   const { geladen } = FN.schuss;
   const F3 = FN.hoehe, G = Math.round;
   /* Was im Browser schon fertig geladen ist, braucht hier vielleicht noch einen Augenblick */
@@ -46,13 +47,17 @@ SV.fn_bewegung = (() => {
     ganz(x, -6000, 6000);
     ganz(y, -6000, 6000);
     ganz(a, 0, 6284);
-    const d = Math.hypot(x - e.x, y - e.y), luft = e.air > 0, T = uhr(), z = { x, y };
+    const d = Math.hypot(x - e.x, y - e.y), luft = e.air > 0, T = uhr(),
+      /* Auf einer Rampe ist der Browser schon ein Stück höher oder noch ein Stück tiefer. Im Weg steht eine Wand erst,
+         wenn sie es in beiden Höhen tut */
+      hoch = Math.max(e.z, flur(x, y)) + 0.02,
+      z = { x, y, z: hoch, tief: Math.max(e.z, hoch - EDGE) - 0.04, jung: T - JUNG };
     e.a = a / 1000;
-    if (!luft) shove(z);
+    if (!luft) shove(z, im2);
     if (
       !(luft ? p.flug : e.down ? p.kriech : p.weg).nimm(d) ||
       Math.hypot(z.x - x, z.y - y) > 17 ||
-      !(luft || frei2(e, x, y))
+      !(luft || frei2(e, z, x, y))
     ) {
       if (T - (p.korr || 0) > 0.15) {
         p.korr = T;
@@ -69,8 +74,8 @@ SV.fn_bewegung = (() => {
     e.x = x;
     e.y = y;
     if (!luft) {
-      e.z = H(x, y);
-      e.wet = wet(x, y);
+      e.z = flur(x, y);
+      e.wet = nass2(e, e.z);
     }
   };
   /* 3D: dazu die Höhe z (in Hundertsteln einer Stufe). Nie im Boden, und zu Fuß nie höher als die Flugbahn eines
@@ -96,7 +101,7 @@ SV.fn_bewegung = (() => {
   const KANTE = [...Array(8)].map((_, i) => [Math.cos((i * TAU) / 8) * 20, Math.sin((i * TAU) / 8) * 20]),
     kante = (p, x, y, h) =>
       KANTE.some(([u, v]) => {
-        const o = F3.oben(x + u, y + v);
+        const o = F3.oben(x + u, y + v, F3.RS, F3.kopf({ z: h + 0.1 }));
         return o > h - 0.08 && o < p.zk + F3.KLETTER + 0.35;
       });
   /* Höchster Boden auf dem Weg zum neuen Ort (oder etwas zum Draufstehen), höchstens so hoch wie die Füße. Auch dicht
@@ -115,7 +120,7 @@ SV.fn_bewegung = (() => {
           const b = F3.boden(u + c * r, v + d * r, m - F3.STEP);
           if (b > s && b <= m) s = b;
         }
-        const o = F3.oben(u, v, F3.RS + 1 + r);
+        const o = F3.oben(u, v, F3.RS + 1 + r, m);
         if (o > s && o <= m) s = o;
       }
       return s;
@@ -161,10 +166,10 @@ SV.fn_bewegung = (() => {
     },
     /* Dasselbe in 2D, ohne Höhe. -2 heißt: tiefer als 17 im Hindernis, denn die Figur ist 15 breit. Das Ziel selbst
        prüft gehe */
-    frei2 = (e, x, y) => {
+    im2 = (q, o) => !(o.ab > q.jung) && sperrt2(q, o) && sperrt2({ z: q.tief }, o),
+    frei2 = (e, q, x, y) => {
       const n = Math.ceil(Math.hypot(x - e.x, y - e.y) / 8),
-        jung = uhr() - JUNG,
-        drin = (u, v) => at(u, v).filter(o => !(o.ab > jung) && hitBox(o, u, v, -2)),
+        drin = (u, v) => at(u, v).filter(o => im2(q, o) && hitBox(o, u, v, -2)),
         schon = drin(e.x, e.y);
       for (let i = 1; i < n; i++)
         if (drin(e.x + ((x - e.x) * i) / n, e.y + ((y - e.y) * i) / n).some(o => !schon.includes(o))) return false;
@@ -277,7 +282,8 @@ SV.fn_bewegung = (() => {
       if (b > e.z + F3.KLETTER + 0.35) return nein(); // so hoch kommt man von hier aus nicht
       if (h < b - 0.3) {
         h = b;
-        neu = true;
+        // eine Platte, die eben erst unter ihr entstand, kennt der Browser vielleicht noch nicht
+        neu = !at(x, y).some(o => o.ab > T - JUNG && drauf(o, x, y));
       }
       // höher als Klettern geht nicht auf einmal, und nie unter den Boden
       if (h > e.z + F3.KLETTER + 0.35) {

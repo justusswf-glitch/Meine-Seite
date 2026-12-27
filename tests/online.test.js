@@ -65,14 +65,14 @@ test('Online: Letzte Insel in 3D im Duo', () =>
   vergleiche('online-fn-3d', insel({ saat: 32, d3: true, team: 2, sekunden: 90 })));
 
 /* Eine laufende Runde. Anna steht mit zwei Waffen auf freier Fläche und meldet nur, was der Test schickt */
-function gelandet(d3) {
-  const t = treffen('fn', { fn3: d3, f3q: 1, fnM: 1 }, { saat: 31 }), { s, seiten, leitung } = t;
+function gelandet(d3, mehr) {
+  const t = treffen('fn', { fn3: d3, f3q: 1, fnM: 1, ...mehr }, { saat: 31 }), { s, seiten, leitung } = t;
   for (const q of seiten) knopf(q, 'nz-bereit', { an: 1 });
   for (let i = 0; i < 30 * 30 && !leitung.letzte[1].start; i++) leitung.weiter(1000 * DT);
   const { g, gelaende: G } = s.js('FN'), e = g.all.find(p => p.n === 'Anna');
   const frei = (x, y) => G.inside(x, y, 0.95) && !G.at(x, y).some(o => G.hitBox(o, x, y, 16)),
     stelle = (x, y) => Object.assign(e, { x, y, z: G.H(x, y) });
-  Object.assign(e, { wait: false, air: 0, w: [{ k: 'schrot', r: 1, m: 5 }, { k: 'sturm', r: 1, m: 25 }, null] });
+  Object.assign(e, { wait: false, air: 0, w: [{ k: 'schrot', r: 1, m: 5 }, { k: 'sturm', r: 1, m: 25 }, null, null, null] });
   for (let i = 0; i < 1e4 && !frei(e.x, e.y); i++) stelle((i % 100) * 50 - 2500, ((i / 100) | 0) * 50 - 2500);
   assert.ok(frei(e.x, e.y));
   const ort = (x, y) => (d3 ? [x, y, G.H(x, y) * 100, 0, 0] : [x, y, 0]).map(Math.round);
@@ -94,7 +94,7 @@ beide('Wer die Waffe wechselt, fliegt nicht raus', t => {
   assert.ok(!e.weg, 'die Verbindung hält');
   assert.equal(e.w[0].m, 5, 'geschossen hat er nicht');
   // der Browser bekommt den echten Stand
-  assert.deepEqual(leitung.letzte[0].waf, ['waf', -1, [[2, 1, 5], [1, 1, 25], 0], 0]);
+  assert.deepEqual(leitung.letzte[0].waf, ['waf', -1, [[2, 1, 5], [1, 1, 25], 0, 0, 0], 0]);
   pruefe(t);
 });
 
@@ -106,7 +106,7 @@ beide('Schüsse: jede echte Streuung zählt, jede erfundene nicht', t => {
     sag('f', e.x, e.y, 0, WK.indexOf(k), Math.round(q * 1000), 6283);
     return e.w[0].m === 2;
   };
-  for (const k of WK) {
+  for (const k of Object.keys(WP)) {
     const { spr, p } = WP[k], eng = p ? spr * Z.ziel * Z.duck * Z.steht : 0, weit = spr * (1 + Z.mehr) * Z.luft;
     assert.ok(zaehlt(k, eng), `${k}, so eng wie möglich`);
     assert.ok(zaehlt(k, weit), `${k}, so weit wie möglich`);
@@ -114,7 +114,7 @@ beide('Schüsse: jede echte Streuung zählt, jede erfundene nicht', t => {
     if (p) assert.ok(!zaehlt(k, 0), `${k}, alle Kugeln auf einem Punkt`);
   }
   // mit zwei Wechseln kommt niemand um die Abklingzeit herum
-  Object.assign(e, { w: [{ k: 'fern', r: 1, m: 3 }, { k: 'sturm', r: 1, m: 25 }, null], cd: 0, rel: 0 });
+  Object.assign(e, { w: [{ k: 'fern', r: 1, m: 3 }, { k: 'sturm', r: 1, m: 25 }, null, null, null], cd: 0, rel: 0 });
   sag('f', e.x, e.y, 0, 3, 0, 0);
   for (const i of [1, 0]) seiten[0].js('Netz').sag(['i', i]);
   leitung.weiter(300);
@@ -123,6 +123,63 @@ beide('Schüsse: jede echte Streuung zählt, jede erfundene nicht', t => {
   leitung.weiter(1000);
   sag('f', e.x, e.y, 0, 3, 0, 0);
   assert.equal(e.w[0].m, 1, 'jetzt geht es');
+  pruefe(t);
+});
+
+beide('Der Server baut nur im Raster, in Reichweite und mit Holz', t => {
+  const { s, g, e, seiten, leitung } = t, F = s.js('FN'), { teil, plan } = F.bauen, { BAU, FELD, STOCK } = F.werte;
+  const baue = q => {
+    const n = g.I.ob.length;
+    Object.assign(e, { bcd: 0 });
+    seiten[0].js('Netz').sag(['w', Object.keys(BAU).indexOf(q.t), (q.x * 2) / FELD, (q.y * 2) / FELD, q.z0, q.d]);
+    leitung.weiter(100);
+    return g.I.ob.length - n;
+  };
+  F.g = g;
+  g.I.ob.filter(o => Math.hypot(o.x - e.x, o.y - e.y) < 700).forEach(o => F.gelaende.del(g.I, o));
+  Object.assign(e, { wood: 0, a: 0 });
+  const q = plan(e, 'wall'), da = o => seiten.map(x => x.js('FN').g.I.ob.some(p => p.id === o.id && p.t === o.t && p.x === o.x));
+  assert.equal(baue(q), 0, 'ohne Holz');
+  e.wood = 30;
+  assert.equal(baue({ ...q, x: q.x + 4 * FELD }), 0, 'zu weit weg');
+  assert.equal(baue({ ...q, z0: q.z0 + 3 * STOCK }), 0, 'zu hoch');
+  assert.equal(baue(q), 1, 'die Wand steht');
+  assert.deepEqual(da(g.I.ob.at(-1)), [true, true], 'und beide Seiten sehen sie');
+  assert.equal(baue(q), 0, 'nicht zweimal an derselben Stelle');
+  assert.equal(baue(plan(e, 'rampe')), 1, 'eine Rampe geht auch');
+  assert.equal(e.wood, 10);
+  F.bauen.bruch(g.I.ob.at(-2));
+  leitung.weiter(100);
+  assert.deepEqual(da(q), [false, false]);
+  for (let i = 0; i < 9; i++) assert.equal(baue({ ...q, x: q.x + FELD / 2 }), 0);
+  assert.ok(e.weg, 'neben dem Raster baut kein echter Browser');
+  assert.deepEqual(s.TEST.fehler, []);
+});
+
+beide('Heilung rechnet der Server, mit den Zeiten aus der Tabelle', t => {
+  const { s, e, seiten, leitung } = t, { HEIL } = s.js('FN').werte;
+  Object.assign(e, { sh: 0, hp: 100, i: 0, iv: 0, rel: 0, w: [{ k: 'gross', r: 0, m: 1 }, { k: 'sturm', r: 1, m: 25 }, null, null, null] });
+  const netz = seiten[0].js('Netz');
+  netz.sag(['v']);
+  leitung.weiter(HEIL.gross.zeit * 1000 - 300);
+  assert.equal(e.sh, 0);
+  for (let i = 0; i < 10; i++) netz.sag(['v']); // öfter drücken macht es nicht schneller
+  leitung.weiter(600);
+  assert.deepEqual([e.sh, e.w[0], e.i], [50, null, 1]);
+  assert.deepEqual(leitung.letzte[0].waf, ['waf', 1, [0, [1, 1, 25], 0, 0, 0]]);
+  pruefe(t);
+});
+
+test('Online: Mit und ohne Bauen gibt es getrennte Warteräume, ohne Bauen baut niemand', () => {
+  const t = gelandet(true, { fnB: false }), { s, g, e, seiten, leitung } = t, F = s.js('FN');
+  assert.deepEqual([g.bau, seiten[0].js('FN').g.bau, e.zs], [false, false, 50]);
+  assert.equal(s.js('SV.fn_warteraum').runden.size, 1);
+  F.g = g;
+  Object.assign(e, { wood: 100, bcd: 0 });
+  const q = F.bauen.plan(e, 'boden'), { FELD } = F.werte, n = g.I.ob.length;
+  seiten[0].js('Netz').sag(['w', 2, (q.x * 2) / FELD, (q.y * 2) / FELD, q.z0, 0]);
+  leitung.weiter(100);
+  assert.equal(g.I.ob.length, n);
   pruefe(t);
 });
 

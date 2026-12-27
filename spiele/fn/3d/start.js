@@ -4,6 +4,7 @@
    Hat der Browser eine andere 3D-Datei nicht bekommen (Verbindung weg), bricht diese hier schon beim Holen der Namen ab,
    und alles bleibt, wie es in 2D ist. */
 FN.start3 = (() => {
+  const { mitBau } = FN.werte;
   const { say } = FN.anzeige;
   const { hoch, tageszeit, bauen, leeren } = FN.welt;
   const { aktiv, K } = FN.kamera;
@@ -87,11 +88,11 @@ FN.start3 = (() => {
 
   function hilfe3() {
     return ST.touch
-      ? '<p class="keys"><span>Links laufen, rechts ziehen zum Umsehen, Knöpfe für Feuer, Sprung, Sprint, Ducken und Zielen</span></p>'
+      ? '<p class="keys"><span>Links laufen, rechts ziehen zum Umsehen, Knöpfe für Feuer, Sprung, Sprint, Ducken, Zielen und Bauen</span></p>'
       : hint([
           ['WASD', 'laufen'], ['Umschalt', 'sprinten'], ['C', 'ducken, im Sprint rutschen'], ['Maus', 'umsehen'],
-          ['Klick', 'feuern'], ['Rechte Taste', 'zielen'], ['Leertaste', 'springen'], ['Q', 'Wand'], ['E', 'nehmen'],
-          ['M', 'Karte'], ['F', 'FPS'],
+          ['Klick', 'feuern'], ['Rechte Taste', 'zielen'], ['Leertaste', 'springen'], ...(mitBau() ? [['Q X V', 'Wand, Rampe, Boden']] : []), ['E', 'nehmen'],
+          ['M', 'Karte'], ['1–5', 'Waffen und Heilung'], ['F', 'FPS'],
         ]);
   }
   G.menu = function () {

@@ -8,7 +8,7 @@
    64 Einheiten.
    Vorn ist bei allen Modellen +x, wie bei den 2D-Figuren. */
 FN.modelle = (() => {
-  const { WP, STUFE, RAR, LAUB, TANNE, KAKTUS, TOT, PALME, STEIN, MOOS, RISS, HOLZ, BLUMEN, BLATT, TRUHE } = FN.werte;
+  const { WP, HEIL, STUFE, FELD, STOCK, BAU, RAR, LAUB, TANNE, KAKTUS, TOT, PALME, STEIN, MOOS, RISS, HOLZ, BLUMEN, BLATT, TRUHE } = FN.werte;
   const { zuf } = FN.zeichnen;
 
   const lin = v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
@@ -450,7 +450,7 @@ FN.modelle = (() => {
     return b.fertig();
   }
 
-  /* ---------- Kleine Dinge, die man zerstören kann: Kiste, Holzstapel, gebaute Wand ---------- */
+  /* ---------- Kleine Dinge, die man zerstören kann: Kiste, Holzstapel, Gebautes ---------- */
   function kiste() {
     const b = bau(), H = 0.45 * STUFE, W = 12.5;
     b.box(-W, 0, -W, W, H, W, ['#c48f4e', '#c48f4e', '#8a5a28']); // Größe 25 x 25, wird auf die echte Größe gestreckt
@@ -475,12 +475,30 @@ FN.modelle = (() => {
       }
     return o.fertig();
   }
-  /* gebaute Wand: 16 dick, 88 lang, 1,9 Stufen hoch, vorn ist +x */
-  function wand() {
-    const b = bau(), H = 1.9 * STUFE;
-    b.box(-8, 0, -44, 8, H, 44, ['#e8b676', '#c98f4f', '#8a5a28']);
-    for (let y = 20; y < H; y += 24) b.f('#8a5a28').box(-8.6, y, -44.6, 8.6, y + 3, 44.6, '#8a5a28');
-    for (const z of [-40, 0, 40]) b.box(-9, 0, z - 3, 9, H, z + 3, '#a8743a');
+  /* Gebautes, vorn ist +x. Wand: von der Stufe nach oben. Rampe und Boden: die Oberseite liegt auf 0, die Rampe steigt
+     nach +x an. n: so viele Risse */
+  const RISSE = [[[-34, 100], [-20, 84], [-26, 62], [-8, 44], [-14, 24]], [[40, 112], [26, 92], [34, 70], [16, 54], [22, 30]]];
+  function gebautes(t, n) {
+    const b = bau(), L = FELD / 2, H = STOCK * STUFE, holz = ['#e8b676', '#c98f4f', '#8a5a28'];
+    if (t === 'wall') {
+      b.box(-8, 0, -L, 8, H, L, holz);
+      for (let y = 20; y < H; y += 27) b.f('#8a5a28').box(-8.6, y, -L, 8.6, y + 3, L, '#8a5a28');
+      for (const z of [3 - L, 0, L - 3]) b.box(-9, 0, z - 3, 9, H, z + 3, '#a8743a');
+    } else {
+      // die Rampe ist dieselbe Platte, um 45 Grad gekippt, denn ein Feld ist so breit wie ein Stockwerk hoch
+      const r = t === 'rampe', l = r ? L * Math.SQRT2 : L;
+      if (r) b.move(0, H / 2, 0).tilt(Math.PI / 4);
+      b.box(-l, -12.8, -L, l, 0, L, holz);
+      for (let x = 24 - l; x < l; x += 27) b.f('#8a5a28').box(x, -13.4, -L, x + 3, 0.5, L, '#8a5a28');
+      for (const z of [3 - L, L - 3]) b.box(-l, -13.6, z - 3, l, 0.7, z + 3, '#a8743a');
+    }
+    // Risse gehen durch das ganze Teil hindurch, man sieht sie von beiden Seiten
+    for (const R of RISSE.slice(0, n))
+      for (let i = 1; i < R.length; i++) {
+        const [z, y] = R[i - 1], [u, v] = R[i], q = [Math.min(z, u) - 2, v, Math.max(z, u) + 2, y];
+        if (t === 'wall') b.box(-9.4, q[1], q[0], 9.4, q[1] + 5, q[2], '#3a2008').box(-9.4, v, u - 2, 9.4, y, u + 2, '#3a2008');
+        else b.box(v - L, -14, q[0], v - L + 5, 1, q[2], '#3a2008').box(v - L, -14, u - 2, y - L, 1, u + 2, '#3a2008');
+      }
     return b.fertig();
   }
 
@@ -512,11 +530,12 @@ FN.modelle = (() => {
   }
   function sache(k) {
     const b = bau();
-    if (k === 'sh') {
-      b.cyl(7, 8, -6, 12, 8, ['#28b8ff', '#7fd9ff', null]);
-      b.cyl(4, 4, 12, 18, 6, '#e8f6ff');
+    if (k === 'klein' || k === 'gross') {
+      const g = k === 'gross' ? 1.35 : 1;
+      b.cyl(7 * g, 8 * g, -6, 12 * g, 8, [HEIL[k].c, '#7fd9ff', null]);
+      b.cyl(4 * g, 4 * g, 12 * g, 18 * g, 6, '#e8f6ff');
       b.e(0.5).cyl(5, 6, -2, 8, 8, '#7fe8ff').e(0);
-    } else if (k === 'hp') {
+    } else if (k === 'verband') {
       b.box(-9, -7, -6, 9, 7, 6, ['#ffffff', '#5fe04a', '#3a9a2c']);
       b.e(0.4).f('#ffffff').box(-2, -5, -6.5, 2, 5, 6.5, '#ffffff').box(-6, -1.5, -6.5, 6, 1.5, 6.5, '#ffffff').e(0);
     } else if (k === 'wd') {
@@ -766,7 +785,8 @@ FN.modelle = (() => {
     }
     M.kiste = kiste();
     M.holz = holz();
-    M.wand = wand();
+    M.bau = {};
+    for (const t in BAU) M.bau[t] = [0, 1, 2].map(n => gebautes(t, n));
     M.truhe = truhe(false);
     M.koenigstruhe = truhe(true);
     M.figur = figur();
@@ -779,7 +799,7 @@ FN.modelle = (() => {
       for (let r = 0; r < 6; r++) M.waffe[k][r] = waffe(k, r);
     }
     M.sache = {};
-    for (const k of ['sh', 'hp', 'wd', 'kr']) M.sache[k] = sache(k);
+    for (const k of [...Object.keys(HEIL), 'wd', 'kr']) M.sache[k] = sache(k);
     return M;
   }
   return { alle, bau, farbe };

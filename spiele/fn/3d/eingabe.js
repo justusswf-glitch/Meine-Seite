@@ -217,7 +217,6 @@ FN.eingabe = (() => {
       EIN.spring = true;
       return;
     }
-    if (a === 'build' && FN.g.p.down) return;
     if (a === 'ziel') {
       K.zoom = !K.zoom;
       return;
@@ -236,7 +235,6 @@ FN.eingabe = (() => {
       EIN.spring = true;
       return;
     }
-    if (c === 'KeyQ' && FN.g.p.down) return;
     return O.key.call(G, c);
   };
   return { EIN, lauf, hilfeZiel, los };

@@ -63,6 +63,25 @@ FN.werte = (() => {
       spr: 0.045, auf: 0.07, hoch: 0.3, seit: 0.35, zur: 0.6, len: 32, blitz: 1.2,
     },
   };
+  /* Heilung liegt wie eine Waffe auf einem Platz. c: Farbe, zeit: Sekunden zum Benutzen, was:
+     Schild oder Leben, gibt: so viel, bis: höchstens so weit, mag: so viele passen auf einen Platz, fund: so viele
+     liegen beisammen */
+  const HEIL = {
+    klein: { n: 'Kleiner Schild', c: '#5fe0ff', zeit: 2, was: 'sh', gibt: 25, bis: 50, mag: 6, fund: 2 },
+    gross: { n: 'Großer Schild', c: '#2f8bff', zeit: 4, was: 'sh', gibt: 50, bis: 100, mag: 3, fund: 1 },
+    verband: { n: 'Verband', c: '#5fe04a', zeit: 3, was: 'hp', gibt: 25, bis: 100, mag: 6, fund: 2 },
+  };
+  const PLAETZE = 5; // so viele Waffen und Heilungen trägt man
+  /* Bauen: Ein Feld ist FELD Einheiten breit, ein Stockwerk STOCK Stufen hoch.
+     preis: Holz je Teil, start, voll, wachs: Leben am Anfang, am Ende und Sekunden dazwischen, pause: Sekunden bis zum
+     nächsten Teil, dick: Dicke einer Wand, nah: so dicht vor einem kommt keine Wand mehr hin, vor: so weit voraus liegt
+     das Feld für Rampe und Boden, axt: Schaden mit der leeren Hand */
+  const FELD = 128,
+    STOCK = 2,
+    BAU = { wall: { n: 'Wand', taste: 'Q' }, rampe: { n: 'Rampe', taste: 'X' }, boden: { n: 'Boden', taste: 'V' } },
+    BAUEN = { preis: 10, start: 40, voll: 150, wachs: 3, pause: 0.15, dick: 16, nah: 24, vor: 48, axt: 50 };
+  // ohne Bauen gibt es dafür einen Zusatzschild: so viel, nach so vielen Sekunden ohne Treffer, so schnell
+  const ZUSATZ = { max: 50, warte: 8, je: 25 };
   /* Streuung: Faktoren für Zielen, Ducken, Stehen, Laufen und in der Luft. mehr: so viel kommt im Dauerfeuer höchstens
      dazu, zurueck: in so vielen Sekunden ist es wieder weg */
   const STREU = { ziel: 0.5, duck: 0.8, steht: 0.7, lauf: 1, luft: 1.8, mehr: 0.6, zurueck: 0.35 },
@@ -87,6 +106,7 @@ FN.werte = (() => {
     SDMG = [0, 2, 4, 6, 9, 13, 20],
     R0 = 3950,
     DAUER = STORM.reduce((s, q) => s + q[0] + q[1], 9);
+  const mitBau = () => S.fnB !== false; // im Menü: Mit Bauen oder Ohne Bauen
   // Teamgrößen, Spieler je Runde, Sekunden fürs Aufhelfen, Leben je Sekunde am Boden, Kriechtempo
   const modus = () => (S.fnM = clamp(S.fnM | 0 || 1, 1, 4)),
     TEAM = ['Solo', 'Duo', 'Trio', 'Squad'],
@@ -176,11 +196,13 @@ FN.werte = (() => {
     TRUHE = [['#ffb01f', '#ffe27a', '#c97b0c', '#5b2fd6'], ['#8a4dff', '#c79bff', '#4a21a8', '#ffd21f']]; // 1: König
 
   /* Der Browser bewegt nur die eigene Figur und zeigt, was der Server meldet. */
-  const WK = Object.keys(WP),
+  const SACHE = { ...WP, ...HEIL }, // alles, was auf einem Platz liegen kann
+    WK = Object.keys(SACHE),
+    farbVon = w => (HEIL[w.k] ? HEIL[w.k].c : RAR[w.r]), // Farbe eines Gegenstands
     KR = ['ph', 'wait', 'sh', 'x', 'y', 'r', 'nx', 'ny', 'nr', 'ox', 'oy', 'or'];
   return {
-    F, LV, RAR, RN, RM, WP, STREU, PAUSE, WECHSEL, NAMES, COL, STORM, SDMG, R0, DAUER, modus, TEAM, ALLE, HILFE, BLUT,
-    KRIECH, GANG, BI, EDGE, REACH, STUFE, CELL, ROOF, CONT, ZELT, LAUB, TANNE, KAKTUS, TOT, PALME, STEIN, MOOS, RISS,
-    HOLZ, BLUMEN, BLATT, TRUHE, WK, KR,
+    F, LV, RAR, RN, RM, WP, HEIL, SACHE, farbVon, PLAETZE, FELD, STOCK, BAU, BAUEN, ZUSATZ, STREU, PAUSE, WECHSEL, NAMES, COL, STORM,
+    SDMG, R0, DAUER, modus, mitBau, TEAM, ALLE, HILFE, BLUT, KRIECH, GANG, BI, EDGE, REACH, STUFE, CELL, ROOF, CONT,
+    ZELT, LAUB, TANNE, KAKTUS, TOT, PALME, STEIN, MOOS, RISS, HOLZ, BLUMEN, BLATT, TRUHE, WK, KR,
   };
 })();

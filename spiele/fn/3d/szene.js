@@ -3,10 +3,11 @@
    Was sich ändert (Bäume, Kisten, Wände, Truhen, Beute, Figuren), wird in jedem Bild als Kopien gezeichnet, nur was die
    Kamera sieht. Dazu Punktlichter und Effekte (Spuren, Funken, Ringe, Blitze, Strahlen). */
 FN.szene = (() => {
-  const { STUFE, RAR } = FN.werte;
+  const { STUFE, STOCK, FELD, WP, farbVon } = FN.werte;
   const { H } = FN.gelaende;
   const { freund, auge } = FN.leute;
   const { haltung } = FN.bewegung;
+  const { gebaut, platte, ganz, LAGE, RI } = FN.bauen;
   const { liegt } = FN.beute;
   const { farbe } = FN.modelle;
   const { modelle, FERN } = FN.welt;
@@ -107,6 +108,21 @@ FN.szene = (() => {
     return [c[0] * m, c[1] * m, c[2] * m];
   };
 
+  const teilHoehe = o => (o.z0 + (platte(o) ? LAGE : 0)) * STUFE;
+  /* Vorschau auf das nächste Bauteil q: durchscheinend blau, wenn man dort bauen darf, sonst rot */
+  function vorschau(K, q, ok) {
+    const [u, v] = RI[q.d], y = teilHoehe(q), l = FELD / 2, w = q.t === 'wall', hoch = STOCK * STUFE,
+      f = hx(ok ? '#1c7dff' : '#ff2d4d'),
+      // Ecke: a entlang der Blickrichtung (bei der Wand nach oben), b quer dazu
+      P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [
+        q.x + (w ? 0 : a * l * u) - b * l * v,
+        y + (q.t === 'boden' ? 1 : a > 0 ? hoch : 0),
+        q.y + (w ? 0 : a * l * v) + b * l * u,
+      ]);
+    fxq(...P, f, 0.35, 4);
+    P.forEach((p, i) => spur(K, p, P[(i + 1) % 4], 2.5, f, 0.6));
+  }
+
   /* ---------- Das Bild einer Runde zusammenstellen ----------
      K: Kamera {cam,re,up,fx,fz,kc,t,lupe}, fig(e): wie eine Figur gerade aussieht [x,y,z,gier,neigung,bits,schritt,größe]
      oder null */
@@ -127,7 +143,7 @@ FN.szene = (() => {
       if (d2 < (rad + 320) * (rad + 320)) return true;
       return dx * fx + dz * fz > Math.sqrt(d2) * kc - rad - 60;
     };
-    /* Bäume, Felsen, Kisten, Holz, gebaute Wände */
+    /* Bäume, Felsen, Kisten, Holz, Gebautes */
     for (const o of I.ob) {
       if (o.t === 'tree') {
         if (!vis(o.x, o.y, o.R + 30, FERN)) continue;
@@ -147,10 +163,10 @@ FN.szene = (() => {
           o.r * 1.15,
           0
         );
-      } else if (o.t === 'wall') {
-        if (!vis(o.x, o.y, 50, FERN)) continue;
-        const m = R.mass(o), j = o.z > 0 ? Math.sin(t * 80) * 1.2 : 0;
-        put(satz('wand', Mo.wand), o.x + j, m.u * STUFE, o.y, o.a, 1, (m.o - m.u) / 1.9, 1, 0);
+      } else if (gebaut(o)) {
+        if (!vis(o.x, o.y, 90, FERN)) continue;
+        const u = ganz(o), n = u > 0.66 ? 0 : u > 0.33 ? 1 : 2, j = o.z > 0 ? Math.sin(t * 80) * 1.2 : 0;
+        put(satz(o.t + n, Mo.bau[o.t][n]), o.x + j, teilHoehe(o), o.y, (o.d * TAU) / 4, 1, 1, 1, 0);
       } else if (o.t === 'box' && (o.s === 'kiste' || o.s === 'holz')) {
         if (!vis(o.x, o.y, 60, FERN)) continue;
         const m = R.mass(o), j = o.z > 0 ? Math.sin(t * 70) * 2 : 0;
@@ -232,19 +248,15 @@ FN.szene = (() => {
       const top = o.k === 'kr' || (o.k === 'w' && o.w.r > 4),
         s = (o.big || top ? 1.35 : 1) * 1.7,
         h = liegt(o) * STUFE + 16 + Math.sin(t * 4 + o.x) * 3;
-      const m = o.k === 'w' ? Mo.waffe[o.w.k] && Mo.waffe[o.w.k][o.w.r] : Mo.sache[o.k] || Mo.sache.wd;
+      const m = o.k !== 'w' ? Mo.sache[o.k] : WP[o.w.k] ? Mo.waffe[o.w.k][o.w.r] : Mo.sache[o.w.k];
       if (!m) continue;
       put(satz('it' + (o.k === 'w' ? o.w.k + o.w.r : o.k), m), o.x, h, o.y, t * 1.6 + o.x, s, s, s, 0);
       const col =
         o.k === 'w'
-          ? hx(RAR[o.w.r])
-          : o.k === 'sh'
-            ? hx('#28b8ff')
-            : o.k === 'hp'
-              ? hx('#5fe04a')
-              : o.k === 'kr'
-                ? hx('#ffd21f')
-                : hx('#e0a45c');
+          ? hx(farbVon(o.w))
+          : o.k === 'kr'
+            ? hx('#ffd21f')
+            : hx('#e0a45c');
       if ((o.k === 'w' && o.w.r >= 2) || top)
         strahl(
           K,
@@ -286,7 +298,7 @@ FN.szene = (() => {
         p = farbe(c[0]),
         d = farbe(c[1]),
         hr = farbe(c[2]),
-        rr = farbe(W0 ? RAR[W0.r] : '#9fb0c3');
+        rr = farbe(W0 ? farbVon(W0) : '#9fb0c3');
       D.set(
         [
           px, py, pz, a, s, s, s, ho || 0, p[0], p[1], p[2], e.hit > 0 ? 0.75 : 0, d[0], d[1], d[2], bits, hr[0], hr[1],
@@ -341,6 +353,7 @@ FN.szene = (() => {
         L.push([f.x, z + 120, f.y, 520, 3 * u, 1.6 * u, 5 * u]);
       }
     }
+    if (g.plan && g.plan.q) vorschau(K, g.plan.q, g.plan.ok);
     for (const z of g.zone) {
       const u = clamp(1 - z.l / z.m, 0, 1),
         h = H(z.x, z.y) * STUFE + 3,
@@ -389,7 +402,7 @@ FN.szene = (() => {
     if (e.boss || e.crown) b |= 1;
     if (e.npc && !e.boss) b |= 2;
     if (e.boss) b |= 4;
-    if (e.w && e.w[e.i]) b |= 16;
+    if (WP[e.w[e.i]?.k]) b |= 16;
     const s = e.boss ? 1.9 : e.wache ? 1.15 : 1;
     // beim Schuss schlägt die Waffe hoch, nach einem Wechsel kommt sie von unten
     const pt = (e.pt || 0) + 0.2 * ruck(e) - 1.1 * greift(e);

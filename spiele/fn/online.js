@@ -2,12 +2,12 @@
 /* „Letzte Insel“ online: die Runde läuft auf dem Server. Der Browser bewegt nur die eigene Figur und zeigt, was der
    Server meldet. Dazu der Warteraum. */
 FN.online = (() => {
-  const { LV, COL, KR, HILFE, WK, TEAM, ALLE, modus } = FN.werte;
-  const { H, wet } = FN.gelaende;
+  const { LV, COL, KR, HILFE, WK, HEIL, TEAM, ALLE, FELD, BAU, modus, mitBau } = FN.werte;
   const { person, team, treffer, raus, nieder, auf } = FN.leute;
-  const { haltung, stand, tritt, stellt, landen } = FN.bewegung;
+  const { flur, teil: bauteil, setze, weg } = FN.bauen;
+  const { haltung, nass2, stand, tritt, stellt, landen } = FN.bewegung;
   const { faellt, hacken, oeffnen } = FN.beute;
-  const { salve, wand, bruch, wechsle } = FN.schuss;
+  const { salve, wechsle } = FN.schuss;
   const { hofstaat, sieg, wut, wache, kranz, drohe } = FN.boss;
   const { saat, island, quer } = FN.insel;
   const { flach, runde } = FN.runde;
@@ -23,8 +23,8 @@ FN.online = (() => {
     ort: p => [Math.round(p.x), Math.round(p.y), winkel(p.a)],
     lage: ([, x, y, a, ...r]) => [[x, y, a / 1000], ...r], // Ort für die Spur, dahinter Zustand und Leben
     taucht(e) {
-      e.z = H(e.x, e.y);
-      e.wet = wet(e.x, e.y);
+      e.z = flur(e.x, e.y);
+      e.wet = nass2(e, e.z);
     },
     folgt(e, weg) {
       stand(e);
@@ -50,7 +50,7 @@ FN.online = (() => {
       Netz.getrennt(spiel, 4000);
       return false;
     }
-    runde(I, LV[d.lv], d.a, d.q);
+    runde(I, LV[d.lv], d.bau, d.a, d.q);
     const { g } = FN;
     g.on = true;
     g.T0 = d.T0;
@@ -140,11 +140,12 @@ FN.online = (() => {
           e.i = 0;
           const W = r[2] < 0 ? null : { k: WK[Math.floor(r[2] / 10)], r: r[2] % 10, m: 1 };
           if (W && !(e.w[0] && e.w[0].k === W.k)) FN.zeige.wechselt(e);
-          e.w = [W, null, null];
+          e.w = [W];
         }
       }
       if (ich) {
         [g.p.hp, g.p.sh, g.p.wood] = ich;
+        g.p.zs = ich[4];
         const f = ich[3] | 0, p = g.p;
         if (!p.down && f & 1) p.hilfe = 0;
         p.down = !!(f & 1);
@@ -157,13 +158,13 @@ FN.online = (() => {
       if (e.wait) {
         e.x = x;
         e.y = y;
-        e.z = H(x, y);
+        e.z = flur(x, y);
       }
       e.a = a / 1000;
       salve(e, x, y, e.z, WK[k], r, q / 1000, w / 1000, e.mensch ? 1 : 0.4);
     },
-    it(id, x, y, k, ...r) {
-      const o = { id, x, y, z: 0.25, k };
+    it(id, x, y, z, k, ...r) {
+      const o = { id, x, y, z: 0.25, z3: z / 100, k };
       if (k === 'w') o.w = { k: WK[r[0]], r: r[1], m: r[2] };
       else if (r[0]) o.big = 1;
       const l = FN.g.I.items,
@@ -188,7 +189,7 @@ FN.online = (() => {
         if (!q) return null;
         const [k, r, m] = [WK[q[0]], q[1], q[2]], a = p.w[n];
         if (!a || a.k !== k || a.r !== r) return { k, r, m };
-        if (rel != null) a.m = m;
+        if (rel != null || HEIL[k]) a.m = m;
         return a;
       });
       // eine andere Waffe in der Hand: auch hier dauert das seinen Augenblick, wie auf dem Server
@@ -203,10 +204,11 @@ FN.online = (() => {
       g.p.dmg = (g.p.dmg || 0) + d;
       if (e) treffer(e, d, g.p, x, y, !!(f & 1), !!(f & 2), !!(f & 4));
     },
-    au(d, x, y, f, by, hp, sh) {
+    au(d, x, y, f, by, hp, sh, zs) {
       const p = FN.g.p;
       p.hp = hp;
       p.sh = sh;
+      p.zs = zs;
       p.ruhe = 0;
       p.last = wer(by);
       treffer(p, d, p.last, x, y, !!(f & 1), !!(f & 2), !!(f & 4));
@@ -218,12 +220,11 @@ FN.online = (() => {
       g.p.last = null;
       FN.zeige.zap(g.p, d);
     },
-    wa(id, x, y, a) {
-      wand({ id, x, y, a: a / 1000 });
+    wa(id, t, x, y, z0, d) {
+      setze({ ...bauteil(Object.keys(BAU)[t], (x * FELD) / 2, (y * FELD) / 2, z0, d), id });
     },
-    br(id) {
-      const o = teil(id);
-      if (o) bruch(o);
+    br(...ids) {
+      weg(ids.map(teil).filter(Boolean));
     },
     fa(id) {
       const o = teil(id);
@@ -337,7 +338,7 @@ FN.online = (() => {
       liste = `<div class="teams">${T.map((l, t) => (l.length || t === frei ? `<section class="${t === mt ? 'mein' : ''}"><h3>Team ${t + 1} <small>${l.length}/${m}</small></h3><ul>${l.map(li).join('')}</ul>${t === mt ? `<button class="tog" data-act="nz-fuell" aria-pressed="${!!fu[t]}">Mit Computern auffüllen <b>${fu[t] ? 'Ja' : 'Nein'}</b></button>` : l.length < m ? `<button class="btn alt" data-act="nz-team" data-t="${t}">Beitreten</button>` : ''}</section>` : '')).join('')}</div>`;
     }
     Netz.raum({
-      titel: `Warteraum ${TEAM[m - 1] || ''}`,
+      titel: `Warteraum ${TEAM[m - 1] || ''}${mitBau() ? '' : ', ohne Bauen'}`,
       oben:
         liste + (drin ? `<p class="nzh">${drin === 1 ? 'Einer ist' : drin + ' sind'} noch in einer Runde.</p>` : ''),
       unten: `<p class="nzh">Computer füllen auf ${ALLE} Spieler auf${m > 1 ? ', Gegnerteams sind immer voll' : ''}. Schwierigkeit: ${LV[lv].n}.</p>`,
@@ -362,7 +363,7 @@ FN.online = (() => {
       h[k] = (...a) => {
         if (FN.g && FN.g.on) hand[k](...a);
       };
-    Netz.auf(['hallo', FASSUNG, spiel, S.name, S.lvl.fn, modus()], h);
+    Netz.auf(['hallo', FASSUNG, spiel, S.name, S.lvl.fn, modus(), mitBau() ? 0 : 1], h);
   }
   return { wer, winkel, schuss, beitritt, andere, melden, los };
 })();

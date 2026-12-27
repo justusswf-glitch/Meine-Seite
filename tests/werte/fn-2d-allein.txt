@@ -1,4 +1,5 @@
-  0 s fly 48 übrig, ich 0/0 100+0 0 besiegt, Boss 560 | stand ccc9c7cc klang 0/00000000 anzeige cd252253 bild 0fc2dcbe
- 10 s run 48 übrig, ich 288/-791 100+0 0 besiegt, Boss 560 | stand 679d7ac8 klang 286/13562613 anzeige d072c179
- 20 s run 48 übrig, ich 169/-667 17+0 0 besiegt, Boss 560 | stand 3aff3f98 klang 1822/b913d16e anzeige 92fe7e69
- 26 s end 46 übrig, ich -209/-509 -7+0 0 besiegt, Boss 560 | stand 43e97ee8 klang 2889/badf2133 anzeige 2bc6c3cf
+  0 s fly 48 übrig, ich 0/0 100+0 0 besiegt, Boss 560 | stand 4e812c40 klang 0/00000000 anzeige 5ba3d714 bild 0fc2dcbe
+ 10 s run 48 übrig, ich -1102/187 100+0 0 besiegt, Boss 560 | stand 28e8f5a4 klang 273/85cf7770 anzeige fc2a4d8a
+ 20 s run 48 übrig, ich -454/151 100+0 0 besiegt, Boss 560 | stand fc7e9f0d klang 1739/21eb5573 anzeige 8b995f7f
+ 30 s run 40 übrig, ich -744/431 69+0 0 besiegt, Boss 560 | stand 8fb32a60 klang 3707/19fe8936 anzeige 2e84b171 bild 871d1889
+ 37 s end 35 übrig, ich -872/997 0+0 0 besiegt, Boss 560 | stand 9862eb94 klang 4616/9d816e2a anzeige 656cd059

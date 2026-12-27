@@ -151,6 +151,8 @@
 .bars i { position: absolute; inset: 0; width: var(--v, 0); }
 .sh i { background: linear-gradient(#6fe0ff, #18a8f5); }
 .hp i { background: linear-gradient(#a4f25f, #45c728); }
+/* Zusatzschild beim Spielen ohne Bauen: heller Streifen über dem Schild */
+.sh::after { content: ''; position: absolute; inset: 0 auto auto 0; height: 7px; width: var(--z, 0); background: #e8f6ff; }
 .bars b {
   position: absolute;
   right: 8px;
@@ -314,21 +316,28 @@
 }
 #fnBar small { position: absolute; left: 6px; top: 2px; font-size: 14px; opacity: 0.85; }
 #fnBar .my { background: linear-gradient(135deg, #ffe500, #ff4d8d 55%, #7a2bff); }
-.build {
+/* Bauen: wie viel Holz da ist und je ein Knopf für Wand, Rampe und Boden */
+.bau { display: flex; gap: 4px; }
+.bau[hidden] { display: none; }
+.bau > * {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: 60px;
-  padding: 0 14px;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
   background: #8a5a28;
-  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
-  font-family: var(--head);
-  font-weight: 700;
-  font-size: 23px;
+  transform: skewX(-11deg);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
-.build svg { width: 28px; height: 28px; fill: #ffd9a0; }
-.build.off { filter: grayscale(0.9) brightness(0.7); }
-.build kbd { font-size: 14px; }
+.bau .holz { width: 72px; gap: 5px; background: #0a1d57cc; font-size: 21px; }
+.bau svg { width: 30px; height: 30px; fill: none; stroke: #ffd9a0; stroke-width: 2; stroke-linejoin: round; }
+.bau .holz svg { width: 20px; height: 20px; fill: #ffd9a0; stroke: none; }
+.bau button:active { background: #c98f4f; }
+.bau kbd { position: absolute; right: 2px; bottom: 2px; font-size: 13px; }
+.bau.off button { filter: grayscale(0.9) brightness(0.7); }
 .swap {
   position: absolute;
   left: 50%;
@@ -344,14 +353,29 @@
 #fnSeh { bottom: 26px; white-space: nowrap; }
 [data-w='fn'] #hud.seh .br { visibility: hidden; }
 #hud .go { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); text-transform: uppercase; }
-@media (max-width: 620px) {
-  .bars { width: 126px; }
-  [data-w='fn'] .seg button { font-size: 18px; padding-inline: 13px; }
+@media (max-width: 960px) {
   #fnBar button { width: 54px; height: 52px; }
   #fnBar .on { height: 60px; }
+}
+@media (max-height: 480px) {
+  .bars { width: 126px; }
+  #fnBar { gap: 4px; }
+  #fnBar button { width: 48px; height: 48px; }
+  #fnBar .on { height: 54px; }
+  .bau > * { width: 46px; height: 48px; }
+  .bau .holz { width: 58px; font-size: 18px; }
+  #stage.d3 .swap:not(#fnSeh) { left: 40%; } /* rechts daneben stehen die Knöpfe */
+}
+@media (max-width: 620px) {
+  /* unten die fünf Plätze, darüber das Bauen, darüber der Knopf zum Aufheben */
+  [data-w='fn'] #hud .br { flex-direction: column; gap: 8px; }
+  [data-w='fn'] #hud .swap:not(#fnSeh) { bottom: 146px; font-size: 15px; white-space: nowrap; }
+  [data-w='fn'] #hud .f3k { margin-bottom: 48px; }
+  .bau > * { width: 48px; height: 48px; }
+  .bau .holz { width: 60px; font-size: 18px; }
+  .bars { width: 126px; }
+  [data-w='fn'] .seg button { font-size: 18px; padding-inline: 13px; }
   #fnBar small { display: none; }
-  .build { height: 52px; padding: 0 10px; font-size: 19px; }
-  .build svg { width: 22px; height: 22px; }
   [data-w='fn'] .msg { top: 38%; }
   #fnFeed { font-size: 14px; }
   #fnLoc { font-size: 14px; }
@@ -484,12 +508,13 @@
   #stage.d3:fullscreen #fnKe { right: 262px; bottom: 230px; }
 }
 #hud.seh .f3k, [data-w='fn'] #hud:has(#fnGo:not([hidden])) .f3k { visibility: hidden; }
-/* Letzte Insel: Auf breiten Bildschirmen stehen Team und Ansicht sowie beide Startknöpfe nebeneinander, dann ist das
+/* Letzte Insel: Auf breiten Bildschirmen stehen die Knopfreihen und beide Startknöpfe nebeneinander, dann ist das
    Startmenü nicht höher als das Spielfeld */
 @media (min-width: 1000px) {
-  [data-w='fn'] .box.title { width: min(100%, 680px); padding-block: 14px; }
-  [data-w='fn'] .box.title .seg { margin-top: 12px; }
-  [data-w='fn'] .box.title .seg ~ .seg { display: inline-flex; margin-right: 14px; }
+  [data-w='fn'] .box.title { width: min(100%, 770px); padding-block: 14px; }
+  [data-w='fn'] .box.title .seg { display: inline-flex; margin: 12px 14px 0 0; }
+  .f3wahl { display: contents; }
+  [data-w='fn'] .box.title .f3wahl .seg + .seg { display: flex; }
   [data-w='fn'] .box.title > .btn.big { margin: 14px 26px 0 0; vertical-align: top; }
   [data-w='fn'] .box.title .nzk { display: inline-grid; vertical-align: top; }
 }

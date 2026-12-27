@@ -223,10 +223,6 @@ FN.gelaende = (() => {
   const hitBox = (o, x, y, r) => {
     const dx = x - o.x, dy = y - o.y;
     if (o.w) return Math.abs(dx) < o.w / 2 + r && Math.abs(dy) < o.h / 2 + r;
-    if (o.t === 'wall') {
-      const c = Math.cos(o.a), s = Math.sin(o.a);
-      return Math.abs(dx * c + dy * s) < 8 + r && Math.abs(-dx * s + dy * c) < 44 + r;
-    }
     return dx * dx + dy * dy < (o.r + r) ** 2;
   };
   return {

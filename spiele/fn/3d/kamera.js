@@ -26,7 +26,7 @@ FN.kamera = (() => {
     const lv = y / STUFE;
     if (R.grund(x, z) > lv) return true;
     for (const o of at(x, z)) {
-      const m = R.mass(o), top = o.t === 'tree' ? m.u + 1.3 : m.k;
+      const m = R.mass(o, x, z), top = o.t === 'tree' ? m.u + 1.3 : m.k;
       if (lv < top && lv >= m.u - 0.05 && hitBox(o, x, z, o.t === 'tree' ? r * 0.5 : r)) return true;
     }
     return false;
@@ -34,7 +34,7 @@ FN.kamera = (() => {
   function kamera3(dt) {
     const g = FN.g, p = g.p, W = p.w[p.i];
     let F, ab = 155, sch = 38;
-    K.lupe = (K.zoom && g.mode === 'run' && !p.down && W && WP[W.k].fov) || 0;
+    K.lupe = (K.zoom && g.mode === 'run' && !p.down && W && WP[W.k]?.fov) || 0;
     if (g.mode === 'fly' && g.plane) {
       const P = g.plane;
       F = [P.x, R.FLUGZ * STUFE + 90, P.y];

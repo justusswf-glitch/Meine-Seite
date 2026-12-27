@@ -6,14 +6,15 @@ FN.boss = (() => {
   const { H, off } = FN.gelaende;
   const { person, kopf, melde, hurt } = FN.leute;
   const { turn } = FN.bewegung;
-  const { give, drop } = FN.beute;
-  const { bruch, shoot } = FN.schuss;
+  const { gebaut, bruch } = FN.bauen;
+  const { give, heil, holz, drop } = FN.beute;
+  const { shoot } = FN.schuss;
   const { zielen } = FN.ki;
 
   function wache(x, y) {
     const e = person('Wache', ['#7340e6', '#4a21a8', '#ffd21f'], {
       npc: true, wache: true, x, y, post: { x, y }, b: kopf(), hp: 80,
-      w: [give(pick(['sturm', 'pistole']), 1), null, null],
+      w: [give(pick(['sturm', 'pistole']), 1)],
     });
     e.z = H(x, y);
     return e;
@@ -22,7 +23,7 @@ FN.boss = (() => {
     const B = FN.g.I.burg.home;
     return person('RxttenKoenig', ['#3a2a86', '#1c1150', '#ffd21f'], {
       boss: true, npc: true, x: B.x, y: B.y, z: H(B.x, B.y), a: B.a, hp, hpM: hp, sh: 100, shM: 100,
-      w: [give('koenig', 5), null, null],
+      w: [give('koenig', 5)],
       q: { on: false, ph: 1, tg: null, tk: 0, wut: 0, act: null, at: 0, cd: 1, sc: 0, bc: 2, rc: 3, weg: 0, side: 1 },
     });
   }
@@ -40,7 +41,6 @@ FN.boss = (() => {
     const { g } = FN;
     const q = e.q, B = g.I.burg, wild = q.ph === 2;
     for (const k of ['wut', 'cd', 'sc', 'bc', 'rc']) q[k] -= dt;
-    e.ruhe += dt;
     if ((q.tk -= dt) <= 0) {
       q.tk = 0.18;
       let tg = null, bd = 1e9;
@@ -95,7 +95,7 @@ FN.boss = (() => {
       const dx = x - e.x, dy = y - e.y;
       if (Math.hypot(dx, dy) > 18) {
         const b = g.raum.geh(e, dx, dy, wild ? 172 : 128, dt);
-        if (b && b.t === 'wall') bruch(b);
+        if (b && gebaut(b)) bruch(b);
         else if (e.slow) q.side *= -1;
       } else g.raum.geh(e, 0, 0, 0, dt);
     } else g.raum.geh(e, 0, 0, 0, dt);
@@ -196,10 +196,9 @@ FN.boss = (() => {
     const wa = g.npc.filter(n => n.wache && !n.dead);
     for (const n of wa) n.dead = true;
     if (!g.on) {
-      drop(e.x, e.y, { k: 'w', w: give('koenig', 5) }, 24);
-      drop(e.x, e.y, { k: 'kr' }, 50);
-      for (const o of [{ k: 'sh', big: 1 }, { k: 'sh', big: 1 }, { k: 'hp', big: 1 }, { k: 'wd', big: 1 }])
-        drop(e.x, e.y, o, rnd(60, 86));
+      drop(e, { k: 'w', w: give('koenig', 5) }, 24);
+      drop(e, { k: 'kr' }, 50);
+      for (const o of [heil('gross', 3), heil('klein', 6), heil('verband', 4), holz(1)]) drop(e, o, rnd(60, 86));
     }
     melde('sieg', e, by, wa);
   }
@@ -225,7 +224,7 @@ FN.boss = (() => {
           hurt(e, z.d * (1 - (d / (z.r + 10)) * 0.4), z.by);
         }
       }
-      for (const o of g.I.ob.filter(o => o.t === 'wall' && Math.hypot(o.x - z.x, o.y - z.y) < z.r + 20)) bruch(o);
+      for (const o of g.I.ob.filter(o => gebaut(o) && Math.hypot(o.x - z.x, o.y - z.y) < z.r + 20)) bruch(o);
     }
     melde('knall', z);
   }

@@ -6,7 +6,7 @@
 const GAMES = {};
 
 /* Die Sprache zwischen Seite und Server. Bei jeder Änderung an den Nachrichten um eins erhöhen */
-const FASSUNG = 4;
+const FASSUNG = 5;
 
 /* ---------- Rechnen ---------- */
 const TAU = Math.PI * 2;

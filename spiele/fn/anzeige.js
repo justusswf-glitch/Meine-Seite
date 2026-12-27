@@ -1,7 +1,7 @@
 'use strict';
 /* „Letzte Insel“: Leisten, Waffen, Team, Ansagen und das Ergebnis über dem Bild, in 2D und 3D. */
 FN.anzeige = (() => {
-  const { WP, RN, BI, RAR, STORM, GANG } = FN.werte;
+  const { WP, SACHE, farbVon, BAUEN, RN, BI, STORM, GANG } = FN.werte;
   const { auge } = FN.leute;
   const { hush } = FN.klang;
   const { map } = FN.karte;
@@ -35,7 +35,8 @@ FN.anzeige = (() => {
     FN.g.offer = o;
     const b = $('fnSwap');
     if (b) {
-      const v = o ? `${WP[o.w.k].n} (${RN[o.w.r]}) nehmen` + (ST.touch ? '' : ' [E]') : '';
+      const n = o && SACHE[o.w.k].n,
+        v = o ? (WP[o.w.k] ? `${n} (${RN[o.w.r]}) nehmen` : `Nehmen: ${n}`) + (ST.touch ? '' : ' [E]') : '';
       b.hidden = !v;
       if (v) put('fnSwap', v);
     }
@@ -82,7 +83,7 @@ FN.anzeige = (() => {
     b.innerHTML = g.p.w
       .map(
         (W, i) =>
-          `<button data-hud="slot" data-i="${i}" class="${i === g.p.i ? 'on' : ''}${W && W.r > 4 ? ' my' : ''}" style="--r:${W ? RAR[W.r] : '#3a5a9c'}" aria-label="${W ? WP[W.k].n : 'Leer'}"><small>${i + 1}</small>${W ? `<svg viewBox="0 0 60 30" aria-hidden="true">${ICON[W.k]}</svg><em id="fnA${i}">${W.m}</em>` : ''}</button>`
+          `<button data-hud="slot" data-i="${i}" class="${i === g.p.i ? 'on' : ''}${W && W.r > 4 ? ' my' : ''}" style="--r:${W ? farbVon(W) : '#3a5a9c'}" aria-label="${W ? SACHE[W.k].n : 'Leer'}"><small>${i + 1}</small>${W ? `<svg viewBox="0 0 60 30" aria-hidden="true">${ICON[W.k]}</svg><em id="fnA${i}">${W.m}</em>` : ''}</button>`
       )
       .join('');
   }
@@ -92,6 +93,9 @@ FN.anzeige = (() => {
     schrot: '<path d="M2 14l12-5h42v5H38v4H24l-3 2H11l-6 4H2z"/>',
     fern: '<path d="M2 15l11-4h8V7h14v4h23v3H36l-4 4h-5l-3 6h-5l2-6H12l-6 3H2z"/>',
     koenig: '<path d="M2 12h8l4-4h18l3-5 4 5h8l11 4-11 4h-9l-3 4h-6l-3 7h-6l2-7h-6l-4 5H6l3-8H2z"/>',
+    klein: '<path d="M26 6h8v5l3 3v11H23V14l3-3z"/>',
+    gross: '<path d="M25 1h10v5l6 5v17H19V11l6-5z"/>',
+    verband: '<path d="M15 6h30v18H15zM27 9v4h-4v4h4v4h6v-4h4v-4h-4V9z" fill-rule="evenodd"/>',
   };
   function hud() {
     const { g } = FN;
@@ -105,7 +109,8 @@ FN.anzeige = (() => {
     $('fnHp').style.setProperty('--v', clamp(p.hp, 0, 100) + '%');
     $('fnSh').style.setProperty('--v', p.sh + '%');
     put('fnHpN', Math.max(0, Math.ceil(p.hp)));
-    put('fnShN', Math.ceil(p.sh));
+    put('fnShN', Math.ceil(p.sh) + (p.zs > 0 ? ` + ${Math.ceil(p.zs)}` : ''));
+    $('fnSh').style.setProperty('--z', p.zs + '%');
     $('fnHp').classList.toggle('unten', !!p.down);
     const a = $('fnAd');
     a.style.setProperty('--v', clamp(g.p.puste / GANG.ausdauer, 0, 1) * 100 + '%');
@@ -118,11 +123,12 @@ FN.anzeige = (() => {
       }
     const W = p.w[p.i], e = p === g.p && $('fnA' + p.i);
     if (W && e) {
-      const v = p.rel > 0 && !WP[W.k].einzeln ? '…' : W.m;
+      const v = p.rel > 0 && WP[W.k] && !WP[W.k].einzeln ? '…' : W.m;
       if (e.textContent !== String(v)) e.textContent = v;
     }
     const b = $('fnB');
-    if (b) b.classList.toggle('off', p.wood < 10 || !!p.down);
+    b.hidden = !g.bau;
+    b.classList.toggle('off', p.wood < BAUEN.preis || !!p.down);
     teamleiste();
     const k = $('fnBoss');
     if (k.hidden === on) k.hidden = !on;

@@ -5,7 +5,7 @@
    sie melden nur, was passiert. Im Browser zeigt es FN.zeige, auf dem Server ist FN.funk gesetzt und macht Nachrichten
    an die Browser daraus. Ist im Browser g.on gesetzt, entscheidet der Server über Treffer, Beute und Sturm. */
 FN.leute = (() => {
-  const { HILFE, BLUT, GANG } = FN.werte;
+  const { HILFE, BLUT, GANG, WP, HEIL, PLAETZE } = FN.werte;
 
   const melde = (art, ...was) => {
     if (FN.funk) FN.funk(art, ...was);
@@ -16,6 +16,8 @@ FN.leute = (() => {
      kann aufgehoben werden. */
   const freund = (a, b) => !!a && !!b && a !== b && a.tm >= 0 && a.tm === b.tm,
     steht = e => !e.dead && !e.down,
+    // benutzt gerade einen Schild oder Verband
+    heilt = e => e.rel > 0 && !!e.w[e.i] && !!HEIL[e.w[e.i].k],
     nm = x => (x === FN.g.p ? 'Du' : x ? esc(x.n) : 'Sturm');
   const kippt = e => FN.g.tg > 1 && e.tm >= 0 && FN.g.teams[e.tm].ms.some(m => m !== e && steht(m) && !m.wait);
   // ein Mensch bleibt Anführer, auch am Boden
@@ -40,7 +42,7 @@ FN.leute = (() => {
     e.duck = false;
     e.kl = null;
     e.hp = 100;
-    e.sh = 0;
+    e.sh = e.zs = 0;
     e.kn = by;
     e.hilfe = 0;
     e.halt = 0;
@@ -100,12 +102,14 @@ FN.leute = (() => {
       if (e.hp <= 0) out(e, by || e.kn);
       return;
     }
-    const s = Math.min(e.sh, d), vor = e.sh;
+    // erst der Zusatzschild, dann der Schild, dann das Leben
+    const vor = e.zs + e.sh, z = Math.min(e.zs, d), s = Math.min(e.sh, d - z);
+    e.zs -= z;
     e.sh -= s;
-    e.hp -= d - s;
+    e.hp -= d - z - s;
     e.last = by;
     e.ruhe = 0;
-    treffer(e, d, by, x, y, hoch, s > 0, vor > 0 && e.sh <= 0);
+    treffer(e, d, by, x, y, hoch, vor > 0, vor > 0 && e.zs + e.sh <= 0);
     if (e.boss) {
       e.q.wut = 6;
       if (e.q.ph === 1 && e.hp < e.hpM / 2 && e.hp > 0) FN.boss.zorn(e);
@@ -115,7 +119,7 @@ FN.leute = (() => {
       if (!e.npc && Math.random() < 0.4 && e.b.wc <= 0) {
         const a = e.a;
         e.a = Math.atan2(by.y - e.y, by.x - e.x);
-        if (FN.schuss.wall(e)) e.b.wc = 3;
+        if (FN.bauen.bauen(e, FN.bauen.plan(e, 'wall'))) e.b.wc = 3;
         e.a = a;
       }
     }
@@ -126,20 +130,22 @@ FN.leute = (() => {
     melde('tr', e, d, by, x, y, hoch, blau, glas);
   }
   function out(e, by) {
-    const { g } = FN;
+    const { g } = FN, { drop, kram } = FN.beute;
     raus(e, by);
     if (e.boss) {
       FN.boss.sieg(e, by);
       return;
     }
     if (e.wache) {
-      FN.beute.drop(e.x, e.y, { k: pick(['sh', 'wd', 'hp']) });
+      drop(e, kram());
       return;
     }
-    const W = e.w.filter(Boolean).sort((a, b) => b.r - a.r)[0];
-    if (W && e !== g.p) FN.beute.drop(e.x, e.y, { k: 'w', w: FN.beute.give(W.k, W.r) });
-    if (e.crown) FN.beute.drop(e.x, e.y, { k: 'kr' });
-    FN.beute.drop(e.x, e.y, { k: pick(['sh', 'hp', 'wd']) });
+    // die beste Waffe und alles zum Heilen bleibt liegen
+    const W = e.w.filter(w => w && WP[w.k]).sort((a, b) => b.r - a.r)[0];
+    if (W && e !== g.p) drop(e, { k: 'w', w: FN.beute.give(W.k, W.r) });
+    if (e !== g.p) for (const w of e.w) if (w && HEIL[w.k]) drop(e, { k: 'w', w });
+    if (e.crown) drop(e, { k: 'kr' });
+    drop(e, kram());
     e.down = false;
     e.hilft = null;
     const T = g.teams[e.tm];
@@ -161,7 +167,7 @@ FN.leute = (() => {
 
   function person(n, c, o = {}) {
     return {
-      n, c, x: 0, y: 0, z: 0, a: rnd(0, TAU), hp: 100, sh: 0, w: [null, null, null], i: 0, cd: 0, rel: 0, wood: 20,
+      n, c, x: 0, y: 0, z: 0, a: rnd(0, TAU), hp: 100, sh: 0, zs: 0, w: Array(PLAETZE).fill(null), i: 0, cd: 0, rel: 0, wood: 20,
       // her: Sekunden seit dem letzten Schuss, nr: der wievielte im Dauerfeuer, blu: Streuung daraus, 0 bis 1
       her: 9, nr: 0, blu: 0, zielt: false,
       bcd: 0, walk: rnd(0, 9), hit: 0, k: 0, chop: 0, hop: 0, cl: 0, sd: 0, air: 0, grace: 0, ruhe: 9, kx: 0, ky: 0,
@@ -173,7 +179,7 @@ FN.leute = (() => {
   });
   const lebt = e => !e.dead && !e.wait && !(e.air > 0);
   return {
-    melde, auge, freund, steht, nm, fuehrer, team, fall, nieder, auf, helfbar, bluten, hurt, treffer, out, raus, person,
+    melde, auge, freund, steht, heilt, nm, fuehrer, team, fall, nieder, auf, helfbar, bluten, hurt, treffer, out, raus, person,
     kopf, lebt,
   };
 })();

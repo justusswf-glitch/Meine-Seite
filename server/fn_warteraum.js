@@ -1,5 +1,5 @@
 'use strict';
-/* „Letzte Insel“ online: ein Warteraum je Teamgröße, in 2D und 3D getrennt. Von hier geht es in die Runde.
+/* „Letzte Insel“ online: ein Warteraum je Teamgröße, in 2D und 3D und mit und ohne Bauen getrennt. Von hier geht es in die Runde.
    Läuft nur auf dem Server. */
 SV.fn_warteraum = (() => {
   const { uhr, rund, sag, ganz, eigen, farbe, vorrat } = SV.leitung;
@@ -8,9 +8,10 @@ SV.fn_warteraum = (() => {
     laufend = () => [...runden].filter(r => r.laeuft);
   /* Ein Warteraum je Teamgröße m. Jeder sitzt in einem Team, tm zählt von 0. leer sind die Teams, die keine Computer
      dazubekommen sollen. */
-  const raum = (m, d3) => ({
+  const raum = (m, d3, ohne) => ({
       m,
       d3,
+      ohne,
       ps: new Map(),
       start: 0,
       seit: 0,
@@ -104,14 +105,14 @@ SV.fn_warteraum = (() => {
         this.ps.clear();
         this.leer.clear();
         this.start = this.seit = 0;
-        runden.add(SV.fn_runde.insel(l, lv, m, leer, d3));
+        runden.add(SV.fn_runde.insel(l, lv, leer, this));
       },
       pflege() {
         for (const p of [...this.ps.values()]) if (uhr() - p.seit > 900) wirt.trenne(p.nr, 4001);
       },
       sichern() {},
     }),
-    warte = [null, raum(1), raum(2), raum(3), raum(4)],
-    warte3 = [null, raum(1, 1), raum(2, 1), raum(3, 1), raum(4, 1)];
-  return { PLATZ, runden, warte, warte3 };
+    // warte[3D? 1 : 0][ohne Bauen? 1 : 0][Teamgröße - 1]
+    warte = [0, 1].map(d3 => [0, 1].map(ohne => [1, 2, 3, 4].map(m => raum(m, d3, ohne))));
+  return { PLATZ, runden, warte };
 })();

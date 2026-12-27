@@ -6,6 +6,7 @@
 FN.welt = (() => {
   const { BI, STUFE } = FN.werte;
   const { path, inPoly, edge, wet, H, at } = FN.gelaende;
+  const { gebaut } = FN.bauen;
   const { spr } = FN.zeichnen;
   const { kuppe, wege, seegrund, flussgrund, stueck } = FN.boden;
   const { alle, bau } = FN.modelle;
@@ -243,11 +244,12 @@ FN.welt = (() => {
     /* Häuser, Container, Mauern, Türme ... (was nicht kaputt gehen kann) */
     b.x(0).e(0);
     for (const o of I.ob) {
+      if (gebaut(o)) continue;
       const y0 = R.mass(o).u * STUFE;
       if (o.t === 'house') haus(b, o, y0);
       else if (o.t === 'box') {
         if (o.s !== 'kiste' && o.s !== 'holz') kasten(b, o, y0);
-      } else if (o.t !== 'tree' && o.t !== 'rock' && o.t !== 'wall') rund(b, o, y0);
+      } else if (o.t !== 'tree' && o.t !== 'rock') rund(b, o, y0);
       b.x(0).e(0);
     }
     const h = R.STEG * STUFE;

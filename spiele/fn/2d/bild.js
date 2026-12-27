@@ -1,12 +1,13 @@
 'use strict';
 /* „Letzte Insel“ in 2D: setzt ein Bild der laufenden Runde zusammen. */
 FN.bild = (() => {
-  const { F, BI, STORM, BLATT } = FN.werte;
+  const { F, BI, STORM, BLATT, WP } = FN.werte;
   const { off } = FN.gelaende;
   const { auge, freund } = FN.leute;
   const { shade, spr, rect, disc, poly, frac, blades } = FN.zeichnen;
   const { wege, glow, terrain, lake, fluss, bruecke, stueck } = FN.boden;
-  const { house } = FN.bauten;
+  const { platte } = FN.bauen;
+  const { house, gebautes, vorschau } = FN.bauten;
   const { man, glider } = FN.figuren;
   const { thing, DEC, chest, item } = FN.dinge;
   const { schrift, namen, karte } = FN.karte;
@@ -27,23 +28,8 @@ FN.bild = (() => {
       c.rotate(o.a);
       c.drawImage(spr.rock[o.k], -40 * z, -40 * z, 80 * z, 80 * z);
       c.restore();
-    } else if (o.t === 'wall') {
-      c.save();
-      c.translate(o.x, o.y);
-      c.rotate(o.a);
-      const q = o.hp / 120, j = o.z > 0 ? 2 : 0;
-      rect(c, -4, -40, 16, 88, '#12204444');
-      rect(c, -8 + j, -44, 16, 88, '#c98f4f');
-      rect(c, -8 + j, -44, 5, 88, '#e8b676');
-      c.fillStyle = '#8a5a28';
-      for (let i = -44; i < 44; i += 22) c.fillRect(-8 + j, i, 16, 3);
-      if (q < 0.66) {
-        c.fillStyle = '#4a2c10';
-        c.fillRect(-5 + j, -18, 11, 3);
-        c.fillRect(-2 + j, 12, 9, 3);
-      }
-      c.restore();
-    } else if (o.t === 'tree') {
+    } else if (o.t === 'wall') gebautes(c, o);
+    else if (o.t === 'tree') {
       const p = auge(),
         under = (g.mode === 'run' || g.mode === 'seh') && dist(o, p) < o.R + 6,
         z = o.R / 52,
@@ -309,10 +295,17 @@ FN.bild = (() => {
     I.bridges.forEach(b => vis(b.x, b.y, b.l) && bruecke(c, b));
     I.floor.forEach(q => vis(q.x, q.y, q.r) && stueck(c, q));
     if (nah) I.dec.forEach(([x, y, b, k]) => vis(x, y) && DEC[b](c, x, y, k));
+    // Platten liegen unter allem, was auf ihnen steht, die untersten zuerst
+    sicht
+      .filter(platte)
+      .sort((a, b) => a.z0 - b.z0)
+      .forEach(o => gebautes(c, o));
     g.zone.forEach(z => warnung(c, z));
     I.chests.forEach(o => vis(o.x, o.y) && chest(c, o));
     if (nah) I.items.forEach(o => vis(o.x, o.y) && item(c, o));
-    sicht.forEach(o => HOCH[o.t] || ding(c, o, nah));
+    sicht.forEach(o => HOCH[o.t] || platte(o) || ding(c, o, nah));
+    const P = g.plan;
+    if (P && P.q) vorschau(c, P.q, P.ok);
   }
   function oben(c, C, vis, sicht) {
     sicht.forEach(o => HOCH[o.t] && ding(c, o, C.s > 0.45));
@@ -501,7 +494,7 @@ FN.bild = (() => {
         px = (p.x - C.x) * s + w / 2,
         py = (p.y - C.y) * s + h / 2,
         weg = Math.hypot(mouse.x - px, mouse.y - py);
-      visier(c, mouse.x, mouse.y, p.w[p.i] ? Math.tan(streuung(p)) * weg : 8);
+      visier(c, mouse.x, mouse.y, WP[p.w[p.i]?.k] ? Math.tan(streuung(p)) * weg : 8);
       if (Math.abs(lage().winkel) > 0.004) disc(c, ...off(px, py, p.a, weg), 3, '#ffe500');
     } else if (g.marke) zeichen(c, (g.marke.x - C.x) * s + w / 2, (g.marke.y - C.y) * s + h / 2);
     if (stick) {

@@ -4,20 +4,22 @@
 SV.fn_runde = (() => {
   const { UNFUG, uhr, rund, sag, alle, ganz, zaehle, vorrat } = SV.leitung;
   const { halt, stelle, gehe, gehe3, knapp } = SV.fn_bewegung;
-  const { PLATZ, runden, warte, warte3 } = SV.fn_warteraum;
+  const { PLATZ, runden } = SV.fn_warteraum;
   // F: alle Regeln in einem Objekt, jeder Name kommt nur einmal vor. F3: was mit Höhe anders ist
-  const F = Object.assign({}, FN.werte, FN.gelaende, FN.leute, FN.bewegung, FN.beute, FN.schuss, FN.insel, FN.runde),
+  const F = Object.assign({}, FN.werte, FN.gelaende, FN.leute, FN.bauen, FN.bewegung, FN.beute, FN.schuss, FN.insel, FN.runde),
     F3 = FN.hoehe,
     SICHT = 1100,
     SICHT3 = 1500,
     G = Math.round,
     W = a => G((((a % TAU) + TAU) % TAU) * 1000),
-    art = k => F.WK.indexOf(k);
+    art = k => F.WK.indexOf(k),
+    TEILE = Object.keys(F.BAU);
   /* Eine Runde. ps sind die Verbindungen, p.e ist die Figur dazu, p.auge die, der jemand nach dem Ausscheiden zuschaut.
+     raum ist der Warteraum, aus dem sie kommen, dorthin geht es danach zurück. m: Teamgröße, ohne: ohne Bauen,
      d3: dieselbe Runde in 3D. Dann rechnen die Regeln aus 3d/hoehe.js mit: Jede Stelle hat eine Höhe, Schüsse eine
      Neigung. */
-  function insel(leute_, lv, M, leer, d3) {
-    const WR = d3 ? warte3 : warte,
+  function insel(leute_, lv, leer, raum) {
+    const { m: M, d3, ohne } = raum,
       ps = new Set(leute_),
       saat = Math.floor(Math.random() * 2 ** 31),
       a = rnd(0, TAU),
@@ -25,7 +27,7 @@ SV.fn_runde = (() => {
       t0 = uhr(),
       I = F.saat(saat, F.island),
       quer = F.quer(I);
-    F.runde(I, F.LV[lv], a, q);
+    F.runde(I, F.LV[lv], !ohne, a, q);
     const { g } = FN;
     g.mode = 'run';
     g.tg = M;
@@ -93,7 +95,7 @@ SV.fn_runde = (() => {
         fertig(p.e, T.aus ? T.place : T === w ? 1 : W.length);
       }
       for (const p of ps) if (!w || p.e.tm !== w.id) sag(p, 'aus', w ? w.ms[0].id : -1);
-      WR[M].plan();
+      raum.plan();
     };
     const melde = {
       // was die Regeln melden, geht an alle, die es sehen oder hören können
@@ -104,16 +106,17 @@ SV.fn_runde = (() => {
         nah({ x, y }, F.WP[k].rng + 750, ['f', e.id, ...kopf, art(k), r, G(q * 1000), G(w * 1000)], e.wer);
       },
       it(o) {
-        alle(ps, ['it', o.id, G(o.x), G(o.y), o.k, ...(o.k === 'w' ? [art(o.w.k), o.w.r, o.w.m] : [o.big ? 1 : 0])]);
+        alle(ps, ['it', o.id, G(o.x), G(o.y), G(F.liegt(o) * 100), o.k, ...(o.k === 'w' ? [art(o.w.k), o.w.r, o.w.m] : [o.big ? 1 : 0])]);
       },
       nimm(e, o) {
         if (o.k === 'w') waffen(e);
         an(e, 'iw', o.id, 1);
         alle(ps, ['iw', o.id], e.wer);
       },
-      br(o) {
-        alle(ps, ['br', o.id]);
+      br(l) {
+        alle(ps, ['br', ...l.map(o => o.id)]);
       },
+      geheilt: e => waffen(e),
       fa(o) {
         alle(ps, ['fa', o.id]);
       },
@@ -121,8 +124,8 @@ SV.fn_runde = (() => {
         nah(b, 600, ['ho', e.id, b.id], e.wer);
       },
       wa(o) {
-        if (d3) o.ab = uhr();
-        alle(ps, ['wa', o.id, G(o.x), G(o.y), W(o.a)]);
+        o.ab = uhr();
+        alle(ps, ['wa', o.id, TEILE.indexOf(o.t), (o.x * 2) / F.FELD, (o.y * 2) / F.FELD, o.z0, o.d]);
       },
       tu(c) {
         alle(ps, ['tu', c.id]);
@@ -131,7 +134,7 @@ SV.fn_runde = (() => {
         // auf ein Zehntel genau, denn der Browser zählt die Kugeln eines Schusses zusammen
         const f = (hoch ? 1 : 0) | (blau ? 2 : 0) | (glas ? 4 : 0), D = Math.max(1, G(d * 10)) / 10;
         if (by) an(by, 'tr', e.id, D, G(x), G(y), f);
-        an(e, 'au', D, G(x), G(y), f, by ? by.id : -1, hp(e.hp), hp(e.sh));
+        an(e, 'au', D, G(x), G(y), f, by ? by.id : -1, hp(e.hp), hp(e.sh), hp(e.zs));
       },
       zap(e, d) {
         an(e, 'zap', d, hp(e.hp));
@@ -210,10 +213,15 @@ SV.fn_runde = (() => {
       ganz(q, 0, 2000);
       ganz(w, 0, 6284);
       if (e.dead || e.down) return;
-      const W = e.w[e.i],
-        K = F.WP[W.k],
-        [lo, hi] = F.grenzen(K);
       knapp(e);
+      const W = e.w[e.i],
+        K = F.WP[W.k];
+      // der Browser schießt noch, hier ist aber schon Heilung in der Hand
+      if (!K) {
+        waffen(e, e.rel || 0);
+        return;
+      }
+      const [lo, hi] = F.grenzen(K);
       if (K.einzeln && W.m > 0) e.rel = 0;
       // abgelehnt, oder der Schuss kam noch mit der alten Waffe: der Browser bekommt den echten Stand
       if (
@@ -245,10 +253,6 @@ SV.fn_runde = (() => {
       f(p, e, x, y, z, a, pt, ...m) {
         if (kann(e)) schuss(e, gehe3(p, e, x, y, z, a, pt), ...m);
       },
-      w(p, e, x, y, z, a) {
-        if (e.air > 0 || e.down) return;
-        if (gehe3(p, e, x, y, z, a, null)) F.wall(e);
-      },
     };
     const tut = {
       // was die Spieler melden
@@ -266,8 +270,13 @@ SV.fn_runde = (() => {
       r(p, e) {
         F.lade(e);
       },
+      v(p, e) {
+        knapp(e);
+        const W = e.w[e.i];
+        if (W && F.HEIL[W.k] && !(e.air > 0) && !(e.rel > 0) && !e.down) F.heile(e, F.HEIL[W.k]);
+      },
       i(p, e, i) {
-        if (ganz(i, 0, 2) === e.i) return;
+        if (ganz(i, 0, F.PLAETZE - 1) === e.i) return;
         knapp(e);
         F.wechsle(e, (e.iv = i));
       },
@@ -278,10 +287,14 @@ SV.fn_runde = (() => {
           waffen(e);
         }
       },
-      w(p, e, x, y, a) {
-        if (e.air > 0 || e.down) return;
-        gehe(p, e, x, y, a);
-        F.wall(e);
+      // Bauteil der Art t. x und y zählen halbe Felder: Ein Teil steht auf Feldmitten, eine Wand quer dazu auf der Grenze
+      w(p, e, t, x, y, z, d) {
+        const wand = !ganz(t, 0, 2), quer = ganz(d, 0, 3) % 2;
+        if (!(ganz(x, -200, 200) % 2) !== (wand && !quer) || !(ganz(y, -200, 200) % 2) !== (wand && !!quer)) throw UNFUG;
+        const q = F.teil(TEILE[t], (x * F.FELD) / 2, (y * F.FELD) / 2, ganz(z, -9, 99), d);
+        if (e.air > 0 || !F.reicht(e, q)) return;
+        if (e.bcd < 0.07) e.bcd = 0; // ein klein wenig zu früh ist erlaubt
+        F.bauen(e, q);
       },
       // ob es klappt, prüfen die Regeln bei jedem Schritt
       hilf(p, e, id) {
@@ -298,9 +311,9 @@ SV.fn_runde = (() => {
           b &&
           !(e.air > 0) &&
           !e.down &&
-          F.hart(b) &&
+          F.hart(e, b) &&
           F.hitBox(b, e.x, e.y, 40) &&
-          (!d3 || Math.abs(e.z - F3.mass(b).u) < 1.6) &&
+          (!d3 || Math.abs(e.z - F3.mass(b, e.x, e.y).u) < 1.6) &&
           p.axt.nimm()
         )
           F.hacken(e, b);
@@ -364,7 +377,7 @@ SV.fn_runde = (() => {
         }
         l.push(z);
       }
-      const ich = [hp(p.e.hp), hp(p.e.sh), p.e.wood, (p.e.down ? 1 : 0) | (p.e.down && p.e.halt > 0 ? 2 : 0)];
+      const ich = [hp(p.e.hp), hp(p.e.sh), p.e.wood, (p.e.down ? 1 : 0) | (p.e.down && p.e.halt > 0 ? 2 : 0), hp(p.e.zs)];
       if (p.e.dead || p.ich === ich.join()) sag(p, 't', rund(T), l);
       else {
         p.ich = ich.join();
@@ -380,13 +393,13 @@ SV.fn_runde = (() => {
       },
       text(p, art, ...m) {
         if (art === 'neu') {
-          if (WR[M].ps.size >= PLATZ) {
+          if (raum.ps.size >= PLATZ) {
             wirt.trenne(p.nr, 4002);
             return;
           }
           r.raus(p);
           p.auge = p.e = null;
-          WR[M].rein(p, p.lv);
+          raum.rein(p, p.lv);
           return;
         }
         const e = p.e;
@@ -416,7 +429,7 @@ SV.fn_runde = (() => {
           F.out(e, e.down ? e.kn : null);
         }
         if (!ps.size) runden.delete(r);
-        WR[M].plan();
+        raum.plan();
       },
       takt(dt, T) {
         // etwas schnellere Erholung gleicht Verzögerungen aus
@@ -451,7 +464,7 @@ SV.fn_runde = (() => {
       sichern() {}, // wer so lange auf das Ergebnis schaut, ist weg
     };
     const liste = g.all.map(e => [e.n, e.f, e.mensch ? 1 : 0, e.tm]),
-      daten = { saat, quer, lv, a, q, tg: M, T0: rund(uhr() + 1.5), leute: liste, hp: g.boss.hpM, st: kr() };
+      daten = { saat, quer, lv, bau: !ohne, a, q, tg: M, T0: rund(uhr() + 1.5), leute: liste, hp: g.boss.hpM, st: kr() };
     for (const p of ps) {
       Object.assign(p, {
         ort: r, auge: null, sah: new Map(), ich: '', pT: 0, korr: 0, frei: null, weg: vorrat(230, 200),
@@ -460,7 +473,7 @@ SV.fn_runde = (() => {
       sag(p, 'start', { ...daten, ich: p.e.id });
     }
     wirt.log(
-      `Fortnite-${d3 ? '3D-' : ''}Runde (${F.TEAM[M - 1]}) mit ${ps.size} ${ps.size === 1 ? 'Spieler' : 'Spielern'}, Insel in ${G((uhr() - t0) * 1000)} ms`
+      `Fortnite-${d3 ? '3D-' : ''}Runde (${F.TEAM[M - 1]}${ohne ? ', ohne Bauen' : ''}) mit ${ps.size} ${ps.size === 1 ? 'Spieler' : 'Spielern'}, Insel in ${G((uhr() - t0) * 1000)} ms`
     );
     return r;
   }

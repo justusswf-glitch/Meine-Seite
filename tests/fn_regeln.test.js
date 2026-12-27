@@ -13,7 +13,7 @@ function feld(d3) {
   const r = seite({ welt: 'fn', saat: 5, stand: { fn3: d3, f3q: 1, fnM: 2 } });
   r.spiel.act('start', r.js('document').getElementById('menu'));
   const FN = r.js('FN'),
-    F = Object.assign({}, FN.gelaende, FN.bewegung, FN.schuss, FN.runde),
+    F = Object.assign({}, FN.gelaende, FN.bauen, FN.bewegung, FN.schuss, FN.runde),
     g = FN.g,
     I = g.I,
     a = g.p;
@@ -24,12 +24,13 @@ function feld(d3) {
   I.items = [];
   I.chests = [];
   I.cell = new Map();
+  const wand = () => F.bauen(a, F.plan(a, 'wall')) && I.ob.at(-1);
   g.all = g.men = [a, b];
   g.npc = [];
   /* Eine Figur hinstellen, gesund, unbewaffnet und ohne Schwung */
   const stelle = (e, x, y, mehr) =>
     Object.assign(e, { x, y, z: F.H(x, y), a: 0, pt: 0, hp: 100, sh: 0, wood: 0, air: 0, vz: 0, gr: true }, mehr, {
-      wait: false, ziel: null, folgt: null, kl: null, lx: 0, ly: 0, rdy: 1e9, w: (mehr && mehr.w) || [null, null, null],
+      wait: false, ziel: null, folgt: null, kl: null, lx: 0, ly: 0, rdy: 1e9, w: (mehr && mehr.w) || Array(5).fill(null),
     });
   let T = 0;
   /* Ein Stück Runde, so rechnet sie der Server */
@@ -62,7 +63,7 @@ function feld(d3) {
   const da = suche(() => true); // die beiden warten hier, bis ein Test sie braucht
   stelle(a, da.x, da.y);
   stelle(b, da.x + 900, da.y);
-  return { r, F, FN, g, I, a, b, stelle, spiele, eben, kante };
+  return { r, F, FN, g, I, a, b, stelle, spiele, suche, eben, kante, wand, d3 };
 }
 /* Derselbe Test in 2D und in 3D */
 const beide = (name, tue) => {
@@ -86,26 +87,26 @@ beide('Beute und Truhen nur auf gleicher Höhe', ({ I, a, stelle, spiele, kante 
   assert.deepEqual(versuch(12, 30), [true, true], 'oben neben oben');
 });
 
-beide('Keine Kugel fliegt durch die eigene Wand', ({ F, I, a, b, stelle, spiele, eben }) => {
+beide('Keine Kugel fliegt durch die eigene Wand', ({ F, I, a, b, stelle, spiele, eben, wand: baue }) => {
   const p = eben();
   const schaden = wand => {
     I.ob = [];
     I.cell = new Map();
-    stelle(a, p.x, p.y, { wood: 10, bcd: 0, w: [{ k: 'sturm', r: 0, m: 30 }, null, null], i: 0 });
+    stelle(a, p.x, p.y, { wood: 10, bcd: 0, w: [{ k: 'sturm', r: 0, m: 30 }, null, null, null, null], i: 0 });
     stelle(b, p.x + 180, p.y);
     if (wand) {
-      assert.ok(F.wall(a), 'die Wand steht');
+      assert.ok(baue(), 'die Wand steht');
       a.x = I.ob[0].x - 23; // dichter kommt man nicht heran
     }
     F.feuer(a, 0, 0);
     spiele(0.3);
-    return [b.hp < 100, wand && I.ob[0].hp < 120];
+    return [b.hp < 100, wand && F.ganz(I.ob[0]) < 1];
   };
   assert.deepEqual(schaden(false), [true, false], 'ohne Wand trifft der Schuss');
   assert.deepEqual(schaden(true), [false, true], 'mit Wand trifft er nur die Wand');
 });
 
-beide('Der Stampfer schiebt nicht über Kanten und Wände', ({ F, I, a, stelle, eben, kante }) => {
+beide('Der Stampfer schiebt nicht über Kanten und Wände', ({ F, I, a, stelle, eben, kante, wand: baue }) => {
   /* Bei fps Bildern je Sekunde nach rechts gestoßen: so weit kommt a */
   const stoss = (fps, x, y) => {
     Object.assign(a, { kx: 560, ky: 0 });
@@ -122,7 +123,7 @@ beide('Der Stampfer schiebt nicht über Kanten und Wände', ({ F, I, a, stelle, 
     const [weit, hoch] = stoss(fps, k.x - 20, k.y);
     assert.ok(weit < 33 && hoch < 0.01, `Kante, ${fps} Bilder: ${weit.toFixed(1)} weit, ${hoch.toFixed(2)} hoch`);
     stelle(a, p.x, p.y, { wood: 10, bcd: 0 });
-    assert.ok(F.wall(a), 'die Wand steht');
+    assert.ok(baue(), 'die Wand steht');
     const wand = I.ob[0].x;
     a.x = wand - 23; // dichter kommt man nicht heran
     stoss(fps, a.x, a.y);
@@ -133,7 +134,7 @@ beide('Der Stampfer schiebt nicht über Kanten und Wände', ({ F, I, a, stelle, 
 test('Hochziehen auf einen Stein neben Wand oder Haus (3D)', () => {
   const { F, FN, I, a, stelle, eben } = feld(true), { walk3, tief3 } = FN.hoehe, p = eben(), x = p.x + 110;
   const steht = [
-    ['Wand', w => ({ t: 'wall', r: 44, hp: 120, z: 0.2, x: x + Math.cos(w) * 24, y: p.y + Math.sin(w) * 24, a: w })],
+    ['Wand', w => F.teil('wall', x + Math.cos(w) * 24, p.y + Math.sin(w) * 24, F.H(x, p.y), Math.round(w / TAU * 4) % 4)],
     ['Haus', w => ({ t: 'house', r: 60, w: 100, h: 80, x: x + (Math.cos(w) < 0 ? -72 : 72), y: p.y + 40 * Math.sin(w) })],
   ];
   let oben = 0;
@@ -142,7 +143,7 @@ test('Hochziehen auf einen Stein neben Wand oder Haus (3D)', () => {
       for (let von = 0; von < 24; von++) {
         I.ob = [];
         I.cell = new Map();
-        for (const o of [{ t: 'rock', r: 24, x, y: p.y }, ding((w / 24) * TAU + 0.1)]) {
+        for (const o of [{ t: 'rock', r: 24, x, y: p.y }, ding(name === 'Wand' ? ((w % 4) / 4) * TAU : (w / 24) * TAU + 0.1)]) {
           I.ob.push(o);
           F.join(I, o);
         }
@@ -169,7 +170,7 @@ const bewaffne = ({ a, b, g, stelle, eben }, k, m, mehr) => {
   const p = eben();
   g.bul = [];
   stelle(b, p.x + 5000, p.y);
-  stelle(a, p.x, p.y, { w: [{ k, r: 0, m }, null, null], i: 0, cd: 0, rel: 0, her: 9, blu: 0, hal: 0, zielt: false, ...mehr });
+  stelle(a, p.x, p.y, { w: [{ k, r: 0, m }, null, null, null, null], i: 0, cd: 0, rel: 0, her: 9, blu: 0, hal: 0, zielt: false, ...mehr });
 };
 /* Dauerfeuer mit fps Bildern je Sekunde. steuer ist der Teil des Rückstoßes, den die Hand sofort ausgleicht. Ergibt den
    Blick [hoch, seit] in Grad nach jedem Bild */
@@ -337,4 +338,233 @@ test('Die Kugel des Jagdgewehrs sinkt bei jeder Bildrate gleich weit (3D)', () =
     const s = Math.round(zeit * fps) / fps;
     assert.ok(Math.abs(b.z - (z + vz * s - (K.fall * s * s) / 2)) < 0.01, `${fps} Bilder`);
   }
+});
+
+/* ---------- Bauen ---------- */
+/* Freies, ebenes Feld für ein Bauwerk: a steht mit viel Holz in der Mitte eines Rasterfelds und schaut nach rechts */
+const baustelle = t => {
+  const { F, FN, I, a, stelle } = t, { FELD } = FN.werte, mitte = q => (Math.floor(q / FELD) + 0.5) * FELD;
+  I.ob = [];
+  I.cell = new Map();
+  const p = t.platz || (t.platz = t.suche((x, y) => {
+    for (let i = -1; i <= 5; i++)
+      for (let j = -1; j <= 1; j++) {
+        const u = mitte(x) + i * FELD, v = mitte(y) + j * FELD;
+        for (const [m, n] of [[-60, -60], [60, -60], [-60, 60], [60, 60], [0, 0]])
+          if (F.H(u + m, v + n) !== F.H(x, y) || F.wet(u + m, v + n)) return false;
+      }
+    return true;
+  }));
+  stelle(a, mitte(p.x), mitte(p.y), { wood: 200, bcd: 0 });
+  return { x: a.x, y: a.y, z: F.H(a.x, a.y), FELD };
+};
+
+beide('Bauteile rasten ein, kosten Holz und stehen nie doppelt', t => {
+  const { F, FN, I, a } = t, { BAUEN } = FN.werte;
+  for (const art of ['wall', 'rampe', 'boden'])
+    for (let k = 0; k < 24; k++) {
+      const { x, y, z, FELD } = baustelle(t);
+      Object.assign(a, { x: x + (k % 5) * 9 - 18, y: y + (k % 7) * 6 - 18, a: (k / 24) * TAU });
+      const q = F.plan(a, art), quer = art === 'wall' ? (q.d % 2 ? 'y' : 'x') : '';
+      for (const s of ['x', 'y'])
+        assert.equal(Math.abs(q[s] / FELD) % 1, s === quer ? 0 : 0.5, `${art} bei Blick ${k}: ${s} ${q[s]}`);
+      assert.equal(q.z0, z, 'auf dem Boden');
+      assert.ok(F.reicht(a, q), 'so weit reicht auch der Server');
+      a.wood = BAUEN.preis - 1;
+      assert.ok(!F.bauen(a, q), 'zu wenig Holz');
+      a.wood = BAUEN.preis;
+      assert.ok(F.bauen(a, q), `${art} bei Blick ${k}`);
+      assert.deepEqual([a.wood, I.ob.length], [0, 1]);
+      Object.assign(a, { wood: 200, bcd: 0 });
+      assert.ok(!F.bauen(a, { ...q }), 'an derselben Stelle geht es nicht noch einmal');
+    }
+});
+
+beide('Bauteile wachsen in drei Sekunden von 40 auf 150 Leben, Schaden bleibt', t => {
+  const { F, FN, I, wand } = t, { BAUEN } = FN.werte;
+  for (const fps of [30, 60, 144])
+    for (const weg of [0, 25]) {
+      baustelle(t);
+      const o = wand();
+      assert.deepEqual([o.hp, F.ganz(o)], [BAUEN.start, 1]);
+      o.hp -= weg;
+      for (let i = 0; i < 4 * fps; i++) {
+        F.wachse(o, 1 / fps);
+        if (i === fps - 1) assert.ok(Math.abs(o.hp + weg - 40 - 110 / 3) < 0.01, `nach einer Sekunde ${o.hp}`);
+      }
+      assert.ok(Math.abs(o.hp + weg - BAUEN.voll) < 0.01, `am Ende ${o.hp}`);
+      assert.equal(I.ob.length, 1);
+    }
+});
+
+beide('Ohne Verbindung zum Boden stürzt ein Teil ein', t => {
+  const { F, I } = t, { x, y, z, FELD } = baustelle(t), L = FELD / 2;
+  const setze = (art, i, h, d = 0) => {
+    const q = F.teil(art, x + i * L, y, z + h, d);
+    if (!F.passt(q)) return null;
+    F.setze(q);
+    return q;
+  };
+  assert.equal(setze('boden', 2, 2), null, 'ein Boden schwebt nicht');
+  const w = setze('wall', 1, 0), b = setze('boden', 2, 2), c = setze('boden', 4, 2), r = setze('rampe', 6, 2);
+  const unten = setze('boden', 4, 0);
+  assert.ok(w && b && c && r && unten, 'das Haus steht');
+  const w2 = setze('wall', 5, 0); // eine zweite Stütze
+  F.bruch(w);
+  assert.ok([b, c, r, unten, w2].every(o => I.ob.includes(o)), 'die zweite Stütze hält alles');
+  F.bruch(w2);
+  assert.deepEqual(I.ob, [unten], 'ohne Stütze fällt alles, was oben war');
+  assert.ok(!F.at(b.x, b.y).includes(b), 'und versperrt nichts mehr');
+});
+
+beide('Über die Rampe geht es auf den Boden darüber', t => {
+  const { F, FN, a, d3 } = t, { STOCK } = FN.werte;
+  for (const fps of [30, 60, 144]) {
+    const { x, y, z, FELD } = baustelle(t);
+    F.setze(F.teil('rampe', x + FELD, y, z, 0));
+    F.setze(F.teil('boden', x + 2 * FELD, y, z + STOCK, 0));
+    const lauf = s => {
+      for (let i = 0; i < s * fps; i++) FN.g.raum.geh(a, 1, 0, 184, 1 / fps);
+    };
+    lauf(FELD / 184);
+    assert.ok(a.z > z + 0.6 && a.z < z + 1.4, `halb oben, ${fps} Bilder: ${(a.z - z).toFixed(2)}`);
+    lauf(FELD / 184);
+    assert.ok(Math.abs(a.x - x - 2 * FELD) < 20 && Math.abs(a.z - z - STOCK) < 0.1, `oben, ${fps} Bilder: ${(a.z - z).toFixed(2)}`);
+    lauf(1.6);
+    assert.ok(a.x > x + 2.6 * FELD && Math.abs(a.z - z) < 0.01, `wieder unten, ${fps} Bilder: ${(a.z - z).toFixed(2)}`);
+  }
+  // unter der Platte geht man in 3D hindurch
+  const { x, y, z, FELD } = baustelle(t);
+  F.setze(F.teil('wall', x + 2 * FELD, y + FELD / 2, z, 1));
+  F.setze(F.teil('boden', x + 2 * FELD, y, z + STOCK, 0));
+  a.x = x + 2 * FELD;
+  a.y = y;
+  if (d3) for (let i = 0; i < 20; i++) FN.g.raum.geh(a, 1, 0, 184, 1 / 30);
+  if (d3) assert.ok(Math.abs(a.z - z) < 0.01, 'unter dem Dach');
+});
+
+beide('Zwischen zwei Platten ist keine Lücke', t => {
+  const { F, FN } = t, { x, y, z, FELD } = baustelle(t);
+  F.setze(F.teil('wall', x, y, z, 0));
+  F.setze(F.teil('boden', x, y, z + 2, 0));
+  F.setze(F.teil('boden', x + FELD, y, z + 2, 0));
+  assert.ok(FN.g.raum.boden(x + FELD / 2, y, z + 2.1) > z + 1.9);
+});
+test('In 2D zieht sich niemand in eine Wand hinein, die oben an der Kante steht', () => {
+  const t = feld(false), { F, FN, a } = t;
+  for (const wand of [false, true]) {
+    const { x, y, z, FELD } = baustelle(t);
+    F.setze(F.teil('boden', x + FELD, y, z + 2, 0));
+    if (wand) F.setze(F.teil('wall', x + FELD / 2, y, z + 2, 0));
+    for (let i = 0; i < 90 && a.x < x + FELD; i++) FN.g.raum.geh(a, 1, 0, 184, 1 / 30);
+    assert.strictEqual(a.x >= x + FELD && a.z > z + 1.9, !wand, wand ? 'die Wand hält auf' : 'ohne Wand geht es hinauf');
+    if (wand) assert.ok(a.x < x + FELD / 2 && a.z < z + 0.1, 'davor');
+  }
+});
+beide('Wände, Rampen und Böden halten Kugeln auf', t => {
+  const { F, a, b, d3, spiele } = t;
+  const schuss = teile => {
+    const { x, y, z, FELD } = baustelle(t);
+    for (const [art, i, h, d, j = 0] of teile) F.setze(F.teil(art, x + i * FELD, y + j * FELD, z + h, d));
+    Object.assign(a, { w: [{ k: 'sturm', r: 0, m: 25 }, null, null, null, null], i: 0, cd: 0 });
+    Object.assign(b, { x: x + 3 * FELD, y, z, hp: 100, sh: 0 });
+    F.feuer(a, 0, 0);
+    spiele(0.4);
+    return b.hp < 100;
+  };
+  assert.ok(schuss([]), 'freie Bahn');
+  assert.ok(!schuss([['wall', 1.5, 0, 0]]), 'Wand');
+  assert.ok(!schuss([['rampe', 1, 0, 0]]), 'Rampe');
+  if (d3) assert.ok(schuss([['wall', 1, 0, 1, 0.5], ['boden', 1, 2, 0]]), 'unter dem Boden hindurch');
+});
+
+beide('Wer die Bautaste hält, baut beim Laufen weiter', t => {
+  const { r, FN, F, I, a } = t, anzahl = [];
+  for (const fps of [30, 60, 144]) {
+    baustelle(t);
+    r.ST.keys.add('KeyV');
+    for (let i = 0; i < 1.5 * fps; i++) {
+      F.takt(a, 1 / fps);
+      a.bcd -= 1 / fps;
+      FN.g.raum.geh(a, 1, 0, 184, 1 / fps);
+      FN.schritt.baue(a, 1 / fps, 0);
+    }
+    r.ST.keys.delete('KeyV');
+    anzahl.push(I.ob.length);
+    assert.equal(a.wood, 200 - 10 * I.ob.length);
+  }
+  assert.ok(anzahl[0] >= 3 && anzahl.every(n => n === anzahl[0]), `Teile bei 30, 60 und 144 Bildern: ${anzahl}`);
+});
+
+/* ---------- Heilung und Zusatzschild ---------- */
+beide('Heilung dauert, Treffer brechen sie nicht ab, ein Waffenwechsel schon', t => {
+  const { F, FN, a, spiele } = t, { HEIL } = FN.werte, { hurt } = FN.leute;
+  for (const [k, soll] of [['klein', 25], ['gross', 50], ['verband', 25]]) {
+    const K = HEIL[k], da = () => a[K.was];
+    const nimm = () => bewaffne(t, 'sturm', 25, { hp: 40, sh: 0, i: 1, w: [{ k: 'sturm', r: 0, m: 25 }, { k, r: 0, m: 2 }, null, null, null] });
+    nimm();
+    const vor = da();
+    F.shoot(a);
+    spiele(K.zeit - 0.1);
+    assert.equal(da(), vor, `${k}: noch nicht`);
+    spiele(0.2);
+    assert.deepEqual([da(), a.w[1].m, a.i], [vor + soll, 1, 1], `${k} nach ${K.zeit} s`);
+    F.shoot(a);
+    spiele(K.zeit + 0.1);
+    assert.deepEqual([a.w[1], a.i], [null, 0], 'aufgebraucht, die Waffe ist wieder in der Hand');
+    nimm();
+    F.shoot(a);
+    spiele(K.zeit / 2);
+    F.wechsle(a, 0);
+    spiele(K.zeit);
+    assert.equal(da(), vor, 'der Wechsel bricht ab');
+    assert.equal(a.w[1].m, 2);
+  }
+  bewaffne(t, 'sturm', 25, { hp: 40, w: [{ k: 'verband', r: 0, m: 1 }, null, null, null, null] });
+  F.shoot(a);
+  spiele(1);
+  hurt(a, 5, null);
+  spiele(2.1);
+  assert.equal(a.hp, 60, 'ein Treffer bricht nicht ab');
+  // der kleine Schild hilft nur bis 50
+  bewaffne(t, 'sturm', 25, { sh: 50, w: [{ k: 'klein', r: 0, m: 1 }, null, null, null, null] });
+  F.shoot(a);
+  assert.equal(a.rel, 0);
+});
+
+beide('Heilung stapelt sich, Waffen und Heilung teilen sich fünf Plätze', t => {
+  const { I, a, stelle, spiele, eben } = t, p = eben();
+  stelle(a, p.x, p.y, { i: 0 });
+  const lege = (k, m, r = 0) => {
+    const o = { id: Math.random(), x: p.x, y: p.y, z: 0, k: 'w', w: { k, r, m } };
+    I.items = [o];
+    spiele(0.1);
+    return o;
+  };
+  lege('klein', 4);
+  lege('sturm', 25);
+  assert.deepEqual(a.w.map(w => w && w.k), ['sturm', null, null, null, 'klein']);
+  lege('klein', 4);
+  assert.deepEqual(a.w.map(w => w && w.m), [25, null, null, 2, 6], 'voller Stapel, der Rest in einen neuen');
+  lege('fern', 3);
+  lege('schrot', 5);
+  const rest = lege('pistole', 12);
+  assert.ok(!rest.gone && a.offer === rest, 'alles voll: nur zum Tauschen');
+  lege('klein', 1);
+  assert.equal(a.w[3].m, 3, 'auf einen Stapel passt noch etwas');
+});
+
+beide('Ohne Bauen: ein Zusatzschild, der sich nach acht Sekunden wieder auflädt', t => {
+  const { F, FN, g, a, I, stelle, spiele } = t, { ZUSATZ } = FN.werte, { hurt } = FN.leute;
+  assert.equal(a.zs, 0, 'mit Bauen gibt es ihn nicht');
+  g.bau = false;
+  const { x, y } = baustelle(t);
+  assert.ok(!F.bauen(a, F.plan(a, 'wall')) && !I.ob.length, 'bauen geht nicht');
+  stelle(a, x, y, { zs: 50, sh: 20 });
+  hurt(a, 60, null);
+  assert.deepEqual([a.zs, a.sh, a.hp], [0, 10, 100], 'erst Zusatzschild, dann Schild, dann Leben');
+  spiele(ZUSATZ.warte - 0.2);
+  assert.equal(a.zs, 0);
+  spiele(3);
+  assert.equal(a.zs, ZUSATZ.max, 'wieder voll');
 });

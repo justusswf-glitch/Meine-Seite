@@ -1,7 +1,7 @@
 'use strict';
 /* „Letzte Insel“ in 2D: Figuren, Waffen und Gleiter. */
 FN.figuren = (() => {
-  const { WP, RAR } = FN.werte;
+  const { WP, HEIL, RAR } = FN.werte;
   const { poly, rect, disc, crown } = FN.zeichnen;
   const { ruck, greift } = FN.rueckstoss;
 
@@ -25,6 +25,22 @@ FN.figuren = (() => {
       c.fillStyle = '#fff';
       c.fillRect(x + L - 4, -1.5, 6, 3);
     }
+  }
+  /* Schildfläschchen und Verband */
+  function heilung(c, k) {
+    if (k === 'verband') {
+      rect(c, -11, -9, 22, 18, '#fff');
+      rect(c, -3, -6, 6, 12, '#ff4d57');
+      rect(c, -6, -3, 12, 6, '#ff4d57');
+      return;
+    }
+    const z = k === 'gross' ? 1.3 : 0.9, f = HEIL[k].c;
+    c.save();
+    c.scale(z, z);
+    poly(c, [[-7, -4], [7, -4], [8, 12], [-8, 12]], f);
+    poly(c, [[-4, -11], [4, -11], [4, -4], [-4, -4]], '#e8f6ff');
+    poly(c, [[0, -4], [7, -4], [8, 12], [0, 12]], '#0b163633');
+    c.restore();
   }
   const LEIB = [[-11, -13], [4, -15], [10, -7], [10, 7], [4, 15], [-11, 13]],
     RUCK = [[-19, -9], [-9, -11], [-9, 11], [-19, 9]];
@@ -123,7 +139,12 @@ FN.figuren = (() => {
       c.translate(10 - 6 * ruck(e), 3);
       c.rotate(1.3 * u);
       c.scale(1 - 0.4 * u, 1);
-      gun(c, W.k, W.r);
+      if (WP[W.k]) gun(c, W.k, W.r);
+      else {
+        c.translate(8, 1);
+        c.scale(0.75, 0.75);
+        heilung(c, W.k);
+      }
       c.restore();
       c.fillStyle = '#e9b288';
       c.beginPath();
@@ -209,5 +230,5 @@ FN.figuren = (() => {
     poly(c, [[-9, 8], [-7, -2], [0, -4], [8, -1], [9, 6], [3, 3], [-3, 4]], '#14245e');
     c.restore();
   }
-  return { gun, man, glider };
+  return { gun, heilung, man, glider };
 })();

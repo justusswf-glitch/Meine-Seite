@@ -1,10 +1,10 @@
 'use strict';
-/* „Letzte Insel“: Schüsse. Schusslinie, Streuung, Feuern, Nachladen, Waffenwechsel, Wände bauen, Flug und Treffer der
-   Kugeln. Die Werte dazu stehen in WP und STREU in werte.js. Läuft auch auf dem Server. */
+/* „Letzte Insel“: Schüsse. Schusslinie, Streuung, Feuern, Nachladen, Heilen, Waffenwechsel, Flug und Treffer der Kugeln. Die Werte dazu stehen in WP und STREU in werte.js. Läuft auch auf dem Server. */
 FN.schuss = (() => {
-  const { EDGE, REACH, WP, RM, STUFE, RAR, STREU, PAUSE, WECHSEL, GANG } = FN.werte;
-  const { at, H, del, off, inside, wet, hitBox, join } = FN.gelaende;
+  const { EDGE, REACH, WP, HEIL, RM, STUFE, RAR, STREU, PAUSE, WECHSEL, GANG } = FN.werte;
+  const { at, off } = FN.gelaende;
   const { melde, lebt, freund } = FN.leute;
+  const { gebaut, flur, bruch } = FN.bauen;
   const { voll, geduckt } = FN.bewegung;
 
   /* Freie Schusslinie in 2D von a nach b: Hindernisse und zu hohes Gelände dazwischen versperren sie, Bäume nicht */
@@ -13,8 +13,8 @@ FN.schuss = (() => {
     let over = 0;
     for (let i = 1; i < n; i++) {
       const x = lerp(a.x, b.x, i / n), y = lerp(a.y, b.y, i / n);
-      if (at(x, y).some(o => o.t !== 'tree' && FN.runde.flach.haelt(o, x, y))) return false;
-      if (H(x, y) > z) {
+      if (at(x, y).some(o => o.t !== 'tree' && FN.runde.flach.haelt(o, x, y, a.z))) return false;
+      if (flur(x, y) > z) {
         if ((over += d / n) > REACH) return false;
       } else over = 0;
     }
@@ -24,15 +24,38 @@ FN.schuss = (() => {
      sonst lüde sie sich im Dauerfeuer nebenbei */
   const lade = e => {
     const W = e.w[e.i], K = W && WP[W.k];
-    if (!W || e.rel > 0 || W.m >= K.mag || e.hal === 1 || e.down) return;
+    if (!K || e.rel > 0 || W.m >= K.mag || e.hal === 1 || e.down) return;
     e.rel = K.rel + (K.einzeln ? Math.max(0, e.cd) : 0);
     melde('laedt', e);
   };
+  /* Schild oder Verband: Benutzen dauert, Treffer brechen es nicht ab, ein Waffenwechsel schon */
+  function heile(e, K) {
+    if (e[K.was] >= K.bis) {
+      melde('voll', e, K);
+      return;
+    }
+    e.rel = K.zeit;
+    melde('heilt', e, K);
+  }
+  function geheilt(e, W, K) {
+    if (!FN.g.on) e[K.was] = Math.min(K.bis, e[K.was] + K.gibt);
+    if (--W.m <= 0) {
+      // aufgebraucht: zurück zur ersten Waffe
+      e.w[e.i] = null;
+      const i = e.w.findIndex(w => w && WP[w.k]);
+      if (i >= 0) wechsle(e, i);
+    }
+    melde('geheilt', e, K);
+  }
   /* Fertig geladen: ein ganzes Magazin oder eine Patrone, dann folgt gleich die nächste */
   const geladen = e => {
     const W = e.w[e.i], K = W && WP[W.k], rest = e.rel;
     e.rel = 0;
     if (!W) return;
+    if (!K) {
+      geheilt(e, W, HEIL[W.k]);
+      return;
+    }
     W.m = K.einzeln ? Math.min(K.mag, W.m + 1) : K.mag;
     if (!K.einzeln) return;
     melde('patrone', e);
@@ -77,14 +100,14 @@ FN.schuss = (() => {
   const grenzen = K => [
     K.p ? K.spr * STREU.ziel * STREU.duck * STREU.steht : 0, K.spr * (1 + STREU.mehr) * STREU.luft,
   ];
-  const bruch = o => {
-    del(FN.g.I, o);
-    melde('br', o);
-  };
   function shoot(e) {
     const { g } = FN;
     const W = e.w[e.i], K = W && WP[W.k];
-    if (!W || W.m <= 0 || e.down || e.dead || voll(e) || e.cd > 0 || (e.rel > 0 && !K.einzeln)) return;
+    if (!W || W.m <= 0 || e.down || e.dead || voll(e) || e.cd > 0 || (e.rel > 0 && !(K && K.einzeln))) return;
+    if (!K) {
+      heile(e, HEIL[W.k]);
+      return;
+    }
     e.rel = 0; // ein Schuss unterbricht das Laden einzelner Patronen
     // eine Kugel landet irgendwo in der Streuung, das Muster der Schrotflinte füllt sie ganz aus
     const q = streuung(e) * (K.p ? 1 : Math.sqrt(Math.random())), w = rnd(0, TAU);
@@ -141,29 +164,6 @@ FN.schuss = (() => {
     const [ab, bis] = b.w.weit;
     return b.d * lerp(1, bis, clamp((1 - b.l / b.w.rng - ab) / (1 - ab), 0, 1));
   };
-  function wall(e) {
-    if (e.wood < 10 || e.bcd > 0 || e.down) return false;
-    const [x, y] = off(e.x, e.y, e.a, 50);
-    if (
-      !inside(x, y, 0.97) ||
-      wet(x, y) ||
-      at(x, y).some(o => o.t !== 'tree' && o.t !== 'rock' && o.t !== 'wall' && hitBox(o, x, y, 10))
-    )
-      return false;
-    e.wood -= 10;
-    e.bcd = 0.22;
-    wand({ id: FN.g.nr++, x, y, a: e.a });
-    return true;
-  }
-  const wand = q => {
-    const { g } = FN;
-    const o = { t: 'wall', r: 44, hp: 120, z: 0.2, ...q };
-    g.I.ob.push(o);
-    join(g.I, o);
-    melde('wa', o);
-  };
-  /* Neue Runde auf der Insel I: Flugroute und erster Kreis. Alles auf der Insel bekommt eine Nummer, damit Server und
-     Browser dasselbe meinen. */
   const dick = (e, b, schmal) => (e.boss ? 33 : schmal ? 15 : 19) + (b.gross ? 6 : 0);
   /* Kugeln fliegen in kleinen Schritten: erst Figuren, dann Hindernisse, dann Gelände */
   function kugeln(dt) {
@@ -202,17 +202,14 @@ FN.schuss = (() => {
           }
         }
         if (b.dead) break;
-        const o = at(b.x, b.y).find(o => R.haelt(o, b.x, b.y, b.z));
-        if (o) {
-          b.dead = 1;
+        const o = at(b.x, b.y).find(o => R.haelt(o, b.x, b.y, b.z)) || R.erde(b, v / n);
+        if (!o) continue;
+        b.dead = 1;
+        if (o === true) melde('erde', b);
+        else {
           o.z = 0.1;
           melde('prallt', b, o);
-          if (o.t === 'wall' && (o.hp -= wucht(b)) <= 0 && !g.on) bruch(o);
-          break;
-        }
-        if (R.erde(b, v / n)) {
-          b.dead = 1;
-          melde('erde', b);
+          if (gebaut(o) && (o.hp -= wucht(b)) <= 0 && !g.on) bruch(o);
         }
       }
     }
@@ -226,7 +223,6 @@ FN.schuss = (() => {
     return [a[1], a[2], a[3]];
   };
   return {
-    sicht2, lade, geladen, griff, wechsle, streuung, grenzen, bruch, shoot, feuer, salve, wucht, wall, wand, dick,
-    kugeln,
+    sicht2, lade, geladen, griff, wechsle, streuung, grenzen, shoot, heile, feuer, salve, wucht, dick, kugeln,
   };
 })();

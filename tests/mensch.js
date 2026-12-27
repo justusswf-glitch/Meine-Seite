@@ -17,7 +17,7 @@ function knopf(r, a, daten = {}) {
 /* ---------- Letzte Insel ---------- */
 const fn = (() => {
   const FIGUR = [
-    'x', 'y', 'z', 'vz', 'a', 'pt', 'hp', 'sh', 'wood', 'k', 'i', 'cd', 'rel', 'hal', 'puste', 'air', 'grace', 'place',
+    'x', 'y', 'z', 'vz', 'a', 'pt', 'hp', 'sh', 'wood', 'k', 'i', 'cd', 'rel', 'hal', 'puste', 'air', 'grace', 'place', 'zs',
     'dead', 'down', 'wait', 'crown', 'tm',
   ];
   const KUGEL = ['x', 'y', 'z', 'vx', 'vy', 'vz'], STURM = ['x', 'y', 'r', 'nx', 'ny', 'nr', 'ph', 'wait', 'sh'];
@@ -32,7 +32,7 @@ const fn = (() => {
       g.men.map(e => [nimm({ ...FLACH, ...e }, FIGUR), e.w.map(w => nimm(w, ['k', 'r', 'm']))]),
       g.bul.map(b => nimm({ ...FLACH, ...b }, KUGEL)),
       I.items.map(o => nimm(o, ['id', 'x', 'y', 'k', 'r'])),
-      I.ob.map(o => [o.id, o.hp]),
+      I.ob.map(o => [o.id, o.hp, o.z0]),
       I.chests.map(c => !!c.open),
       g.teams.map(t => [t.aus, t.place]),
     ];
@@ -40,7 +40,7 @@ const fn = (() => {
 
   /* Ein Mensch, der immer gleich spielt: abspringen, laufen, zielen, schießen, bauen, sprinten, ducken, rutschen */
   function steuere(r, saat, d3, maus) {
-    let s = saat, halten = 0, mx = 500, my = 300, tasten = [], ab = false;
+    let s = saat, halten = 0, mx = 500, my = 300, tasten = [], ab = false, bau;
     const { spiel: G, ST } = r,
       wurf = () => (s = (s * 16807) % 2147483647) / 2147483647;
     const maustaste = (button, buttons) => ({
@@ -75,10 +75,11 @@ const fn = (() => {
       if (maus && i % 127 === 40) G.up(mx, my, maustaste(2, 0));
       if (!maus && i % 53 === 0) taste('Space');
       if (!maus && i % 53 === 20) ST.keys.delete('Space');
-      if (i % 97 === 0) G.key('KeyQ');
+      if (i % 97 === 0) taste((bau = ['KeyQ', 'KeyX', 'KeyV'][Math.floor(wurf() * 3)]));
+      if (i % 97 === 45) ST.keys.delete(bau);
       if (i % 151 === 0) G.key('KeyE');
       if (i % 173 === 0) G.key('KeyR');
-      if (i % 211 === 0) G.key('Digit' + (1 + Math.floor(wurf() * 3)));
+      if (i % 211 === 0) G.key('Digit' + (1 + Math.floor(wurf() * 5)));
       if (i % 131 === 0) G.wheel(wurf() < 0.5 ? 1 : -1);
       if (i % 200 === 20) taste('ShiftLeft');
       if (i % 200 === 150) ST.keys.delete('ShiftLeft');

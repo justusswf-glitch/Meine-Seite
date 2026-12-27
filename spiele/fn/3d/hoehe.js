@@ -5,9 +5,10 @@
    z ist wie in 2D die Höhe der Füße in Stufen, vz die Geschwindigkeit nach oben in Stufen je Sekunde. Eine Stufe ist im
    Bild STUFE Einheiten hoch. */
 FN.hoehe = (() => {
-  const { LV, GANG, STUFE, WP } = FN.werte;
+  const { LV, GANG, STUFE, WP, STOCK } = FN.werte;
   const { H, inPoly, wet, at, hitBox, inside, polar } = FN.gelaende;
   const { melde, hurt } = FN.leute;
+  const { gebaut, platte, flaeche } = FN.bauen;
   const { shove, gleiten, fallSchaden, kehrt, zieh, haltung, schwung, hinauf, tritt } = FN.bewegung;
   const { dick, wucht } = FN.schuss;
 
@@ -19,7 +20,9 @@ FN.hoehe = (() => {
     KLETTER = 3.2,
     KOPF = 0.78,
     KOPFX = 1.5,
-    RS = 8;
+    RS = 8,
+    NIEDRIG = 0.7, // so viel Platz braucht man unter einer gebauten Platte, den Kopf zieht man ein
+    DICK = { rampe: 0.3, boden: 0.2 };
   // Flughöhe, freier Fall, Schirm, Schirm geht auf, längste Zeit in der Luft
   const FLUGZ = 20,
     FREI = 6,
@@ -35,19 +38,20 @@ FN.hoehe = (() => {
   const HB = { heu: 0.5, kiste: 0.45, cont: 1, holz: 0.55, zelt: 0.85, burg: 2.2, thron: 1.2 },
     STEH = { heu: 1, cont: 1, rock: 1, well: 1 };
   const HR = { tower: 4.5, pfeiler: 2.5, mill: 3.2, leucht: 6, mann: 1.1, well: 0.4, fire: 0.35, lava: 0.25 };
-  /* Unterkante u, Oberkante o, Kugelkante k (Baumkrone und Dach lassen Kugeln durch), steh: man kann oben stehen */
-  function mass(o) {
+  /* Unterkante u, Oberkante o, Kugelkante k (Baumkrone und Dach lassen Kugeln durch), steh: man kann oben stehen. Bei
+     einer Rampe hängt das von der Stelle (x, y) ab */
+  function mass(o, x, y) {
+    if (o.t === 'rampe') {
+      const z = flaeche(o, x, y);
+      return { u: z - DICK.rampe, o: z, k: z, steh: true };
+    }
     if (o.m3) return o.m3;
+    if (gebaut(o)) {
+      const oben = o.t === 'wall' ? o.z0 + STOCK : flaeche(o), u = o.t === 'wall' ? o.z0 : oben - DICK.boden;
+      return (o.m3 = { u, o: oben, k: oben, steh: o.t !== 'wall' });
+    }
     let u = H(o.x, o.y), h = 1.5, k = 0;
-    if (o.t === 'wall') {
-      const c = Math.cos(o.a),
-        s = Math.sin(o.a),
-        a = H(o.x - s * 40, o.y + c * 40),
-        b = H(o.x + s * 40, o.y - c * 40),
-        lo = Math.min(u, a, b);
-      h = 1.9 + Math.max(u, a, b) - lo;
-      u = lo;
-    } else if (o.t === 'tree') {
+    if (o.t === 'tree') {
       h = 4;
       k = 1.3;
     } else if (o.t === 'rock') h = clamp((o.r * 1.3) / STUFE, 0.35, 0.7);
@@ -82,20 +86,33 @@ FN.hoehe = (() => {
       const h = H(x, y);
       return Math.max(wet(x, y) ? h - SEE : h, steg(x, y));
     };
-  /* Oberfläche bei (x, y): Gelände oder die Oberseite von etwas, worauf man stehen kann */
-  function oben(x, y, r = RS) {
+  /* Oberfläche bei (x, y): Gelände oder die Oberseite von etwas, worauf man stehen kann. Unter gebauten Platten, die
+     über der Höhe kopf hängen, geht man durch */
+  function oben(x, y, r = RS, kopf = 99) {
     let b = grund(x, y);
     for (const o of at(x, y)) {
-      const m = mass(o);
-      if (m.steh && m.o > b && hitBox(o, x, y, r)) b = m.o;
+      const m = mass(o, x, y), p = platte(o);
+      if (m.steh && m.o > b && !(p && m.u >= kopf) && hitBox(o, x, y, p ? 0 : r)) b = m.o;
     }
     return b;
+  }
+  // Oberkante des Kopfes, wenn man sich klein macht. Der König passt gerade unter eine Decke
+  const kopf = e => e.z + (e.boss ? 1.85 : Math.min(hoehe(e), NIEDRIG));
+  /* Die unterste gebaute Platte über den Füßen in Höhe z, die tiefer als z + k hängt */
+  function decke(x, y, z, k) {
+    let d = null;
+    for (const o of at(x, y)) {
+      if (!platte(o) || !hitBox(o, x, y, 0)) continue;
+      const m = mass(o, x, y);
+      if (m.o > z + STEP && m.u < z + k && (!d || m.u < mass(d, x, y).u)) d = o;
+    }
+    return d;
   }
   /* Was die Füße in Höhe z trägt: wie oben, aber nur, was nicht mehr als eine kleine Stufe über den Füßen liegt */
   function boden(x, y, z) {
     let b = grund(x, y);
     for (const o of at(x, y)) {
-      const m = mass(o);
+      const m = mass(o, x, y);
       if (m.steh && m.o > b && m.o <= z + STEP + 0.01 && hitBox(o, x, y, RS)) b = m.o;
     }
     return b;
@@ -104,15 +121,13 @@ FN.hoehe = (() => {
 
   /* ---------- Laufen, Springen, Fallen ---------- */
   // jung: nur für die Prüfung auf dem Server, dort zählen eben erst gebaute Wände noch nicht
-  const sperrt = (e, o) => !(o.ab > e.jung) && fest(e, mass(o)),
+  const sperrt = (e, o) => !(o.ab > e.jung) && !platte(o) && fest(e, mass(o)) && !(gebaut(o) && o.z0 >= kopf(e)),
     shove3 = e => shove(e, sperrt);
   /* So tief steckt eine Figur mit Radius R an (x, y) in Hindernis o. Unter 0: daneben */
   function tiefe(o, x, y, R) {
     const dx = x - o.x, dy = y - o.y;
     if (o.w) return Math.min(o.w / 2 + R - Math.abs(dx), o.h / 2 + R - Math.abs(dy));
-    if (o.t !== 'wall') return o.r + R - Math.hypot(dx, dy);
-    const c = Math.cos(o.a), s = Math.sin(o.a);
-    return Math.min(8 + R - Math.abs(dx * c + dy * s), 44 + R - Math.abs(dy * c - dx * s));
+    return o.r + R - Math.hypot(dx, dy);
   }
   /* So tief steckte die Figur an (x, y) im schlimmsten Hindernis: 0 heißt, dort ist Platz. (Wie weit shove3 schiebt,
      sagt das nicht: zwei Wände können sich aufheben.) */
@@ -130,11 +145,11 @@ FN.hoehe = (() => {
      ohne: gebaute Wände zählen nicht */
   function quer3(e, x, y, u, v, ohne) {
     const s = drin3(e, x, y, 17), n = Math.ceil(Math.hypot(u - x, v - y) / 8);
-    if (s.some(o => o.t !== 'wall' && !mass(o).steh)) return false;
+    if (s.some(o => !gebaut(o) && !mass(o).steh)) return false;
     for (let i = 1; i <= n; i++)
       if (
         drin3(e, x + ((u - x) * i) / n, y + ((v - y) * i) / n, 17).some(
-          o => !mass(o).steh && !s.includes(o) && !(ohne && o.t === 'wall')
+          o => !mass(o).steh && !s.includes(o) && !(ohne && gebaut(o))
         )
       )
         return true;
@@ -149,13 +164,13 @@ FN.hoehe = (() => {
   function platz3(e, x, y) {
     for (let k = 0; k < 4 && shove3(e); k++);
     if (tief3(e, e.x, e.y) <= 0.5 && !quer3(e, x, y, e.x, e.y)) return true;
-    const mitten = drin3(e, x, y, 17).some(o => o.t !== 'wall'),
-      gebaut = drin3(e, x, y, 0.5).some(o => o.t === 'wall');
-    for (let w = 0; w < (gebaut ? 2 : 3); w++)
-      for (let r = 4; r <= (gebaut && !mitten ? 48 : 120); r += 4)
+    const mitten = drin3(e, x, y, 17).some(o => !gebaut(o)),
+      wand = drin3(e, x, y, 0.5).some(gebaut);
+    for (let w = 0; w < (wand ? 2 : 3); w++)
+      for (let r = 4; r <= (wand && !mitten ? 48 : 120); r += 4)
         for (let i = 0; i < 16; i++) {
           const a = (i / 16) * TAU, u = x + Math.cos(a) * r, v = y + Math.sin(a) * r;
-          if (tief3(e, u, v) <= 0.5 && oben(u, v) <= e.z + STEP && (w > 1 || !quer3(e, x, y, u, v, w))) {
+          if (tief3(e, u, v) <= 0.5 && oben(u, v, RS, kopf(e)) <= e.z + STEP && (w > 1 || !quer3(e, x, y, u, v, w))) {
             e.x = u;
             e.y = v;
             return true;
@@ -186,11 +201,16 @@ FN.hoehe = (() => {
     return b;
   }
   /* Platz zum Stehen oben, in Höhe h, bei (x, y) oder dicht daneben, wenn dort etwas im Weg ist. Der Weg dorthin muss
-     frei sein. Sonst null: Eine Wand an der Kante schöbe die Figur gleich wieder hinunter */
+     frei sein, auch über dem Kopf. Sonst null: Eine Wand an der Kante schöbe die Figur gleich wieder hinunter */
   const obenfrei = (e, x, y, h) => {
     const q = { x, y, z: h, boss: e.boss };
     for (let k = 0; k < 4 && shove3(q); k++);
-    const frei = tief3(q, q.x, q.y) <= ENG && boden(q.x, q.y, h) > h - 0.01 && !quer3(q, e.x, e.y, q.x, q.y);
+    const frei =
+      tief3(q, q.x, q.y) <= ENG &&
+      boden(q.x, q.y, h) > h - STEP && // auf einer Rampe liegt es daneben etwas tiefer
+      !quer3(q, e.x, e.y, q.x, q.y) &&
+      !decke(q.x, q.y, h, NIEDRIG) &&
+      !decke(e.x, e.y, e.z, h - e.z + NIEDRIG);
     return frei ? q : null;
   };
   const neu3 = e => {
@@ -208,9 +228,15 @@ FN.hoehe = (() => {
       e.z = e.zh = b;
       e.vz = e.lz = 0;
     } else {
-      const v0 = e.vz;
+      const v0 = e.vz, z0 = e.z;
       e.vz = Math.max(-FALL, v0 - GRAV * dt);
       e.z += ((v0 + e.vz) / 2) * dt;
+      // den Kopf an einer Platte gestoßen
+      const d = e.vz > 0 && decke(e.x, e.y, z0, e.z - z0 + NIEDRIG);
+      if (d) {
+        e.z = Math.max(z0, mass(d, e.x, e.y).u - NIEDRIG);
+        e.vz = 0;
+      }
       e.zh = Math.max(e.zh ?? e.z, e.z); // zh: der höchste Punkt seit dem letzten Halt, lz: Zeit seitdem
       if (e.z <= b) {
         const s = FN.g.on ? 0 : fallSchaden(e.zh - b);
@@ -267,7 +293,7 @@ FN.hoehe = (() => {
     }
     const [dx, dy] = schwung(e, mx, my, v, dt), s = Math.hypot(dx, dy);
     if (s) {
-      const px = e.x, py = e.y, R = e.boss ? 26 : 15, h = oben(px + dx, py + dy, R - 1);
+      const px = e.x, py = e.y, R = e.boss ? 26 : 15, h = oben(px + dx, py + dy, R - 1, kopf(e));
       if (h > e.z + STEP) {
         // ganz hinauf, nicht an der Kante hängen
         const ux = dx / s,
@@ -291,13 +317,14 @@ FN.hoehe = (() => {
           e.gr = false;
           e.vz = 0;
           return null;
-        } else if (oben(px + dx, py, R - 1) <= e.z + STEP) e.x = px + dx;
-        else if (oben(px, py + dy, R - 1) <= e.z + STEP) e.y = py + dy;
+        } else if (oben(px + dx, py, R - 1, kopf(e)) <= e.z + STEP) e.x = px + dx;
+        else if (oben(px, py + dy, R - 1, kopf(e)) <= e.z + STEP) e.y = py + dy;
+        else bump = decke(px + dx, py + dy, e.z, kopf(e) - e.z);
       } else {
         e.x = px + dx;
         e.y = py + dy;
       }
-      bump = raus3(e, px, py, s);
+      bump = raus3(e, px, py, s) || bump;
       const q = Math.hypot(e.x - px, e.y - py);
       e.slow = q < s * 0.35;
       if (e.gr) tritt(e, q);
@@ -364,15 +391,16 @@ FN.hoehe = (() => {
   /* ---------- Sicht und Schüsse ---------- */
   /* Freie Linie von den Augen von a zur Brust von b: Gelände, Wände und Häuser versperren sie, Bäume nicht */
   function sicht3(a, b) {
-    const d = dist(a, b), n = Math.max(1, Math.ceil(d / 22)), z0 = a.z + auge(a), z1 = b.z + hoehe(b) * 0.6;
+    const d = dist(a, b), z0 = a.z + auge(a), z1 = b.z + hoehe(b) * 0.6,
+      n = Math.ceil(Math.max(1, d / 22, Math.abs(z1 - z0) / 0.2)); // auch steil nach unten keine Platte auslassen
     for (let i = 1; i < n; i++) {
       const u = i / n, x = lerp(a.x, b.x, u), y = lerp(a.y, b.y, u), z = lerp(z0, z1, u);
       if (H(x, y) > z) return false;
       for (const o of at(x, y)) {
         if (o.t === 'tree') continue;
-        const m = mass(o);
-        // 5: Wände sind dünner als ein Prüfschritt
-        if (z < m.k && z >= m.u - 0.05 && hitBox(o, x, y, 5)) return false;
+        const m = mass(o, x, y);
+        // 5 und 0.3: Wände und Rampen sind dünner als ein Prüfschritt
+        if (z < m.k && z >= m.u - (o.t === 'rampe' ? 0.3 : 0.05) && hitBox(o, x, y, 5)) return false;
       }
     }
     return true;
@@ -424,6 +452,23 @@ FN.hoehe = (() => {
   /* Die Fassung mit Höhe für FN.g.raum. Was die Teile tun, steht bei der flachen Fassung in runde.js */
   const hoch = {
     oben,
+    boden,
+    /* ---------- Bauen ---------- */
+    halt(x, y) {
+      let b = Math.max(wet(x, y) ? -9 : H(x, y), steg(x, y));
+      for (const o of at(x, y)) if (!gebaut(o) && mass(o).steh && hitBox(o, x, y, 0)) b = Math.max(b, mass(o).o);
+      return b;
+    },
+    stoert: (o, z0, z1) => mass(o).u < z1 && mass(o).o > z0,
+    // steckt e in einer neuen Platte, steht e gleich darauf
+    heben(e) {
+      const d = decke(e.x, e.y, e.z, NIEDRIG);
+      if (!d) return;
+      e.z = e.zh = mass(d, e.x, e.y).o;
+      e.vz = e.lz = 0;
+      e.gr = true;
+      e.kl = null;
+    },
     /* ---------- Bewegung ---------- */
     geh: walk3,
     // über ein niedriges Hindernis, das ihn aufhält, und im Kampf ab und zu
@@ -431,14 +476,14 @@ FN.hoehe = (() => {
       const k = e.klemm, b = e.b;
       return (
         e.gr &&
-        ((k && !mass(k).steh && mass(k).o - e.z <= 0.7) ||
+        ((k && !mass(k, e.x, e.y).steh && mass(k).o - e.z <= 0.7) ||
           (b.goT === 'fight' && b.tg && Math.random() < dt * [0.18, 0.4, 0.7][LV.indexOf(FN.g.lv)]))
       );
     },
     landen: landen3,
     inDerLuft: e => e.z - boden(e.x, e.y, e.z) > 0.2,
     tief: (e, o) => e.z < mass(o).o + 0.3,
-    kante: e => oben(e.x, e.y) > e.z + STEP,
+    kante: e => oben(e.x, e.y, RS, kopf(e)) > e.z + STEP,
     heraus: (e, px, py) => raus3(e, px, py, 10),
     /* ---------- Schüsse ---------- */
     sicht: sicht3,
@@ -458,7 +503,7 @@ FN.hoehe = (() => {
       e.pt = (e.pt || 0) + clamp(p - (e.pt || 0), -m, m);
     },
     haelt(o, x, y, z) {
-      const m = mass(o);
+      const m = mass(o, x, y);
       return z < m.k && z >= m.u - 0.05 && hitBox(o, x, y, 1);
     },
     imBoden: (x, y, z) => H(x, y) > z,
@@ -474,6 +519,6 @@ FN.hoehe = (() => {
   };
   return {
     GRAV, JV, FALL, STEP, KLETTER, RS, FLUGZ, FREI, SCHIRM, OFFEN, LUFTMAX, STEG, grund, hoehe, mund, auge, mass, oben,
-    boden, fest, tief3, drin3, quer3, platz3, dach3, walk3, ab3, gleiten3, landen3, raum: hoch,
+    boden, decke, kopf, fest, tief3, drin3, quer3, platz3, dach3, walk3, ab3, gleiten3, landen3, raum: hoch,
   };
 })();

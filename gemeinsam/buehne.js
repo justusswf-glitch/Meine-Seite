@@ -164,7 +164,7 @@ function inputs() {
       return;
     }
     if (ST.mode !== 'play') return;
-    if (/^(Arrow|Space|Shift|Key[WASDQERFC]|Digit|Tab)/.test(e.code) && e.code !== 'Tab') {
+    if (/^(Arrow|Space|Shift|Key[WASDQERFCXV]|Digit|Tab)/.test(e.code) && e.code !== 'Tab') {
       e.preventDefault();
       if (!e.repeat) {
         ST.keys.add(e.code);

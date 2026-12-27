@@ -8,7 +8,7 @@ FN.spiel3 = (() => {
   const { say, ortschaft, hud } = FN.anzeige;
   const { funken } = FN.effekte;
   const {
-    beginn, fliegen, gelandet, eilig, helfen, bewegt, nehmen, begleiten, ausklang, drumherum,
+    beginn, fliegen, gelandet, eilig, helfen, bewegt, nehmen, baue, begleiten, ausklang, drumherum,
   } = FN.schritt;
   const { K, kamera3, zielen } = FN.kamera;
   const { bild3 } = FN.szene;
@@ -76,6 +76,7 @@ FN.spiel3 = (() => {
       zielen(dt);
       if (feuert) shoot(p);
       EIN.klick = false;
+      baue(p, dt, K.yaw, K.pt);
       nehmen(p, dt);
     } else if (g.mode === 'seh') begleiten();
     else if (ausklang(dt)) return;

@@ -5,7 +5,7 @@ FN.insel = (() => {
   const { BI, CELL } = FN.werte;
   const { path, polar, off, join, blob, merke, hill, BERG, FELS, huegel, nass, high, cell, NONE } = FN.gelaende;
   const { turn } = FN.bewegung;
-  const { loot } = FN.beute;
+  const { loot, heil } = FN.beute;
 
   function island() {
     const p = [...Array(7)].map(() => rnd(0, 9)),
@@ -652,7 +652,7 @@ FN.insel = (() => {
         for (let i = 0, n = 0; i < 60 && n < 3; i++) {
           const [x, y] = off(q.x, q.y, rnd(0, TAU), rnd(40, q.R * 0.8));
           if (free(x, y, 20) && flat(x, y, 18)) {
-            I.items.push({ x, y, z: 0, ...[{ k: 'w', w: loot(0, 1) }, { k: 'sh' }, { k: 'wd' }][n] });
+            I.items.push({ x, y, z: 0, ...[{ k: 'w', w: loot(0, 1) }, heil('klein'), { k: 'wd' }][n] });
             n++;
           }
         }

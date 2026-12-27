@@ -2,11 +2,11 @@
 /* „Letzte Insel“: Ablauf im Browser. Start und Ende, Kamera und Zielen in 2D, Knöpfe und Eingabe. Trägt das Spiel
    als GAMES.fn ein. Der gemeinsame Teil eines Schritts steht in schritt.js, für 3D legt sich 3d/start.js davor. */
 FN.spiel = (() => {
-  const { LV, modus, COL, WP, ALLE, TEAM, GANG } = FN.werte;
+  const { LV, modus, mitBau, COL, WP, BAU, ALLE, TEAM, GANG } = FN.werte;
   const { person, team, freund, fuehrer, auge } = FN.leute;
   const { gleiten, landen, takt, walk, gang, turn, weich, nach } = FN.bewegung;
   const { tausch } = FN.beute;
-  const { lade, wall, shoot, wechsle } = FN.schuss;
+  const { lade, shoot, wechsle } = FN.schuss;
   const { island } = FN.insel;
   const { flach, runde, aufstellen } = FN.runde;
   const { hush, sfx, leer, A, ambient } = FN.klang;
@@ -18,7 +18,7 @@ FN.spiel = (() => {
   const { beitritt, los } = FN.online;
   const { takt: rueck, lage } = FN.rueckstoss;
   const {
-    beginn, richtung, fliegen, springen, gelandet, eilig, retten, helfen, bewegt, nehmen, begleiten, ausklang,
+    beginn, richtung, fliegen, springen, gelandet, eilig, retten, helfen, bewegt, nehmen, baue, begleiten, ausklang,
     drumherum,
   } = FN.schritt;
 
@@ -75,7 +75,7 @@ FN.spiel = (() => {
     if (d) {
       if (!beitritt(d, spiel)) return false;
     } else {
-      runde(island(), LV[S.lvl.fn]);
+      runde(island(), LV[S.lvl.fn], mitBau());
       const { g } = FN;
       g.tg = modus();
       g.p = person('Du', COL[0], { mensch: true });
@@ -100,8 +100,8 @@ FN.spiel = (() => {
 
   const auto = () => {
     const { g } = FN;
-    const W = g.p.w[g.p.i];
-    let b = null, bd = W ? Math.min(WP[W.k].rng, (Math.max(FN.w, FN.h) / FN.sc) * 0.62) : 0;
+    const W = g.p.w[g.p.i], K = W && WP[W.k];
+    let b = null, bd = K ? Math.min(K.rng, (Math.max(FN.w, FN.h) / FN.sc) * 0.62) : 0;
     for (const e of g.men)
       if (e !== g.p && !e.dead && !e.wait && !(e.air > 0) && !freund(e, g.p)) {
         const d = dist(e, g.p) * (e.down ? 1.5 : 1);
@@ -129,11 +129,6 @@ FN.spiel = (() => {
     if (g.on) Netz.sag(['i', i]);
     wechsle(g.p, i);
   }
-  const bauen = () => {
-    const { g } = FN, p = g.p;
-    if (!g.on) wall(p);
-    else if (p.wood >= 10) Netz.sag(['w', ...g.raum.ort(p).slice(0, 4)]); // ohne die Neigung in 3D
-  };
   flach.ab = (p, x, y) => {
     p.x = x;
     p.y = y;
@@ -181,11 +176,12 @@ FN.spiel = (() => {
       else if (p.mv) p.a = turn(p.a, Math.atan2(m.y, m.x), dt * 10);
       if (feuert) shoot(p);
       klick = false;
+      baue(p, dt);
       nehmen(p, dt);
       // wer zielt, sieht weiter, mit Zielfernrohr noch weiter
       const maus = mouse.on && !ST.touch,
         W = p.w[p.i],
-        F = p.zielt ? (W && WP[W.k].fov ? 0.55 : 0.36) : 0.16;
+        F = p.zielt ? (W && WP[W.k] && WP[W.k].fov ? 0.55 : 0.36) : 0.16;
       kamera(
         p.x + (maus ? ((mouse.x - w / 2) * F) / sc : Math.cos(p.a) * F * 160),
         p.y + (maus ? ((mouse.y - h / 2) * F) / sc : Math.sin(p.a) * F * 160),
@@ -250,6 +246,15 @@ FN.spiel = (() => {
         `<button id="${id}" class="f3k fnk" data-hud="${a}" aria-label="${n}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg></button>`
     )
     .join('');
+  /* Bauknöpfe: halten baut beim Laufen weiter */
+  const BILD = { wall: 'M3 4h18v16H3zM3 9h18M3 15h18M9 4v5M15 9v6M9 15v5', rampe: 'M3 20h18V4zM9 20v-5M15 20v-11', boden: 'M2 15l7-6h13l-7 6zM2 15v3h13v-3M22 9v3l-7 6' },
+    BAUKNOPF = () =>
+      Object.entries(BAU)
+        .map(
+          ([t, { n, taste }]) =>
+            `<button data-hold="${t}" aria-label="${n} bauen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${BILD[t]}"/></svg>${ST.touch ? '' : `<kbd>${taste}</kbd>`}</button>`
+        )
+        .join('');
   /* Welche Maustasten sind unten? Kommt die zweite dazu, meldet der Browser nur eine Bewegung */
   const tasten = e => {
     const f = !!(e.buttons & 1);
@@ -287,25 +292,26 @@ FN.spiel = (() => {
       if (FN.g) funken(dt);
     },
     menu() {
-      const r = S.rec.fn, M = modus(), F = S.fnF !== false;
+      const r = S.rec.fn, M = modus(), F = S.fnF !== false, B = mitBau();
       return `<div class="box title"><h2>Letzte Insel</h2><p>${ALLE} springen ab, ein Team bleibt übrig. Spiel allein, im Duo, Trio oder Squad. Fünf Landschaften mit Bergen, Flüssen und Seen, Truhen, Holz und ein Sturm. In der Königsburg wartet RxttenKoenig. Wer ihn besiegt, bekommt die beste Beute der Insel.</p>${seg(
         'Schwierigkeit',
         LV.map(l => l.n),
         S.lvl.fn
-      )}<div class="seg" role="group" aria-label="Teamgröße">${TEAM.map((n, i) => `<button data-act="fnm" data-m="${i + 1}" aria-pressed="${i + 1 === M}">${n}</button>`).join('')}</div>${M > 1 ? `<button class="tog" data-act="fnf" aria-pressed="${F}">Team mit Computern auffüllen <b>${F ? 'Ja' : 'Nein'}</b></button><p class="keys"><span>Gegnerteams sind immer voll besetzt</span></p>` : ''}<button class="btn big" data-act="start">Spielen</button>${Netz.knopf('fn')}${r && r.best ? `<p class="rec">Bester Platz: ${r.best}, Siege: ${r.wins}${r.boss ? `, RxttenKoenig besiegt: ${r.boss}` : ''}</p>` : ''}${ST.touch ? '<p class="keys"><span>Links laufen, rechts halten zum Feuern, dazu Knöpfe für Sprint, Ducken und Zielen</span></p>' : hint([['WASD', 'laufen'], ['Umschalt', 'sprinten'], ['C', 'ducken, im Sprint rutschen'], ['Maus', 'umsehen und feuern'], ['Rechte Taste', 'genau zielen'], ['Q', 'Wand bauen'], ['E', 'nehmen, aufhelfen'], ['M', 'Karte'], ['1–3', 'Waffe']])}</div>`;
+      )}<div class="seg" role="group" aria-label="Bauen">${['Mit Bauen', 'Ohne Bauen'].map((n, i) => `<button data-act="fnb" data-b="${i}" aria-pressed="${B === !i}">${n}</button>`).join('')}</div>${B ? '' : '<p class="keys"><span>Dafür haben alle 50 Zusatzschild, er lädt sich von selbst wieder auf</span></p>'}<div class="seg" role="group" aria-label="Teamgröße">${TEAM.map((n, i) => `<button data-act="fnm" data-m="${i + 1}" aria-pressed="${i + 1 === M}">${n}</button>`).join('')}</div>${M > 1 ? `<button class="tog" data-act="fnf" aria-pressed="${F}">Team mit Computern auffüllen <b>${F ? 'Ja' : 'Nein'}</b></button><p class="keys"><span>Gegnerteams sind immer voll besetzt</span></p>` : ''}<button class="btn big" data-act="start">Spielen</button>${Netz.knopf('fn')}${r && r.best ? `<p class="rec">Bester Platz: ${r.best}, Siege: ${r.wins}${r.boss ? `, RxttenKoenig besiegt: ${r.boss}` : ''}</p>` : ''}${ST.touch ? '<p class="keys"><span>Links laufen, rechts halten zum Feuern, dazu Knöpfe für Sprint, Ducken, Zielen und Bauen</span></p>' : hint([['WASD', 'laufen'], ['Umschalt', 'sprinten'], ['C', 'ducken, im Sprint rutschen'], ['Maus', 'umsehen und feuern'], ['Rechte Taste', 'genau zielen'], ...(B ? [['Q X V', 'Wand, Rampe, Boden']] : []), ['E', 'nehmen, aufhelfen'], ['M', 'Karte'], ['1–5', 'Waffen und Heilung']])}</div>`;
     },
     hud: () =>
-      `<div class="tl"><div class="bars"><div id="fnSh" class="sh"><i></i><b id="fnShN">0</b></div><div id="fnHp" class="hp"><i></i><b id="fnHpN">100</b></div><div id="fnAd" class="ad weg" aria-hidden="true"><i></i></div></div><div id="fnTeam" class="team"></div><div id="fnFeed" aria-live="polite"></div></div><div class="tr"><button class="kbtn" data-hud="map" aria-label="Große Karte"><canvas id="fnMap"></canvas>${ST.touch ? '' : '<kbd>M</kbd>'}</button><div class="cnt"><span><svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0-.01 0zM3 22c0-5 4-8 9-8s9 3 9 8z"/></svg><b id="fnN">30</b></span><span><svg viewBox="0 0 24 24"><path d="M12 1v6M12 17v6M1 12h6M17 12h6M12 5a7 7 0 1 0 .01 0z" fill="none" stroke="currentColor" stroke-width="3"/></svg><b id="fnK">0</b></span></div><div id="fnT"></div><div id="fnLoc"></div></div><div id="fnBoss" hidden><b>RxttenKoenig</b><div><i></i><u></u></div></div><div id="fnMsg" class="msg" aria-live="polite"></div><button id="fnSwap" class="swap" data-hud="swap" hidden></button><button id="fnSeh" class="swap" data-hud="seh" hidden></button><button id="fnHilf" class="swap hilf" data-hold="hilf" hidden>Aufhelfen${ST.touch ? ' (halten)' : ' [E halten]'}</button><button id="fnGo" class="btn big go" data-hud="jump">Abspringen</button><div class="br"><button id="fnB" class="build" data-hud="build"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v5H2zM2 12h9v5H2zM13 12h9v5h-9zM2 19h20v3H2z"/></svg><b id="fnW">20</b>${ST.touch ? '' : '<kbd>Q</kbd>'}</button><div id="fnBar"></div></div>${ST.touch ? KNOPF : ''}`,
+      `<div class="tl"><div class="bars"><div id="fnSh" class="sh"><i></i><b id="fnShN">0</b></div><div id="fnHp" class="hp"><i></i><b id="fnHpN">100</b></div><div id="fnAd" class="ad weg" aria-hidden="true"><i></i></div></div><div id="fnTeam" class="team"></div><div id="fnFeed" aria-live="polite"></div></div><div class="tr"><button class="kbtn" data-hud="map" aria-label="Große Karte"><canvas id="fnMap"></canvas>${ST.touch ? '' : '<kbd>M</kbd>'}</button><div class="cnt"><span><svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0-.01 0zM3 22c0-5 4-8 9-8s9 3 9 8z"/></svg><b id="fnN">30</b></span><span><svg viewBox="0 0 24 24"><path d="M12 1v6M12 17v6M1 12h6M17 12h6M12 5a7 7 0 1 0 .01 0z" fill="none" stroke="currentColor" stroke-width="3"/></svg><b id="fnK">0</b></span></div><div id="fnT"></div><div id="fnLoc"></div></div><div id="fnBoss" hidden><b>RxttenKoenig</b><div><i></i><u></u></div></div><div id="fnMsg" class="msg" aria-live="polite"></div><button id="fnSwap" class="swap" data-hud="swap" hidden></button><button id="fnSeh" class="swap" data-hud="seh" hidden></button><button id="fnHilf" class="swap hilf" data-hold="hilf" hidden>Aufhelfen${ST.touch ? ' (halten)' : ' [E halten]'}</button><button id="fnGo" class="btn big go" data-hud="jump">Abspringen</button><div class="br"><div id="fnB" class="bau"><span class="holz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v5H2zM2 12h9v5H2zM13 12h9v5h-9zM2 19h20v3H2z"/></svg><b id="fnW">20</b></span>${BAUKNOPF()}</div><div id="fnBar"></div></div>${ST.touch ? KNOPF : ''}`,
     start,
     act(a, el) {
       if (a === 'start') play();
-      if (a === 'fnm' || a === 'fnf') {
+      if (a === 'fnm' || a === 'fnf' || a === 'fnb') {
         if (a === 'fnm') S.fnM = +el.dataset.m;
+        else if (a === 'fnb') S.fnB = el.dataset.b === '0';
         else S.fnF = S.fnF === false;
         save();
         Snd.tone(440, 520, 0.05, 'square', 0.03);
         menu(ST.g.menu());
-        const b = $('menu').querySelector(a === 'fnm' ? `[data-m="${S.fnM}"]` : '[data-act=fnf]');
+        const b = $('menu').querySelector(a === 'fnm' ? `[data-m="${S.fnM}"]` : a === 'fnb' ? `[data-b="${el.dataset.b}"]` : '[data-act=fnf]');
         if (b) b.focus({ preventScroll: true });
       }
       if (a === 'online' || a === 'nz-los') Netz.act('fn', a, el, () => los());
@@ -329,7 +335,6 @@ FN.spiel = (() => {
       const { g } = FN;
       if (!g) return;
       if (a === 'jump') springen();
-      if (a === 'build' && g.mode === 'run') bauen();
       if (a === 'eil') g.eil = !g.eil;
       if (a === 'duck') ducken();
       if (a === 'ziel') g.p.zielt = !g.p.zielt;
@@ -386,16 +391,20 @@ FN.spiel = (() => {
     },
     hold(a, on) {
       const { g } = FN;
-      if (a === 'hilf' && g) g.halte = on;
+      if (!g) return;
+      if (a === 'hilf') g.halte = on;
+      if (!BAU[a]) return;
+      g.knopf = on ? a : null;
+      if (on && g.mode === 'run') g.baut = a;
     },
     wheel(d) {
       const { g } = FN;
       if (!g || g.mode !== 'run') return;
-      const n = g.p.w.filter(Boolean).length;
-      if (n > 1) {
+      const { w } = g.p, n = w.length;
+      if (w.filter(Boolean).length > 1) {
         let i = g.p.i;
-        do i = (i + d + 3) % 3;
-        while (!g.p.w[i]);
+        do i = (i + d + n) % n;
+        while (!w[i]);
         waffe(i);
       }
     },
@@ -404,12 +413,12 @@ FN.spiel = (() => {
       if (!g) return;
       if (c === 'Space' && g.mode === 'fly') springen();
       if (c === 'Space' && g.mode === 'seh') weiter();
-      if (c === 'KeyQ' && g.mode === 'run') bauen();
+      if (g.mode === 'run') g.baut = Object.keys(BAU).find(t => c === 'Key' + BAU[t].taste) || g.baut;
       if (c === 'KeyE' && !retten(g.p)) swap();
       if (c === 'KeyR' && g.mode === 'run') lade(g.p);
       if (c === 'KeyC') ducken();
-      const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(c);
-      if (i >= 0 && g.mode === 'run') waffe(i);
+      const i = c.startsWith('Digit') ? c[5] - 1 : -1;
+      if (i >= 0 && i < g.p.w.length && g.mode === 'run') waffe(i);
     },
   };
   return { finish, zusehen, weiter };

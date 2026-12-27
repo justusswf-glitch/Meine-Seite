@@ -5,10 +5,10 @@
 const dienst = (() => {
   const { leute, UNFUG, uhr, ganz, vorrat } = SV.leitung;
   const { welten } = SV.mc_welten;
-  const { warte, warte3, runden } = SV.fn_warteraum;
+  const { warte, runden } = SV.fn_warteraum;
   const { bf, PLAETZE } = SV.bf_trupps;
   let naechste = 1, schlag = 0;
-  const raeume = () => [welten.U4, welten.K4, ...warte.slice(1), ...warte3.slice(1), ...runden, bf];
+  const raeume = () => [welten.U4, welten.K4, ...warte.flat(2), ...runden, bf];
   function hallo(p, m) {
     let k = null;
     const o = m[m.length - 1];
@@ -37,11 +37,9 @@ const dienst = (() => {
     const r =
       art === 'mc'
         ? Object.hasOwn(welten, rest[0]) && welten[rest[0]]
-        : art === 'fn'
-          ? warte[ganz(rest[1], 1, 4)]
-          : art === 'f3'
-            ? warte3[ganz(rest[1], 1, 4)]
-            : bf;
+        : art === 'bf'
+          ? bf
+          : warte[art === 'f3' ? 1 : 0][ganz(rest[2], 0, 1)][ganz(rest[1], 1, 4) - 1];
     if (!p.name || !r) throw UNFUG;
     if (r.voll) {
       wirt.trenne(p.nr, 4002);

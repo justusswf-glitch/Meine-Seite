@@ -1,8 +1,8 @@
 Welt in 3D: bild 9b727981
-  0 s fly 48 übrig, ich 0/0 100+0 0 besiegt, Boss 560 | stand bd538f5b klang 0/00000000 anzeige 81962d85 bild 3d8c434b
- 10 s run 48 übrig, ich 1061/-1582 1449+0 0 besiegt, Boss 560 | stand e0dd3518 klang 285/37a10b58 anzeige de7403c5
- 20 s run 48 übrig, ich 1171/-1525 1165+0 0 besiegt, Boss 29 | stand 207e709c klang 1885/b4c55986 anzeige f1e2fd10
- 30 s run 43 übrig, ich 1171/-1525 1158+0 1 besiegt, Boss -7 | stand 4d091834 klang 3840/b985cb04 anzeige e465a845 bild cc533e8a
- 40 s run 34 übrig, ich 1171/-1525 1158+0 1 besiegt, Boss -7 | stand fe6e16e7 klang 5516/17706d5f anzeige ee7705c5
- 50 s run 33 übrig, ich 1171/-1525 1158+0 1 besiegt, Boss -7 | stand 9184780b klang 7012/70b588f6 anzeige 3b22206d
- 60 s run 29 übrig, ich 1171/-1525 1158+0 1 besiegt, Boss -7 | stand 08c0e02a klang 8409/3840a2ed anzeige 0e376952 bild a78d6b04
+  0 s fly 48 übrig, ich 0/0 100+0 0 besiegt, Boss 560 | stand ddb1e304 klang 0/00000000 anzeige bfe4fa19 bild b4bf9a39
+ 10 s run 48 übrig, ich 1061/-1582 1459+0 0 besiegt, Boss 560 | stand 0020aaa4 klang 274/f51d9e51 anzeige aa8816f7
+ 20 s run 48 übrig, ich 1018/-1522 1094+0 0 besiegt, Boss 156 | stand 87e111ed klang 1920/2b46e78e anzeige 47cd8771
+ 30 s run 40 übrig, ich 948/-1491 935+0 1 besiegt, Boss -7 | stand f0631ab6 klang 4022/93ebf10d anzeige 101306e6 bild 969fd205
+ 40 s run 34 übrig, ich 948/-1491 935+0 1 besiegt, Boss -7 | stand 0c834786 klang 5551/1bcb754c anzeige 7b0191e1
+ 50 s run 30 übrig, ich 948/-1491 935+0 1 besiegt, Boss -7 | stand 4b9d6eb1 klang 6935/4d9ab7fb anzeige 487dd34b
+ 60 s run 27 übrig, ich 948/-1491 935+0 1 besiegt, Boss -7 | stand ab555298 klang 8209/58001e54 anzeige 36549b9c bild a13a2759

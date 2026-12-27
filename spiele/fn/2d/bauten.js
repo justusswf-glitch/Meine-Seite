@@ -1,8 +1,9 @@
 'use strict';
 /* „Letzte Insel“ in 2D: Häuser und alles Runde und Eckige, das herumsteht. */
 FN.bauten = (() => {
-  const { ROOF, CONT, ZELT, HOLZ } = FN.werte;
+  const { ROOF, CONT, ZELT, HOLZ, FELD } = FN.werte;
   const { off, polar } = FN.gelaende;
+  const { ganz } = FN.bauen;
   const { disc, poly, rect, frac, shade, oct } = FN.zeichnen;
 
   function house(c, o) {
@@ -326,5 +327,59 @@ FN.bauten = (() => {
       disc(c, o.x + 4, o.y + 6, 1.8, '#1b2340');
     },
   };
-  return { house, BOX, RND };
+  /* Gebautes von oben: Wand, Rampe und Boden. Je höher eine Platte liegt, desto heller ist sie und desto weiter fällt
+     ihr Schatten. Eine Rampe wird nach oben hin heller, die Pfeile zeigen hinauf */
+  const RISSE = [[[-30, -40], [-6, -14], [-18, 6], [8, 34]], [[44, -20], [18, 2], [30, 20], [4, 46], [-20, 40]]];
+  function gebautes(c, o) {
+    const W = o.w / 2, H = o.h / 2, l = FELD / 2, s = 5 + 4 * Math.max(0, o.z0), u = ganz(o);
+    c.save();
+    c.translate(o.x + (o.z > 0 ? 2 : 0), o.y);
+    rect(c, s - W, s - H, o.w, o.h, '#12204433');
+    c.rotate((o.d * TAU) / 4);
+    if (o.t === 'wall') {
+      rect(c, -8, -l, 16, FELD, '#c98f4f');
+      rect(c, -8, -l, 5, FELD, '#e8b676');
+      for (let i = -l; i < l; i += 32) rect(c, -8, i, 16, 3, '#8a5a28');
+      c.scale(0.16, 1); // die Risse passen sonst nicht auf die schmale Kante
+    } else {
+      for (let i = 0; i < 8; i++) {
+        rect(c, i * 16 - l, -l, 16, FELD, i % 2 ? '#c98f4f' : '#d39b5b');
+        const hell = o.z0 * 0.03 + (o.t === 'rampe' ? i * 0.045 : 0);
+        c.globalAlpha = clamp(hell, 0, 0.5);
+        rect(c, i * 16 - l, -l, 16, FELD, '#fff6dc');
+        c.globalAlpha = 1;
+      }
+      c.strokeStyle = '#8a5a28';
+      c.lineWidth = 4;
+      c.strokeRect(2 - l, 2 - l, FELD - 4, FELD - 4);
+      if (o.t === 'rampe') pfeile(c, '#8a5a28aa');
+    }
+    c.strokeStyle = '#4a2c10';
+    c.lineWidth = 4;
+    for (const r of RISSE.slice(0, u > 0.66 ? 0 : u > 0.33 ? 1 : 2)) {
+      c.beginPath();
+      for (const [x, y] of r) c.lineTo(x, y);
+      c.stroke();
+    }
+    c.restore();
+  }
+  function pfeile(c, f) {
+    for (const x of [-26, 14]) poly(c, [[x, -26], [x + 14, 0], [x, 26], [x + 8, 26], [x + 22, 0], [x + 8, -26]], f);
+  }
+  /* Vorschau: blau, wenn man dort bauen darf, sonst rot */
+  function vorschau(c, q, ok) {
+    const f = ok ? '#28b8ff' : '#ff2d4d';
+    c.save();
+    c.translate(q.x, q.y);
+    c.globalAlpha = 0.4;
+    rect(c, -q.w / 2, -q.h / 2, q.w, q.h, f);
+    c.globalAlpha = 0.9;
+    c.strokeStyle = f;
+    c.lineWidth = 3;
+    c.strokeRect(-q.w / 2, -q.h / 2, q.w, q.h);
+    c.rotate((q.d * TAU) / 4);
+    if (q.t === 'rampe') pfeile(c, f);
+    c.restore();
+  }
+  return { house, BOX, RND, gebautes, vorschau };
 })();

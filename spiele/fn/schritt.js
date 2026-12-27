@@ -2,10 +2,11 @@
 /* „Letzte Insel“: ein Schritt der Runde im Browser, soweit er in 2D und 3D gleich ist. Zusammengesetzt wird er in
    spiel.js und 3d/spiel.js, dort stehen Kamera und Zielen. Was in 2D und 3D verschieden ist, kommt aus g.raum. */
 FN.schritt = (() => {
-  const { HILFE } = FN.werte;
+  const { HILFE, BAU, BAUEN, FELD } = FN.werte;
   const { inside } = FN.gelaende;
   const { hurt, fuehrer, helfbar } = FN.leute;
   const { flug } = FN.bewegung;
+  const { plan, belegt, passt, bauen } = FN.bauen;
   const { hart, hacken, truhen, pickup } = FN.beute;
   const { kreis, feinde, umwelt } = FN.runde;
   const { sfx } = FN.klang;
@@ -60,7 +61,7 @@ FN.schritt = (() => {
     const { g } = FN;
     g.mode = 'run';
     g.p.grace = 10;
-    say('Such eine Truhe. Bäume geben Holz.', 3200);
+    say(g.bau ? 'Such eine Truhe. Bäume geben Holz.' : 'Such eine Truhe.', 3200);
   }
 
   /* ---------- Am Boden ---------- */
@@ -101,11 +102,10 @@ FN.schritt = (() => {
     p.vy = (p.y - oy) / q;
     if (g.mode !== 'run') return false; // zu tief gefallen
     p.grace -= dt;
-    p.ruhe += dt;
     p.chop = Math.max(0, p.chop - dt);
     if (p.crown && p.ruhe > 4 && p.sh < 100 && !p.down) p.sh = Math.min(100, p.sh + 8 * dt);
     g.ch = (g.ch || 0) - dt;
-    if (b && g.ch <= 0 && hart(b) && !p.down) {
+    if (b && g.ch <= 0 && hart(p, b) && !p.down) {
       g.ch = 0.4;
       hacken(p, b);
     }
@@ -123,6 +123,33 @@ FN.schritt = (() => {
     }
     truhen([p], dt);
     angebot(pickup(p));
+  }
+
+  /* Bauen, solange die Taste oder der Knopf gehalten wird. g.plan ist die Vorschau dazu, sie bleibt noch einen Moment
+     stehen. (a, hoch): Blickrichtung. Wer in 3D nach oben schaut, baut ein Stockwerk höher */
+  const HOCH = { wall: 0.5, rampe: 9, boden: 0.35 };
+  function baue(p, dt, a = p.a, hoch = 0) {
+    const { g } = FN,
+      t = g.baut || g.knopf || Object.keys(BAU).find(t => ST.keys.has('Key' + BAU[t].taste));
+    g.baut = null; // eben gedrückt: auch ein ganz kurzer Druck zählt
+    if (!g.bau || p.down) {
+      g.plan = null;
+      return;
+    }
+    if (t) g.plan = { t, l: 1 };
+    else if (!g.plan || (g.plan.l -= dt) <= 0) {
+      g.plan = null;
+      return;
+    }
+    const P = g.plan, q = plan(p, P.t, hoch > HOCH[P.t] ? FN.werte.STOCK : 0, a);
+    P.q = belegt(q) ? null : q;
+    P.ok = !!P.q && p.wood >= BAUEN.preis && passt(q);
+    if (!t || !P.ok || p.bcd > 0) return;
+    if (g.on) {
+      p.bcd = BAUEN.pause;
+      Netz.sag(['w', Object.keys(BAU).indexOf(q.t), (q.x * 2) / FELD, (q.y * 2) / FELD, q.z0, q.d]);
+    } else bauen(p, q);
+    P.q = null;
   }
 
   /* ---------- Raus oder gewonnen ---------- */
@@ -156,7 +183,7 @@ FN.schritt = (() => {
     umwelt(dt);
   }
   return {
-    beginn, richtung, fliegen, springen, ab, gelandet, eilig, retten, helfen, bewegt, nehmen, begleiten, ausklang,
+    beginn, richtung, fliegen, springen, ab, gelandet, eilig, retten, helfen, bewegt, nehmen, baue, begleiten, ausklang,
     drumherum,
   };
 })();

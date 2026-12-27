@@ -7,7 +7,8 @@ FN.ki = (() => {
   const { fuehrer, freund, helfbar, steht } = FN.leute;
   const { turn } = FN.bewegung;
   const { loot } = FN.beute;
-  const { bruch, shoot } = FN.schuss;
+  const { gebaut, bruch } = FN.bauen;
+  const { shoot } = FN.schuss;
 
   /* Zielen mit Vorhalt */
   const zielen = (e, tg, v, err, k, dt) => {
@@ -182,7 +183,7 @@ FN.ki = (() => {
       if (!e.slow) b.n = Math.max(0, b.n - dt * 0.8);
       else {
         e.klemm = o;
-        if (o && o.t === 'wall' && ((o.z = 0.1), (o.hp -= 150 * dt)) <= 0) bruch(o);
+        if (o && gebaut(o) && ((o.z = 0.1), (o.hp -= 150 * dt)) <= 0) bruch(o);
         if (b.st <= 0) {
           const s = o ? Math.sign(dx * (e.y - o.y) - dy * (e.x - o.x)) || 1 : b.side;
           b.st = 0.5;

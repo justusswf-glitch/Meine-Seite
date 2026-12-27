@@ -2,7 +2,7 @@
 /* „Letzte Insel“: Fadenkreuz mit der echten Streuung, Trefferzeichen, Zielfernrohr und der Kreis beim Nachladen, in 2D
    und 3D. Nur im Browser. */
 FN.visier = (() => {
-  const { WP, STUFE } = FN.werte;
+  const { WP, HEIL, STUFE } = FN.werte;
   const { schrift } = FN.karte;
 
   /* Trefferzeichen: Farbe, Größe, Sekunden. Ein stärkeres verdrängt ein schwächeres, nie umgekehrt. Jedes hat auch eine
@@ -61,7 +61,7 @@ FN.visier = (() => {
     c.strokeStyle = '#ffffffcc';
     c.lineWidth = 3;
     c.beginPath();
-    c.arc(x, y, 20, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(1 - p.rel / WP[W.k].rel, 0, 1));
+    c.arc(x, y, 20, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(1 - p.rel / (HEIL[W.k]?.zeit || WP[W.k].rel), 0, 1));
     c.stroke();
   }
   /* Zielfernrohr der Waffe K. brenn: Bildpunkte je Einheit Winkel. Die Striche unter der Mitte zeigen, wie weit die

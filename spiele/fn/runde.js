@@ -2,11 +2,12 @@
 /* „Letzte Insel“: der Ablauf einer Runde. Anlegen, Teams aufstellen, Kreis und Sturm, ein Schritt auf dem Server. Dazu
    flach: was in 2D anders ist als in 3D (3d/hoehe.js). Läuft auch auf dem Server. */
 FN.runde = (() => {
-  const { EDGE, REACH, R0, STORM, ALLE, NAMES, COL, DAUER, SDMG } = FN.werte;
+  const { EDGE, REACH, R0, STORM, ALLE, NAMES, COL, DAUER, SDMG, ZUSATZ } = FN.werte;
   const { H, hitBox, off, inside, wet, at } = FN.gelaende;
   const { hurt, person, kopf, team, melde, fall, lebt, bluten } = FN.leute;
+  const { flur, sperrt2, drauf, flaeche, wachse } = FN.bauen;
   const { walk, landen, shove, stand, geduckt, takt, flug } = FN.bewegung;
-  const { pickup, truhen } = FN.beute;
+  const { pickup, truhen, holz } = FN.beute;
   const { sicht2, dick, wucht, kugeln } = FN.schuss;
   const { bot } = FN.ki;
   const { hofstaat, king, knall } = FN.boss;
@@ -14,17 +15,25 @@ FN.runde = (() => {
   /* Was in 2D und 3D wirklich verschieden ist. Alles andere steht einmal und fragt g.raum. Jede Runde beginnt mit
      dieser Fassung, 3d/hoehe.js bringt die mit Höhe mit. z ist immer eine Höhe in Stufen. */
   const flach = {
-    oben: H, // so hoch liegt etwas, das bei (x, y) auf dem Boden landet
+    oben: flur, // so hoch liegt etwas, das bei (x, y) auf dem Boden landet
+    boden: flur, // darauf steht oder liegt, was bei (x, y) in Höhe z ist
+    /* ---------- Bauen ---------- */
+    halt: (x, y) => (wet(x, y) ? -9 : H(x, y)), // so hoch reicht der feste Boden, auf dem ein Bauteil stehen kann
+    stoert: () => true, // ist das Hindernis o zwischen den Höhen z0 und z1 im Weg?
+    // unter e wurde gebaut oder ist etwas eingestürzt
+    heben(e) {
+      if (!e.kl) stand(e);
+    },
     /* ---------- Bewegung ---------- */
     geh: walk, // ein Schritt zu Fuß, der letzte Wert heißt springen. Liefert das Hindernis im Weg
     springt: () => false, // soll der Computer e jetzt springen?
     landen, // nach dem Absprung am Boden ankommen
     inDerLuft: () => false, // springt e gerade über etwas hinweg?
-    tief: () => true, // ist e so tief unten, dass die Lava o brennt?
+    tief: e => e.z < H(e.x, e.y) + 0.5, // ist e so tief unten, dass die Lava o brennt?
     /* Rückstoß: Steht e vor einer Kante, die zu hoch ist? Sonst schiebt heraus die Figur aus Hindernissen */
-    kante: e => H(e.x, e.y) > e.z + EDGE,
+    kante: e => flur(e.x, e.y) > e.z + EDGE,
     heraus(e) {
-      shove(e);
+      shove(e, sperrt2);
       stand(e);
     },
     /* ---------- Schüsse ---------- */
@@ -37,13 +46,15 @@ FN.runde = (() => {
     zug: () => 0, // so stark sinkt eine Kugel der Waffe K
     sende() {}, // eigenen Schuss an den Server melden. Das und was nur der Browser braucht, setzt online.js dort ein
     neige() {}, // die Waffe beim Zielen heben oder senken
-    haelt: (o, x, y) => !o.low && hitBox(o, x, y, 1), // hält das Hindernis o hier eine Kugel auf?
+    haelt: (o, x, y, z) => !o.low && sperrt2({ z }, o) && hitBox(o, x, y, 1), // hält das Hindernis o hier eine Kugel auf?
     imBoden: () => false, // liegt die Stelle im Gelände?
-    /* Hält das Gelände die Kugel b auf? Von unten fliegt sie noch REACH über eine Kante. weg: so weit kam sie
-       gerade */
+    /* Hält das Gelände (true) oder eine gebaute Platte die Kugel b auf? Von unten fliegt sie noch REACH über eine
+       Kante. weg: so weit kam sie gerade */
     erde(b, weg) {
-      if (H(b.x, b.y) > b.z + EDGE) return (b.up += weg) > REACH;
-      b.up = 0;
+      const z = b.z + EDGE;
+      if (flur(b.x, b.y) <= z) b.up = 0;
+      else if ((b.up += weg) > REACH)
+        return at(b.x, b.y).find(o => drauf(o, b.x, b.y) && flaeche(o, b.x, b.y) > z) || true;
       return false;
     },
     // Ist die Figur e getroffen? q ist der Abstand zur Kugel im Quadrat. Geduckt ist sie schmaler
@@ -51,14 +62,17 @@ FN.runde = (() => {
     // Von einer höheren Stufe aus gibt es mehr Schaden
     wunde: (b, e) => hurt(e, wucht(b), b.o, b.x, b.y, b.z > e.z + EDGE),
   };
-  function runde(I, lv, a = rnd(0, TAU), q = rnd(-600, 600)) {
+  /* Neue Runde auf der Insel I: Flugroute und erster Kreis. Alles auf der Insel bekommt eine Nummer, damit Server und
+     Browser dasselbe meinen. bau: Mit oder ohne Bauen? */
+  function runde(I, lv, bau, a = rnd(0, TAU), q = rnd(-600, 600)) {
     FN.g = {
-      raum: flach,
+      raum: flach, bau,
       I, lv, mode: 'fly', tg: 1, teams: [], bul: [], fx: [], txt: [], zone: [], all: [], npc: [], men: [], time: 0,
       red: 0, shake: 0, tempo: 0.3, big: false, loc: '', locT: 0, wb: 0, wa: 0, nr: 0,
       fly: { t: 0, a, ox: -Math.sin(a) * q, oy: Math.cos(a) * q }, plane: { x: 0, y: 0, a },
       st: { x: 0, y: 0, r: R0, wait: STORM[0][0] + 9, ph: 0 }, cam: { x: 0, y: 0, s: FN.fitS },
     };
+    if (!bau) for (const o of I.items) if (o.k === 'wd') Object.assign(o, holz());
     for (const l of [I.ob, I.items, I.chests]) for (const o of l) o.id = FN.g.nr++;
   }
   /* Teams auffüllen und Gegner verteilen. Die Teams der Menschen stehen schon in g.teams, fuell sagt, welche davon
@@ -102,6 +116,7 @@ FN.runde = (() => {
       team(ms);
       g.all.push(...ms);
     }
+    if (!g.bau) for (const e of g.all) e.zs = ZUSATZ.max;
     hofstaat(hp);
     nextZone();
   }
@@ -202,7 +217,10 @@ FN.runde = (() => {
       g.zone = g.zone.filter(z => z.l > 0);
     }
     for (const o of g.I.items) o.z -= dt;
-    for (const o of g.I.ob) if (o.z > 0) o.z -= dt;
+    for (const o of g.I.ob) {
+      if (o.z > 0) o.z -= dt;
+      wachse(o, dt);
+    }
     kugeln(dt);
   }
   /* Ein Schritt ohne eigenen Spieler: so läuft die Runde auf dem Server, T ist die Serverzeit */
@@ -223,7 +241,6 @@ FN.runde = (() => {
       }
       takt(e, dt);
       e.grace -= dt;
-      e.ruhe += dt;
       e.chop -= dt;
       e.heiss = (e.heiss || 0) - dt;
       if (e.crown && e.ruhe > 4 && e.sh < 100 && !e.down) e.sh = Math.min(100, e.sh + 8 * dt);

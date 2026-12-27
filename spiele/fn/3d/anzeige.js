@@ -32,7 +32,7 @@ FN.anzeige3 = (() => {
       /* brenn: Bildpunkte je Einheit Winkel. Das Fadenkreuz ist so weit offen, wie Schüsse gerade abweichen können */
       const W = g.p.w[g.p.i], brenn = h / 2 / Math.tan((K.fov * Math.PI) / 360);
       if (K.lupe) fernrohr(c, WP[W.k], brenn);
-      const weite = K.lupe ? null : g.mode === 'fall' ? 0 : W ? Math.tan(streuung(g.p)) * brenn * K.naeh : null;
+      const weite = K.lupe ? null : g.mode === 'fall' ? 0 : W && WP[W.k] ? Math.tan(streuung(g.p)) * brenn * K.naeh : null;
       visier(c, w / 2, h / 2, weite);
     }
     if (EIN.stick) {

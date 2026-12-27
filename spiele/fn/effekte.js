@@ -1,9 +1,10 @@
 'use strict';
 /* „Letzte Insel“: was man von einem Ereignis sieht und hört. Funken, Schrift, Ton und Ansagen. */
 FN.effekte = (() => {
-  const { BI, WP, RN } = FN.werte;
+  const { BI, WP, SACHE, RN } = FN.werte;
   const { polar, wet } = FN.gelaende;
   const { auge, nm, freund } = FN.leute;
+  const { gebaut } = FN.bauen;
   const { nach } = FN.bewegung;
   const { flach } = FN.runde;
   const { sfx, A } = FN.klang;
@@ -20,7 +21,7 @@ FN.effekte = (() => {
   };
   /* Woraus etwas ist (Art s oder t eines Hindernisses, sonst Stein), und was beim Einschlag davonfliegt */
   const MATERIAL = {
-    tree: 'holz', wall: 'holz', kiste: 'holz', holz: 'holz', mill: 'holz', cont: 'metall', zelt: 'stoff',
+    tree: 'holz', wall: 'holz', rampe: 'holz', boden: 'holz', kiste: 'holz', holz: 'holz', mill: 'holz', cont: 'metall', zelt: 'stoff',
     heu: 'stoff', mann: 'stoff',
   },
     SPLITTER = {
@@ -129,6 +130,26 @@ FN.effekte = (() => {
       else sfx.load(e.rel);
       if (g.on) Netz.sag(['r']);
     },
+    /* Schild und Verband */
+    heilt(e) {
+      const { g } = FN;
+      if (e !== g.p) return;
+      sfx.click();
+      if (g.on) Netz.sag(['v']);
+    },
+    voll(e, K) {
+      if (e === FN.g.p)
+        say(
+          K.was === 'hp' ? 'Dein Leben ist voll' : K.bis < 100 ? 'Kleine Schilde helfen nur bis 50' : 'Dein Schild ist voll',
+          1200
+        );
+    },
+    geheilt(e, K) {
+      ring(e.x, e.y, 46, 0.4, K.was === 'hp' ? '#5fe04a' : '#28b8ff');
+      if (e !== FN.g.p) return;
+      K.was === 'hp' ? sfx.heal() : sfx.drink();
+      bar();
+    },
     patrone(e) {
       if (e === FN.g.p) sfx.patrone();
     },
@@ -185,9 +206,10 @@ FN.effekte = (() => {
       }
     },
     wa: o => sfx.wall(o),
-    br(o) {
-      konf(o.x, o.y, 10, 150, 0.6, ['#c98f4f', '#8a5a28', '#ffd9a0']);
-      sfx.crash(o);
+    // l: das getroffene Teil und alles, was mit ihm einstürzt
+    br(l) {
+      for (const o of l.slice(0, 12)) konf(o.x, o.y, 10, 150, 0.6, SPLITTER.holz, { z: o.z0 + 1 });
+      if (l.length) sfx.crash(l[0]);
     },
     /* Sturm */
     sturm() {
@@ -272,13 +294,13 @@ FN.effekte = (() => {
     /* Beute, Truhen, Holz */
     nimm(p, o) {
       if (o.k === 'w') {
-        say(`${WP[o.w.k].n}, ${RN[o.w.r]}`, 1200);
+        say(SACHE[o.w.k].n + (WP[o.w.k] ? `, ${RN[o.w.r]}` : ''), 1200);
         sfx.take(o.w.r);
         bar();
       } else if (o.k === 'kr') {
         say('Königskrone! Mehr Tempo, und dein Schild lädt auf', 2800);
         sfx.king();
-      } else o.k === 'sh' ? sfx.drink() : o.k === 'hp' ? sfx.heal() : sfx.wood();
+      } else sfx.wood();
     },
     tu(c) {
       sfx.chest(c.king || c.burg);
@@ -296,7 +318,7 @@ FN.effekte = (() => {
       b.z = 0.18;
       sfx.chop(b);
       if (b.t === 'rock' || p !== g.p) return;
-      g.txt.push({ x: b.x, y: b.y - 20, s: '+8 Holz', c: '#ffd9a0', l: 0.7 });
+      if (!gebaut(b)) g.txt.push({ x: b.x, y: b.y - 20, s: '+8 Holz', c: '#ffd9a0', l: 0.7 });
       if (g.on) Netz.sag(['h', b.id]);
     },
     fa(b) {

@@ -2,36 +2,23 @@
 /* „Letzte Insel“: Bewegung. Haltung, Ausdauer, Tempo, Klettern, Laufen in 2D, Rückstoß, Absprung und Landung. Die Werte
    dazu stehen in GANG in werte.js. 3D und Server benutzen dieselben Bausteine. Läuft auch auf dem Server. */
 FN.bewegung = (() => {
-  const { GANG, KRIECH, EDGE } = FN.werte;
+  const { GANG, KRIECH, EDGE, ZUSATZ } = FN.werte;
   const { at, hitBox, inside, polar, H, wet } = FN.gelaende;
-  const { melde } = FN.leute;
+  const { melde, heilt } = FN.leute;
+  const { platte, flur, sperrt2 } = FN.bauen;
 
-  /* Schiebt eine Figur aus Hindernissen heraus. sperrt(e, o): Steht o ihr im Weg? In 2D immer, in 3D zählt die Höhe */
-  function shove(e, sperrt) {
+  /* Schiebt eine Figur oder ein Ding aus Hindernissen heraus. sperrt(e, o): Steht o im Weg? */
+  function shove(e, sperrt = (e, o) => !platte(o)) {
     const R = e.boss ? 26 : 15;
     let bump = null;
     for (const o of at(e.x, e.y)) {
-      if ((sperrt && !sperrt(e, o)) || !hitBox(o, e.x, e.y, R)) continue;
+      if (!sperrt(e, o) || !hitBox(o, e.x, e.y, R)) continue;
       bump = o;
       const dx = e.x - o.x, dy = e.y - o.y;
       if (o.w) {
         const px = o.w / 2 + R - Math.abs(dx), py = o.h / 2 + R - Math.abs(dy);
         if (px < py) e.x += px * Math.sign(dx || 1);
         else e.y += py * Math.sign(dy || 1);
-      } else if (o.t === 'wall') {
-        const c = Math.cos(o.a),
-          s = Math.sin(o.a),
-          u = dx * c + dy * s,
-          v = -dx * s + dy * c,
-          pu = 8 + R - Math.abs(u),
-          pv = 44 + R - Math.abs(v);
-        if (pu < pv) {
-          e.x += c * pu * Math.sign(u || 1);
-          e.y += s * pu * Math.sign(u || 1);
-        } else {
-          e.x -= s * pv * Math.sign(v || 1);
-          e.y += c * pv * Math.sign(v || 1);
-        }
       } else {
         const d = Math.hypot(dx, dy) || 1, q = o.r + R - d;
         e.x += (dx / d) * q;
@@ -97,7 +84,7 @@ FN.bewegung = (() => {
         return [Math.cos(e.ra), Math.sin(e.ra), ((r + e.rv) / 2) * K];
       }
     }
-    if (eil && !ziel && !e.matt && vor > 0.5) {
+    if (eil && !ziel && !e.matt && vor > 0.5 && !heilt(e)) {
       e.hal = 1;
       e.rel = 0; // im Sprint lädt man nicht nach
       if (!luft) e.duck = false;
@@ -184,23 +171,27 @@ FN.bewegung = (() => {
     }
     const [dx, dy] = schwung(e, x, y, v, dt), s = Math.hypot(dx, dy), px = e.x, py = e.y;
     if (!s) return null;
-    if (H(px + dx, py + dy) > e.z + EDGE) {
-      const X = px + dx + (dx / s) * 8, Y = py + dy + (dy / s) * 8;
-      if (x * dx + y * dy > 0 && e.mv) hinauf(e, X, Y, Math.max(H(X, Y), H(px + dx, py + dy)), GANG.klettern, dt);
+    if (flur(px + dx, py + dy) > e.z + EDGE) {
+      const X = px + dx + (dx / s) * 8, Y = py + dy + (dy / s) * 8, z = Math.max(flur(X, Y), flur(px + dx, py + dy)),
+        o = wand2(X, Y, z) || wand2((px + X) / 2, (py + Y) / 2, z);
+      if (!o && x * dx + y * dy > 0 && e.mv) hinauf(e, X, Y, z, GANG.klettern, dt);
       else e.lx = e.ly = 0;
-      return null;
+      return o;
     }
     e.x += dx;
     e.y += dy;
-    const b = shove(e);
+    const b = shove(e, sperrt2);
     stand(e);
     const q = Math.hypot(e.x - px, e.y - py);
     e.slow = q < s * 0.35;
     tritt(e, q);
     return b;
   }
+  // steht oben an der Kante eine Wand, geht es dort nicht hinauf
+  const wand2 = (x, y, z) => at(x, y).find(o => o.t === 'wall' && sperrt2({ z }, o) && hitBox(o, x, y, 0)) || null;
+  const nass2 = (e, z) => z <= H(e.x, e.y) && wet(e.x, e.y); // auf einer Platte bleibt man trocken
   function stand(e) {
-    const z = H(e.x, e.y), n = wet(e.x, e.y);
+    const z = flur(e.x, e.y), n = nass2(e, z);
     if (Math.abs(z - e.z) > EDGE) {
       e.hop = 0.3;
       if (z < e.z) melde('landet', e);
@@ -214,9 +205,10 @@ FN.bewegung = (() => {
     e.air = 0;
     e.lx = e.ly = 0;
     e.kl = null;
-    for (let i = 0; i < 40 && shove(e); i++);
-    e.z = H(e.x, e.y);
-    e.wet = wet(e.x, e.y);
+    e.z = flur(e.x, e.y);
+    for (let i = 0; i < 40 && shove(e, sperrt2); i++);
+    e.z = flur(e.x, e.y);
+    e.wet = nass2(e, e.z);
     e.hop = 0.3;
     melde('gelandet', e);
   }
@@ -242,7 +234,10 @@ FN.bewegung = (() => {
     if (Math.hypot(e.kx, e.ky) < 25) e.kx = e.ky = 0;
   };
   const takt = (e, dt) => {
+    const { g } = FN;
     e.bcd -= dt;
+    e.ruhe += dt;
+    if (!g.bau && !g.on && !e.npc && !e.down && e.ruhe > ZUSATZ.warte) e.zs = Math.min(ZUSATZ.max, e.zs + ZUSATZ.je * dt);
     e.hit -= dt;
     e.hop -= dt;
     FN.schuss.griff(e, dt);
@@ -294,6 +289,6 @@ FN.bewegung = (() => {
   }
   return {
     shove, haltung, geduckt, voll, nach, weich, kraft, gang, schwung, hinauf, kehrt, zieh, tritt, fallSchaden, stellt,
-    walk, stand, turn, landen, takt, flug, gleiten,
+    walk, nass2, stand, turn, landen, takt, flug, gleiten,
   };
 })();
