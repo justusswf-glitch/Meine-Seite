@@ -477,6 +477,8 @@ ziel fortschritt sieg blaettern
 überleben
 mcSkinN
 Tiefbau-Texturen.zip
+LICENSE
+LICENSE.txt
 Minecraft Launcher
 Prism Launcher
 Install

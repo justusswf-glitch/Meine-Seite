@@ -156,7 +156,7 @@ function stueck(l, fertig, art, inhalt) {
 
 /* ---------- HTTP: Seite, Status, Bestenliste, Konten ---------- */
 const ART = {
-  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+  '': 'text/plain', '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
 };
 /* Nur dieser Rechner und nur Seiten von ihm. Der Host wird geprüft, damit keine fremde Adresse hierher zeigen kann */
 const EIGEN = /^(127\.0\.0\.1|localhost)(:\d+)?$/;
@@ -192,10 +192,10 @@ function seite(q, r, u) {
   // so findet die Seite diesen Server statt des echten
   if (u.pathname === '/' && !u.searchParams.has('server'))
     return r.writeHead(302, { Location: '/?server=http://' + q.headers.host, 'Cache-Control': 'no-store' }).end();
-  // nur die Dateien der Seite selbst: was index.html und laden.js holen, dazu die Statistik
+  // nur die Dateien der Seite selbst: was index.html und laden.js holen, dazu Statistik und Lizenz
   const name = u.pathname === '/' ? 'index.html' : u.pathname.slice(1), art = ART[path.extname(name)],
     frei = [...SEITE, ...[...lies('index.html').matchAll(/href="([\w/-]+\.\w+)/g)].map(m => m[1])];
-  if (!art || !['index.html', 'stats.json', ...frei].includes(name) || !fs.existsSync(path.join(WURZEL, name)))
+  if (!art || !['index.html', 'stats.json', 'LICENSE', ...frei].includes(name) || !fs.existsSync(path.join(WURZEL, name)))
     return antworte(q, r, 404, 'Gibt es hier nicht');
   antworte(q, r, 200, fs.readFileSync(path.join(WURZEL, name)), art);
 }

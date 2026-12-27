@@ -208,4 +208,4 @@ Den Spielernamen ändert man über das Feld `name` in `stats.json`.
 
 ## Lizenz
 
-[MIT](LICENSE). Battlefront, Fortnite und Minecraft sind Marken ihrer jeweiligen Inhaber. Diese Seite ist ein privates Fanprojekt und steht in keiner Verbindung zu EA, Epic Games oder Mojang/Microsoft.
+[MIT](LICENSE), auch für die selbst gemalten „Tiefbau-Texturen“. Der Text liegt dem Paket bei. Battlefront, Fortnite und Minecraft sind Marken ihrer jeweiligen Inhaber. Diese Seite ist ein privates Fanprojekt und steht in keiner Verbindung zu EA, Epic Games oder Mojang/Microsoft.

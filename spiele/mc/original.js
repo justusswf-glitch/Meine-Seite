@@ -810,6 +810,10 @@ ${w} .einst .tog b { flex: none; padding-inline: 4px; }
         min_format: 34, max_format: 9999,
       },
     })));
+    // MIT verlangt, dass der Text jeder Kopie beiliegt
+    const r = await fetch('LICENSE');
+    if (!r.ok) throw new Error('LICENSE ' + r.status);
+    alles.set('LICENSE.txt', new Uint8Array(await r.arrayBuffer()));
     const gross = leinwand(64), gx = gross.getContext('2d');
     gx.imageSmoothingEnabled = false;
     gx.drawImage(tex(1), 0, 0, 64, 64);
@@ -834,7 +838,11 @@ ${w} .einst .tog b { flex: none; padding-inline: 4px; }
   }
   O.eigenesPaket = eigenesPaket;
   async function speichere() {
-    herunterladen(await eigenesPaket(), 'Tiefbau-Texturen.zip');
+    try {
+      herunterladen(await eigenesPaket(), 'Tiefbau-Texturen.zip');
+    } catch (e) {
+      return psag(`Ging nicht: ${e.message}`);
+    }
     psag('Gespeichert. Leg die Datei in den Ordner „resourcepacks“ von Minecraft.');
   }
   function browser() {

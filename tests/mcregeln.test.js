@@ -3,7 +3,7 @@
    Bildrate, ruhige Monster, Rennen über Stufen, Höhengrenze, die Schalter und das Weiterreichen der Skins. */
 const test = require('node:test');
 const assert = require('node:assert');
-const { seite, server, verbinde, abdruck, vergleiche, mcRegeln } = require('./werkzeug.js');
+const { lies, seite, server, verbinde, abdruck, vergleiche, mcRegeln } = require('./werkzeug.js');
 const { knopf } = require('./mensch.js');
 
 /* Eine Welt mit ebenem Steinboden auf Höhe 40 und freiem Himmel, die Figur steht bei x = 0.5 darauf */
@@ -243,6 +243,7 @@ test('Minecraft: Im eigenen Texturpaket steckt nichts Geladenes', async () => {
   Object.assign(G, {
     TextEncoder, indexedDB: {}, FontFace: class {},
     createImageBitmap: async () => ({ width: 16, height: 16, fremd: true, close() {} }),
+    fetch: async ort => new Response(lies(ort)),
   });
   r.js('CanvasRenderingContext2D').prototype.drawImage = function (q) {
     if (q.fremd) this.canvas.fremd = true;
@@ -258,7 +259,7 @@ test('Minecraft: Im eigenen Texturpaket steckt nichts Geladenes', async () => {
     lade: async () => quelle(0),
     ladePakete: async () => [quelle(1)],
     png: async c => (gemalt.push(c), new ArrayBuffer(4)),
-    packe: l => (inhalt = [...l.keys()]),
+    packe: l => (inhalt = l),
   });
   r.lade('spiele/mc/original.js');
   const fremde = () => Object.keys(r.js('MC.namen').BILD).filter(i => TEX.tex(+i).fremd).length;
@@ -268,7 +269,9 @@ test('Minecraft: Im eigenen Texturpaket steckt nichts Geladenes', async () => {
   assert.ok(gemalt.length > 300, `${gemalt.length} Bilder im Paket`);
   assert.equal(gemalt.filter(c => c.fremd).length, 0, 'keins davon ist geladen');
   const erlaubt = /^(pack\.(mcmeta|png)|assets\/minecraft\/textures\/(block|item)\/[a-z0-9_]+\.png)$/;
-  assert.deepEqual(inhalt.filter(n => !erlaubt.test(n)), [], 'keine Klänge, Schriften oder Knöpfe');
+  const rest = [...inhalt.keys()].filter(n => !erlaubt.test(n));
+  assert.deepEqual(rest, ['LICENSE.txt'], 'keine Klänge, Schriften oder Knöpfe, aber die Lizenz');
+  assert.equal(new TextDecoder().decode(inhalt.get('LICENSE.txt')), lies('LICENSE'));
 });
 
 /* ---------- Landschaft der dritten Fassung ---------- */
