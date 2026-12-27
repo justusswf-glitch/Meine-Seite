@@ -166,6 +166,27 @@ test('Hochziehen auf einen Stein neben Wand oder Haus (3D)', () => {
   assert.ok(oben > 100, 'es wird auch wirklich geklettert');
 });
 
+test('Eine Rampe hinauf kommt niemand durch eine Wand, die darüber hängt (3D)', () => {
+  const { F, FN, I, a, stelle, eben } = feld(true), { walk3 } = FN.hoehe, p = eben(), z = F.H(p.x, p.y);
+  for (const wand of [false, true])
+    for (const fps of [30, 60, 144])
+      for (const v of [100, 184, 260]) {
+        I.ob = [];
+        I.cell = new Map();
+        F.setze(F.teil('rampe', p.x + 64, p.y, z, 0));
+        if (wand) F.setze(F.teil('wall', p.x + 80, p.y, z + 2, 0));
+        stelle(a, p.x - 20, p.y);
+        let weit = 0;
+        for (let i = 0; i < fps * 2; i++) {
+          const x = a.x;
+          walk3(a, 1, 0, v, 1 / fps);
+          weit = Math.max(weit, a.x - p.x);
+          assert.ok(Math.abs(a.x - x) < v / fps + 3, `Satz von ${(a.x - x).toFixed(1)} bei ${(x - p.x) | 0}, Tempo ${v}`);
+        }
+        assert.equal(weit > 100, !wand, `${wand ? 'mit' : 'ohne'} Wand kommt man bis ${weit | 0}, ${fps} FPS, Tempo ${v}`);
+      }
+});
+
 test('Unter einer hängenden Wand zieht sich niemand hinein (3D)', () => {
   const { F, FN, I, a, stelle, eben } = feld(true), { walk3, tief3 } = FN.hoehe, p = eben(), z = F.H(p.x, p.y);
   for (const wand of [false, true]) {

@@ -350,9 +350,10 @@ FN.hoehe = (() => {
         e.x = px + dx;
         e.y = py + dy;
       }
-      // eine Rampe im Haus endet unter dem Dach, sonst stünde man darin und würde durch die Wand geschoben
-      const o = imHaus(px, py);
-      if (o && e.z < mass(o).u && boden(e.x, e.y, e.z) >= mass(o).u) {
+      // Unter einem Dach oder einer hängenden Wand endet eine Rampe, sonst schöbe es die Figur auf die andere Seite
+      const auf = boden(e.x, e.y, e.z),
+        o = auf > e.z && drin3({ z: auf, boss: e.boss }, e.x, e.y, ENG).find(o => !sperrt(e, o));
+      if (o) {
         e.x = px;
         e.y = py;
         bump = o;
