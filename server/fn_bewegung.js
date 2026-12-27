@@ -61,6 +61,11 @@ SV.fn_bewegung = (() => {
     ) {
       if (T - (p.korr || 0) > 0.15) {
         p.korr = T;
+        // Aus einem Eck aus mehreren Wänden führt kein erlaubter Schritt. Wer darin landet, wird hinausgeschoben
+        if (!luft) {
+          for (let i = 0; i < 40 && shove(e, sperrt2); i++);
+          e.z = flur(e.x, e.y);
+        }
         sag(p, 'zurueck', G(e.x), G(e.y));
       }
       return;

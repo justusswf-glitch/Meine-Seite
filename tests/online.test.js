@@ -176,6 +176,33 @@ beide('Beim Aufheben zählt der Schuss von unterwegs, danach haben beide dieselb
   pruefe(t);
 });
 
+test('Online: Wer auf einem Eck aus drei Wänden landet, kommt wieder heraus (2D)', () => {
+  const t = gelandet(false), { s, g, e, leitung, seiten } = t, { teil, setze } = s.js('FN').bauen, q = seiten[0];
+  const p = q.js('FN').g.p, { post } = s.TEST, push = post.push.bind(post), { x, y, z } = e;
+  let zurueck = 0;
+  post.push = m => {
+    if (String(m[1]).startsWith('["zurueck"')) zurueck++;
+    return push(m);
+  };
+  for (const [u, v, d] of [[0, -64, 0], [0, 64, 0], [64, 0, 1]]) setze(teil('wall', x + u, y + v, z, d));
+  leitung.weiter(500);
+  g.mode = 'run';
+  q.js('FN').g.mode = 'run';
+  // oben von der Rampe getreten: beide sehen sie auf dem Eck
+  Object.assign(e, { x: x + 1, y });
+  Object.assign(p, { x: x + 1, y, z, air: 0, wait: false });
+  for (let i = 0; i < 60; i++) {
+    q.ST.keys.add('KeyD');
+    q.spiel.update(DT);
+    leitung.weiter(1000 * DT);
+  }
+  assert.ok(zurueck <= 2, `${zurueck} Korrekturen`);
+  assert.ok(Math.hypot(p.x - e.x, p.y - e.y) < 20, 'beide sehen sie am selben Ort');
+  assert.ok(Math.hypot(e.x - x, e.y - y) > 40, `sie kommt weiter: ${Math.hypot(e.x - x, e.y - y) | 0}`);
+  const { at, hitBox } = s.js('FN').gelaende;
+  assert.ok(!at(e.x, e.y).some(o => o.t === 'wall' && hitBox(o, e.x, e.y, 13)), 'und steht in keiner Wand');
+});
+
 test('Online: Wer unter einer niedrigen Platte hüpft, landet nicht obendrauf (3D)', () => {
   const t = gelandet(true), { s, e, leitung, seiten } = t, { teil, setze } = s.js('FN').bauen, z = s.js('FN').hoehe.boden(e.x, e.y, e.z);
   setze(teil('boden', e.x, e.y, z + 0.35, 0));
