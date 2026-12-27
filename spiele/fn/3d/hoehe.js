@@ -234,6 +234,7 @@ FN.hoehe = (() => {
       tief3(q, q.x, q.y) <= ENG &&
       boden(q.x, q.y, h) > h - STEP && // auf einer Rampe liegt es daneben etwas tiefer
       !quer3(q, e.x, e.y, q.x, q.y) &&
+      !drin3(q, e.x, e.y, 15).length && // hängt über der Figur eine Wand, zöge sie sich hinein
       !decke(q.x, q.y, h, NIEDRIG) &&
       !decke(e.x, e.y, e.z, h - e.z + NIEDRIG);
     return frei ? q : null;

@@ -166,6 +166,27 @@ test('Hochziehen auf einen Stein neben Wand oder Haus (3D)', () => {
   assert.ok(oben > 100, 'es wird auch wirklich geklettert');
 });
 
+test('Unter einer hängenden Wand zieht sich niemand hinein (3D)', () => {
+  const { F, FN, I, a, stelle, eben } = feld(true), { walk3, tief3 } = FN.hoehe, p = eben(), z = F.H(p.x, p.y);
+  for (const wand of [false, true]) {
+    let hoch = 0;
+    I.ob = [];
+    I.cell = new Map();
+    const kiste = { t: 'box', s: 'cont', x: p.x + 70, y: p.y, w: 44, h: 110 };
+    I.ob.push(kiste);
+    F.join(I, kiste);
+    if (wand) F.setze(F.teil('wall', p.x + 30, p.y, z + 1, 0));
+    stelle(a, p.x, p.y);
+    for (let i = 0; i < FPS * 2; i++) {
+      walk3(a, 1, 0, 184, 1 / FPS);
+      const tief = tief3(a, a.x, a.y);
+      hoch = Math.max(hoch, a.z - z);
+      assert.ok(tief < 16, `steckt ${tief.toFixed(1)} tief bei ${(a.x - p.x) | 0}, Höhe ${(a.z - z).toFixed(2)}`);
+    }
+    if (!wand) assert.ok(hoch > 0.6, 'ohne Wand kommt man hinauf');
+  }
+});
+
 /* ---------- Waffen ---------- */
 const GRAD = Math.PI / 180;
 /* a mit der Waffe k und m Schuss in der Hand, b weit weg */
