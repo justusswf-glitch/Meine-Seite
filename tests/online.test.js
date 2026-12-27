@@ -64,6 +64,35 @@ test('Online: Letzte Insel in 2D im Squad', () =>
 test('Online: Letzte Insel in 3D im Duo', () =>
   vergleiche('online-fn-3d', insel({ saat: 32, d3: true, team: 2, sekunden: 90 })));
 
+test('Online: der Gleitflug kommt auch bei langsamer Leitung ohne Korrekturen aus (3D)', () => {
+  const t = treffen('fn', { fn3: true, f3q: 1, fnM: 1 }, { saat: 70 }), { s, seiten, leitung } = t;
+  for (const q of seiten) knopf(q, 'nz-bereit', { an: 1 });
+  for (let i = 0; i < 30 * 30 && !leitung.letzte[1].start; i++) leitung.weiter(1000 * DT);
+  // jede Meldung ist 150 bis 210 ms unterwegs, in fester Reihenfolge
+  const text = s.dienst.text.bind(s.dienst), post = s.TEST.post, push = post.push.bind(post), weg = [];
+  let zeit = 0, zurueck = 0;
+  s.dienst.text = (id, m) => weg.push([zeit + 150 + ((weg.length * 37) % 60), id, m]);
+  post.push = x => {
+    if (String(x[1]).startsWith('["zurueck"')) zurueck++;
+    return push(x);
+  };
+  const tue = seiten.map((q, i) => fn.steuere(q, 7 + i, true, true)), g = s.js('FN').g;
+  const fliegt = () => g.all.some(e => e.mensch && (e.wait || e.air > 0));
+  let i = 0;
+  for (; i < 60 / DT && fliegt(); i++) {
+    seiten.forEach((q, n) => {
+      if (q.ST.mode !== 'play') return;
+      tue[n](q.js('FN.g'), i);
+      q.spiel.update(DT);
+    });
+    leitung.weiter(1000 * DT);
+    zeit += 1000 * DT;
+    while (weg.length && weg[0][0] <= zeit) text(...weg.shift().slice(1));
+  }
+  assert.ok(i > 5 / DT && !fliegt(), 'beide sind geflogen und gelandet');
+  assert.ok(zurueck <= 10, `${zurueck} Korrekturen`);
+});
+
 /* Eine laufende Runde. Anna steht mit zwei Waffen auf freier Fläche und meldet nur, was der Test schickt */
 function gelandet(d3, mehr) {
   const t = treffen('fn', { fn3: d3, f3q: 1, fnM: 1, ...mehr }, { saat: 31 }), { s, seiten, leitung } = t;

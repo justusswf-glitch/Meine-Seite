@@ -175,6 +175,7 @@ SV.fn_bewegung = (() => {
         if (drin(e.x + ((x - e.x) * i) / n, e.y + ((y - e.y) * i) / n).some(o => !schon.includes(o))) return false;
       return true;
     };
+  const FLUG = 1.5; // so weit darf der Browser im Flug daneben liegen
   const TIEF = -1.5; // so tief liegt kein Boden auf der Insel (gemessen: -1 in Senken)
   const gehe3 = (p, e, x, y, z, a, pt) => {
     let sturz = 0;
@@ -246,15 +247,9 @@ SV.fn_bewegung = (() => {
       b = Math.min(...L),
       auf = t => h <= b + t || L.some(s => Math.abs(s - h) <= t);
     if (luft) {
-      if (h > e.z + 0.05) {
-        h = e.z;
-        neu = true;
-      }
+      if (h > e.z + 0.05) h = e.z;
       const ta = T - (p.tAb || T), m = F3.FLUGZ + 0.5 - F3.SCHIRM * 0.8 * ta;
-      if (h > m) {
-        h = Math.max(b, m);
-        neu = true;
-      }
+      if (h > m) h = Math.max(b, m);
       /* Abwärts höchstens im freien Fall. Der Schirm geht spätestens OFFEN über dem tiefsten Boden auf (1.2 für das
          Abbremsen), danach geht es langsamer */
       const tz = ta + 0.35,
@@ -263,10 +258,9 @@ SV.fn_bewegung = (() => {
             F3.FLUGZ - F3.FREI * tz,
             TIEF + F3.OFFEN - 1.2 - F3.SCHIRM * Math.max(0, tz - (F3.FLUGZ - TIEF - F3.OFFEN) / F3.FREI)
           ) - 0.3;
-      if (h < lo) {
-        h = Math.min(e.z, lo);
-        neu = true;
-      }
+      if (h < lo) h = Math.min(e.z, lo);
+      // Kleine Abweichungen gelten still: Die Korrektur käme mit einer alten Höhe an, und die nächste wäre fällig
+      neu = Math.abs(h - z / 100) > FLUG;
       if (auf(0.05)) {
         e.x = x;
         e.y = y;
