@@ -9,7 +9,7 @@ FN.schuss = (() => {
 
   /* Freie Schusslinie in 2D von a nach b: Hindernisse und zu hohes Gelände dazwischen versperren sie, Bäume nicht */
   function sicht2(a, b) {
-    const d = dist(a, b), n = Math.ceil(d / 22), z = a.z + EDGE;
+    const d = dist(a, b), n = Math.ceil(d / 11), z = a.z + EDGE; // kürzer, als eine Hauswand dick ist
     let over = 0;
     for (let i = 1; i < n; i++) {
       const x = lerp(a.x, b.x, i / n), y = lerp(a.y, b.y, i / n);

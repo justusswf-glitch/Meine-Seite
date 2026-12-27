@@ -253,6 +253,7 @@ FN.bilder = (() => {
       });
     spr.glow = glut('#ffb04dd0', '#ff6a2d55', '#ff4a1000');
     spr.aura = glut('#b04dffd0', '#7a1fff66', '#5b1fd600');
+    spr.schatten = glut('#0b163690', '#0b163658', '#0b163600');
     spr.gold = glut('#fff6b0e0', '#ffd21f66', '#ffb01f00');
     /* Bodenmuster als wiederholte Kacheln, eine Kachel ist KA Einheiten groß */
     const kq = Math.min(2, q),

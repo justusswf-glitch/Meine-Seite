@@ -2,22 +2,24 @@
 /* „Letzte Insel“ in 2D: setzt ein Bild der laufenden Runde zusammen. */
 FN.bild = (() => {
   const { F, BI, STORM, BLATT, WP } = FN.werte;
-  const { off } = FN.gelaende;
+  const { off, imHaus } = FN.gelaende;
+  const { nach } = FN.bewegung;
   const { auge, freund } = FN.leute;
   const { shade, spr, rect, disc, poly, frac, blades } = FN.zeichnen;
   const { wege, glow, terrain, lake, fluss, bruecke, stueck } = FN.boden;
   const { platte } = FN.bauen;
-  const { house, gebautes, vorschau } = FN.bauten;
+  const { house, stube, gebautes, vorschau } = FN.bauten;
   const { man, glider } = FN.figuren;
   const { thing, DEC, chest, item } = FN.dinge;
   const { schrift, namen, karte } = FN.karte;
   const { lobby } = FN.lobby;
-  const { visier, zeichen } = FN.visier;
+  const { visier, zeichen, wehe, kompass } = FN.visier;
   const { streuung } = FN.schuss;
   const { lage } = FN.rueckstoss;
   const { droht } = FN.effekte;
 
   /* Niedrige Dinge liegen unter den Figuren, hohe (Bäume, Dächer, Türme) darüber */
+  let zuletzt = 0, schritt = 0; // Zeit seit dem letzten Bild
   const HOCH = { tree: 1, house: 1, tower: 1, mill: 1, leucht: 1 };
   function ding(c, o, nah) {
     const { g } = FN;
@@ -38,16 +40,22 @@ FN.bild = (() => {
       c.save();
       c.translate(o.x, o.y);
       if (nah) {
-        c.globalAlpha = 0.2;
-        disc(c, 10, 13, o.R * 0.86, '#0b2a18');
+        c.globalAlpha = 0.8;
+        c.drawImage(spr.schatten, 13 - o.R * 1.25, 17 - o.R * 1.25, o.R * 2.5, o.R * 2.5);
       }
       c.globalAlpha = under ? 0.42 : 1;
       c.translate(j, 0);
       c.rotate(o.a);
       c.drawImage(spr.tree[o.k], -56 * z, -56 * z, 112 * z, 112 * z);
       c.restore();
-    } else if (o.t === 'house') house(c, o);
-    else thing(c, o);
+    } else if (o.t === 'house') {
+      // Ist man selbst im Haus, geht das Dach auf
+      o.auf = lerp(o.auf || 0, g.mode !== 'fly' && imHaus(auge().x, auge().y) === o ? 1 : 0, nach(9, schritt));
+      if (o.auf > 0.97) return;
+      c.globalAlpha = 1 - o.auf;
+      house(c, o);
+      c.globalAlpha = 1;
+    } else thing(c, o);
   }
   function figur(c, e) {
     const { g, t } = FN;
@@ -310,6 +318,7 @@ FN.bild = (() => {
       .sort((a, b) => a.z0 - b.z0)
       .forEach(o => gebautes(c, o));
     g.zone.forEach(z => warnung(c, z));
+    sicht.forEach(o => o.tuer && stube(c, o));
     I.chests.forEach(o => vis(o.x, o.y) && chest(c, o));
     if (nah) I.items.forEach(o => vis(o.x, o.y) && item(c, o));
     sicht.forEach(o => HOCH[o.t] || platte(o) || ding(c, o, nah));
@@ -323,9 +332,47 @@ FN.bild = (() => {
     g.I.glow.forEach(([x, y, r]) => vis(x, y, r) && glow(c, spr.glow, x, y, r * (1 + Math.sin(t * 7 + x) * 0.05), 0.5));
   }
   const dinge = vis => FN.g.I.ob.filter(o => vis(o.x, o.y, o.w ? Math.max(o.w, o.h) / 2 : o.R || o.r));
+  /* Rand des Sturms: mehrere wogende Bänder hintereinander, dazwischen zuckt ab und zu ein Blitz. Nur, was zu sehen ist */
+  function sturmrand(c, C, s, Z) {
+    const { t } = FN, r = Math.max(0, Z.r), sicht = Math.hypot(FN.w, FN.h) / 2 / s + 60, d = Math.hypot(C.x - Z.x, C.y - Z.y);
+    c.strokeStyle = '#d9b3ff';
+    c.lineWidth = 7 / Math.max(0.35, s);
+    c.beginPath();
+    c.arc(Z.x, Z.y, r, 0, TAU);
+    c.stroke();
+    if (s < 0.45 || r < 40 || Math.abs(d - r) > sicht + 160) return;
+    const m = Math.atan2(C.y - Z.y, C.x - Z.x), w = d < 1 || sicht > r ? Math.PI : Math.min(Math.PI, (sicht / r) * 1.3),
+      n = clamp(Math.ceil((2 * w * r) / 34), 24, 160), P = (a, q) => [Z.x + Math.cos(a) * q, Z.y + Math.sin(a) * q];
+    for (let k = 0; k < 4; k++) {
+      c.strokeStyle = ['#c9a0ff', '#9a5cf5', '#7a3be0', '#5a22c0'][k];
+      c.globalAlpha = 0.42 - k * 0.07;
+      c.lineWidth = 16 + k * 14;
+      c.beginPath();
+      for (let i = 0; i <= n; i++) {
+        const a = m - w + (2 * w * i) / n, q = a * r;
+        c.lineTo(...P(a, r + 12 + k * 30 + Math.sin(q * 0.021 + t * (1.1 - k * 0.2)) * (7 + k * 4) + Math.sin(q * 0.05 - t * 1.7) * 5));
+      }
+      c.stroke();
+    }
+    const i = Math.floor(t * 2.2), z = frac(Math.sin(i * 78.233) * 43758.5);
+    if (!calm && z > 0.45 && frac(t * 2.2) < 0.4) {
+      let a = m + (z - 0.72) * w * 1.6;
+      for (const [f, b] of [['#b04dff', 9], ['#f4e6ff', 3.5]]) {
+        c.strokeStyle = f;
+        c.globalAlpha = 0.9 - frac(t * 2.2) * 2;
+        c.lineWidth = b;
+        c.beginPath();
+        for (let j = 0; j < 7; j++) c.lineTo(...P(a + (Math.sin(i * 9 + j * 5) * 22) / r, r + 6 + j * 24));
+        c.stroke();
+      }
+    }
+    c.globalAlpha = 1;
+  }
   function draw(c) {
     const { g, w, h, fitS, stick, mouse } = FN;
     if (!g) return lobby(c);
+    schritt = clamp(FN.t - zuletzt, 0, 0.1);
+    zuletzt = FN.t;
     const C = g.cam,
       I = g.I,
       s = C.s,
@@ -444,11 +491,7 @@ FN.bild = (() => {
     c.arc(Z.x, Z.y, Math.max(0, Z.r), 0, TAU, true);
     c.fill();
     c.globalAlpha = 1;
-    c.strokeStyle = '#d9b3ff';
-    c.lineWidth = 7 / Math.max(0.35, s);
-    c.beginPath();
-    c.arc(Z.x, Z.y, Math.max(0, Z.r), 0, TAU);
-    c.stroke();
+    sturmrand(c, C, s, Z);
     if (Z.ph < STORM.length && g.mode !== 'fly') {
       c.strokeStyle = '#ffffffcc';
       c.setLineDash([26, 18]);
@@ -495,6 +538,11 @@ FN.bild = (() => {
     if (g.big) {
       karte(c);
       return;
+    }
+    if (g.mode === 'run') {
+      // die Karte liegt fest, Norden ist oben
+      wehe(c, (g.p.x - C.x) * s + w / 2, (g.p.y - C.y) * s + h / 2, 64, -Math.PI / 2);
+      kompass(c, g.p.a);
     }
     if (g.mode === 'run' && mouse.on && !ST.touch) {
       /* So weit geöffnet, wie Schüsse neben der Maus landen können. Der Rückstoß dreht den Schuss von ihr weg, der

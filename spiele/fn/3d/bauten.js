@@ -4,40 +4,97 @@
 FN.bauten3 = (() => {
   const { STUFE, ROOF, CONT, ZELT, HOLZ } = FN.werte;
 
+  /* Farben der Wände: [Wand, Sockel und Balken] */
+  const wandFarben = o => {
+    const p = ROOF[o.c] || ROOF[0];
+    return { schnee: ['#b8705f', '#8a5145'], lehm: [p[0], p[2]], holz: [p[1], p[2]] }[o.st] || ['#fff6e0', '#e6d6b4'];
+  };
+  /* Wände und Möbel eines Hauses zum Hineingehen, einzeln aus den Regeln. o.haus ist das Haus dazu */
+  const TEILE = {
+    wand(b, W, D, o) {
+      const [w, s] = wandFarben(o.haus), H = 1.7 * STUFE;
+      b.box(-W, 0, -D, W, H, D, [null, w, null]);
+      b.box(-W - 0.8, 0, -D - 0.8, W + 0.8, 8, D + 0.8, [s, s, null]);
+      if (o.haus.st === 'holz')
+        for (let y = 24; y < H; y += 17) b.box(-W - 0.5, y, -D - 0.5, W + 0.5, y + 2, D + 0.5, [null, s, null]);
+    },
+    fenster(b, W, D, o) {
+      const [w, s] = wandFarben(o.haus), H = 1.7 * STUFE, u = 0.55 * STUFE, h = 78, f = '#fff6e0';
+      b.box(-W, 0, -D, W, u, D, [null, w, null]);
+      b.box(-W, h, -D, W, H, D, [null, w, w]);
+      b.box(-W - 0.8, 0, -D - 0.8, W + 0.8, 8, D + 0.8, [s, s, null]);
+      // Rahmen, Fensterbrett und Sprossen, das Glas fehlt
+      b.box(-W - 1.5, u - 2, -D - 1.5, W + 1.5, u + 1.5, D + 1.5, f);
+      b.box(-W - 1, h - 2, -D - 1, W + 1, h + 1.5, D + 1, f);
+      const quer = W > D, l = quer ? W : D;
+      for (const x of [-l + 1.5, 0, l - 1.5])
+        quer ? b.box(x - 1.2, u, -1.2, x + 1.2, h, 1.2, f) : b.box(-1.2, u, x - 1.2, 1.2, h, x + 1.2, f);
+    },
+    bett(b, W, D, o) {
+      const p = ROOF[(o.c + 2) % 4], quer = W > D;
+      b.box(-W, 0, -D, W, 14, D, HOLZ[1]);
+      b.box(-W + 1.5, 14, -D + 1.5, W - 1.5, 22, D - 1.5, '#fdf6e6');
+      quer ? b.box(-W * 0.35, 21, -D, W + 0.5, 25.6, D, p[1]) : b.box(-W, 21, -D * 0.35, W, 25.6, D + 0.5, p[1]);
+      quer ? b.box(-W + 3, 21, -D + 4, -W * 0.5, 26, D - 4, '#ffffff') : b.box(-W + 4, 21, -D + 3, W - 4, 26, -D * 0.5, '#ffffff');
+    },
+    tisch(b, W, D) {
+      const H = 0.5 * STUFE;
+      b.box(-W, H - 4, -D, W, H, D, HOLZ[0]);
+      for (const x of [-1, 1]) for (const z of [-1, 1]) b.box(x * (W - 3) - 2, 0, z * (D - 3) - 2, x * (W - 3) + 2, H - 4, z * (D - 3) + 2, HOLZ[2]);
+      b.push().move(3, H, -2).cyl(3.4, 2.8, 0, 8, 8, '#28c4b8').f('#ff6fae').ball(0, 11, 0, 4.6, 4, 4.6, () => '#ff6fae', 1, 3).pop();
+    },
+    regal(b, W, D, o) {
+      const H = 1.15 * STUFE, quer = W > D, l = quer ? W : D, t = quer ? D : W;
+      const q = (x0, y0, z0, x1, y1, z1, k) => (quer ? b.box(x0, y0, z0, x1, y1, z1, k) : b.box(z0, y0, x0, z1, y1, x1, k));
+      for (const x of [-l, l - 2.5]) q(x, 0, -t, x + 2.5, H, t, HOLZ[2]);
+      for (let i = 0; i < 4; i++) q(-l, 3 + i * 22, -t, l, 6 + i * 22, t, HOLZ[1]);
+      // Bücher und Kästchen
+      for (let i = 0; i < 3; i++)
+        for (let j = 0, x = -l + 4; x < l - 9; j++) {
+          const n = (i * 7 + j * 5 + o.w) % 5, w = 4 + (n % 3) * 1.6;
+          if (n) q(x, 6 + i * 22, -t + 2, x + w, 16 + i * 22 + n * 1.3, t - 2, ROOF[(n + i) % 4][1]);
+          x += w + 1;
+        }
+    },
+  };
+  /* Boden, Türrahmen, offene Tür und Lampe. Den Rest machen TEILE und das Dach */
+  function stube(b, o) {
+    const W = o.w / 2, D = o.h / 2, H = 1.7 * STUFE, { x, y, u, v } = o.tuer, [w] = wandFarben(o), X = x - o.x, Z = y - o.y,
+      // s längs der Wand, t nach draußen
+      q = (s0, y0, t0, s1, y1, t1, k) =>
+        b.box(
+          X + Math.min(u * t0, u * t1) + Math.min(v * s0, v * s1), y0, Z + Math.min(v * t0, v * t1) + Math.min(u * s0, u * s1),
+          X + Math.max(u * t0, u * t1) + Math.max(v * s0, v * s1), y1, Z + Math.max(v * t0, v * t1) + Math.max(u * s0, u * s1), k
+        );
+    b.box(-W + 2, 0, -D + 2, W - 2, 1, D - 2, [HOLZ[0], null, null]);
+    for (let i = -W + 14; i < W - 4; i += 14) b.box(i, 0, -D + 2, i + 1, 1.25, D - 2, [HOLZ[1], null, null]);
+    b.box(-W * 0.36, 1, -D * 0.34, W * 0.36, 1.8, D * 0.34, [ROOF[(o.c + 1) % 4][1], null, null]);
+    b.box(-W, H - 1, -D, W, H, D, [null, null, '#e9d3a4']);
+    q(-23, 80, -12, 23, H, 0, [null, w, w]);
+    for (const s of [-1, 1]) q(s > 0 ? 21 : -24, 0, -13, s > 0 ? 24 : -21, 82, 1.2, '#fff6e0');
+    q(-24, 79, -13, 24, 83, 1.2, '#fff6e0');
+    q(25, 2, 1.2, 66 < (u ? D : W) ? 64 : (u ? D : W) - 3, 78, 3.6, '#7a4a24'); // steht offen an der Wand
+    q(-23, 0, 0, 23, 1.6, 16, '#c9a56a');
+    b.e(0.7).box(-4, H - 9, -4, 4, H - 3, 4, '#ffd98a').e(0);
+    b.box(-1, H - 6, -1, 1, H, 1, HOLZ[2]);
+  }
+
   /* Haus: Wände 1,7 Stufen, Dach bis 2,6 Stufen. Der Grundriss ist genau der aus den Regeln. */
   function haus(b, o, y0) {
     const W = o.w / 2,
       D = o.h / 2,
       Hw = 1.7 * STUFE,
       Ht = 2.6 * STUFE,
-      p = ROOF[o.c] || ROOF[0],
-      z = ((Math.floor(o.x * 13 + o.y * 7) % 97) + 97) % 97;
+      p = ROOF[o.c] || ROOF[0];
     b.push().move(o.x, y0, o.y);
-    const wand =
-      o.st === 'schnee'
-        ? ['#b8705f', '#8a5145']
-        : o.st === 'lehm'
-          ? [p[0], p[2]]
-          : o.st === 'holz'
-            ? [p[1], p[2]]
-            : ['#fff6e0', '#e6d6b4'];
-    b.box(-W, 0, -D, W, Hw, D, [null, wand[0], null]);
-    b.box(-W - 1, 0, -D - 1, W + 1, 8, D + 1, [null, wand[1], null]);
-    if (o.st === 'holz')
-      for (let x = -W + 12; x < W; x += 15) {
-        b.box(x, 8, -D - 1, x + 2.5, Hw, -D, wand[1]);
-        b.box(x, 8, D, x + 2.5, Hw, D + 1, wand[1]);
-      }
-    /* Tür auf der Südseite (+z), Fenster auf allen Seiten */
-    b.box(-12, 0, D, 12, 54, D + 1.5, '#5a3418');
-    b.box(-14, 54, D, 14, 58, D + 2, '#fff6e0');
-    const fenster = (x, zz, nx) => {
-      if (nx) b.box(zz - 0.5, 52, x - 11, zz + 1.5, 76, x + 11, '#5fb6f2');
-      else b.box(x - 11, 52, zz - 0.5, x + 11, 76, zz + 1.5, '#5fb6f2');
-    };
-    for (const x of [-W * 0.55, W * 0.55]) if (Math.abs(x) > 20) fenster(x, -D - 1, false);
-    fenster(W * 0.55, D, false);
-    for (const s of [-1, 1]) fenster(0, s > 0 ? W : -W - 1, true);
+    const wand = wandFarben(o);
+    if (o.tuer) stube(b, o);
+    else {
+      // zugesperrt: ein Klotz mit Fensterläden
+      b.box(-W, 0, -D, W, Hw, D, [null, wand[0], null]);
+      b.box(-W - 1, 0, -D - 1, W + 1, 8, D + 1, [null, wand[1], null]);
+      for (const s of [-1, 1]) b.box(-11, 40, s * D - 1.5, 11, 74, s * D + 1.5, HOLZ[1]);
+    }
     if (o.st === 'lehm') {
       b.box(-W, Hw, -D, W, Hw + 10, D, [p[1], p[0], null]);
       b.box(-W + 8, Hw + 2, -D + 8, W - 8, Hw + 10.5, D - 8, [p[2], p[2], null]);
@@ -94,14 +151,14 @@ FN.bauten3 = (() => {
     }
     const cx = W * 0.3, cz = -D * 0.5;
     b.box(cx - 7, Ht - 30, cz - 7, cx + 7, Ht + 12, cz + 7, ['#3a1c16', '#b4604c', '#b4604c']);
-    void z;
     b.pop();
   }
   /* Kisten, Container, Heu, Zelte, Burgmauern, Thron */
   function kasten(b, o, y0) {
     const W = o.w / 2, D = o.h / 2;
     b.push().move(o.x, y0, o.y);
-    if (o.s === 'cont') {
+    if (TEILE[o.s]) TEILE[o.s](b, W, D, o);
+    else if (o.s === 'cont') {
       const p = CONT[o.c] || CONT[0], H = STUFE, lang = W > D;
       b.box(-W, 0, -D, W, H, D, [p[1], p[0], p[2]]);
       for (let i = -(lang ? W : D) + 8; i < (lang ? W : D) - 4; i += 12)

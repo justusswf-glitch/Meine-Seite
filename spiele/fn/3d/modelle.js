@@ -1,9 +1,9 @@
 'use strict';
 /* „Letzte Insel“ in 3D: Modelle aus einfachen Formen im Low-Poly-Stil, mit den Farben aus dem 2D-Spiel. Der Baukasten,
-   Bäume, Felsen, Truhen, Beute, Figuren und Kleinkram. Die festen Gebäude stehen in bauten.js.
+   Bäume, Felsen, Truhen, Beute und Kleinkram. Die festen Gebäude stehen in bauten.js.
    Ein Eckpunkt hat 11 Zahlen: Ort (3), Normale (3), Farbe (3, linear), Leuchten (1), Zusatz (1).
-   Zusatz: bei Bäumen, wie stark der Wind sie bewegt; bei Figuren Teil*8+Farbfach (0 eigene Farbe, 1 Hauptfarbe, 2
-   dunkel, 3 Haare, 4 Seltenheit).
+   Zusatz: bei Bäumen und Gras, wie stark der Wind sie bewegt, bei Figuren Knochen und Farbfach (figuren.js), 2 bei
+   Festem: Struktur wie Fels.
    Achsen: x und z wie die Karte (x nach Osten, z nach Süden), y nach oben, 1 Einheit wie auf der Karte, eine Stufe sind
    64 Einheiten.
    Vorn ist bei allen Modellen +x, wie bei den 2D-Figuren. */
@@ -19,6 +19,33 @@ FN.modelle = (() => {
     const p = farbe(a);
     return [p[0] * u, p[1] * u, p[2] * u];
   };
+
+  /* Weiche Kanten: Flächen, die sich an einer Ecke um weniger als 50 Grad unterscheiden, teilen sich dort die Normale.
+     Kugeln und Säulen sehen so rund aus, Kisten bleiben eckig */
+  function runde(d) {
+    const l = new Map();
+    for (let i = 0; i < d.length; i += 11) {
+      const k = Math.round(d[i] * 40) + '_' + Math.round(d[i + 1] * 40) + '_' + Math.round(d[i + 2] * 40);
+      l.has(k) ? l.get(k).push(i) : l.set(k, [i]);
+    }
+    const alt = d.slice();
+    for (const q of l.values())
+      for (const i of q) {
+        let x = 0, y = 0, z = 0;
+        for (const j of q) {
+          const u = alt[j + 3], v = alt[j + 4], w = alt[j + 5];
+          if (u * alt[i + 3] + v * alt[i + 4] + w * alt[i + 5] < 0.64) continue;
+          x += u;
+          y += v;
+          z += w;
+        }
+        const m = Math.hypot(x, y, z) || 1;
+        d[i + 3] = x / m;
+        d[i + 4] = y / m;
+        d[i + 5] = z / m;
+      }
+    return d;
+  }
 
   /* ---------- Baukasten ---------- */
   function bau() {
@@ -87,9 +114,10 @@ FN.modelle = (() => {
         mal([x, 0, 0, 0, y, 0, 0, 0, z, 0, 0, 0]);
         return B;
       },
-      /* Dreieck mit Flächennormale. aus: Richtung, in die die Normale zeigen soll (sonst Reihenfolge entscheidet) */
-      tri(a, b, c, aus) {
-        let A = tp(a), P = tp(b), Q = tp(c);
+      /* Dreieck mit Flächennormale. aus: Richtung, in die die Normale zeigen soll (sonst Reihenfolge entscheidet), je:
+         eine Farbe je Ecke */
+      tri(a, b, c, aus, je) {
+        let A = tp(a), P = tp(b), Q = tp(c), [fa, fb, fc] = je || [col, col, col];
         const ux = P[0] - A[0],
           uy = P[1] - A[1],
           uz = P[2] - A[2],
@@ -106,22 +134,23 @@ FN.modelle = (() => {
           const o = tp(aus), z = tp([0, 0, 0]), hx = o[0] - z[0], hy = o[1] - z[1], hz = o[2] - z[2];
           if (nx * hx + ny * hy + nz * hz < 0) {
             [P, Q] = [Q, P];
+            [fb, fc] = [fc, fb];
             nx = -nx;
             ny = -ny;
             nz = -nz;
           }
         }
         platz(33);
-        for (const p of [A, P, Q]) {
+        for (const [p, f] of [[A, fa], [P, fb], [Q, fc]]) {
           d[n++] = p[0];
           d[n++] = p[1];
           d[n++] = p[2];
           d[n++] = nx;
           d[n++] = ny;
           d[n++] = nz;
-          d[n++] = col[0];
-          d[n++] = col[1];
-          d[n++] = col[2];
+          d[n++] = f[0];
+          d[n++] = f[1];
+          d[n++] = f[2];
           d[n++] = em;
           d[n++] = ex;
         }
@@ -222,7 +251,8 @@ FN.modelle = (() => {
         col = c;
         return B;
       },
-      /* Kugel aus Flächen: Ikosaeder, f: Farbe je Fläche (Funktion von Normale und Zufall), j: wie unregelmäßig */
+      /* Kugel aus Flächen: Ikosaeder, f: Farbe je Ecke (Funktion von Normale und Zufall), j: wie unregelmäßig, teil:
+         wie fein */
       ball(cx, cy, cz, rx, ry, rz, f, j = 0, seed = 1, teil = 1) {
         const r = zuf(seed), t = (1 + Math.sqrt(5)) / 2;
         let V = [
@@ -257,20 +287,16 @@ FN.modelle = (() => {
             const q = 1 + (r() * 2 - 1) * j;
             return [cx + v[0] * rx * q, cy + v[1] * ry * q, cz + v[2] * rz * q];
           }),
-          c = col;
-        for (const [a, b, e] of F) {
-          const nx = V[a][0] + V[b][0] + V[e][0], ny = V[a][1] + V[b][1] + V[e][1], nz = V[a][2] + V[b][2] + V[e][2];
-          B.f(f([nx / 3, ny / 3, nz / 3], r()));
-          B.tri(W[a], W[b], W[e], [nx, ny, nz]);
-        }
-        col = c;
+          Q = V.map(v => farbe(f(v, r())));
+        for (const [a, b, e] of F)
+          B.tri(W[a], W[b], W[e], [0, 1, 2].map(i => V[a][i] + V[b][i] + V[e][i]), [Q[a], Q[b], Q[e]]);
         return B;
       },
       get n() {
         return n / 11;
       },
       fertig() {
-        return { d: d.slice(0, n), n: n / 11 };
+        return { d: runde(d.slice(0, n)), n: n / 11 };
       },
     };
     return B;
@@ -282,8 +308,8 @@ FN.modelle = (() => {
     const b = bau(), r = zuf(91 + k * 17), STAMM = ['#8a5a2e', '#6b4422', '#5a3a1c'];
     if (LAUB[k]) {
       const p = LAUB[k];
-      b.x(0).cyl(10, 7, 0, 92, 6, [STAMM[0], null, null], 0, 0, 0.3);
-      b.cyl(7, 2, 60, 112, 5, STAMM[1], 10, 4, 0.9);
+      b.x(0).cyl(12, 7, 0, 92, 9, [STAMM[0], null, null], 0, 0, 0.3);
+      b.cyl(6, 2, 60, 112, 8, STAMM[1], 10, 4, 0.9);
       const krone = [[0, 118, 0, 46, 36], [-14, 96, 12, 36, 28], [16, 100, -10, 34, 28], [4, 142, 2, 30, 26]];
       krone.forEach(([x, y, z, R, H], i) => {
         b.x(0.35 + i * 0.2).ball(
@@ -294,8 +320,9 @@ FN.modelle = (() => {
           H,
           R,
           (n, u) => (n[1] > 0.45 ? (u < 0.5 ? p[3] : p[0]) : n[1] > -0.2 ? wahl([p[0], p[1], p[1]], u) : p[2]),
-          0.16,
-          k * 7 + i
+          0.1,
+          k * 7 + i,
+          2
         );
       });
       if (p[4]) {
@@ -315,11 +342,11 @@ FN.modelle = (() => {
       }
     } else if (TANNE[k]) {
       const p = TANNE[k];
-      b.x(0).cyl(9, 6, 0, 70, 6, STAMM[1]);
+      b.x(0).cyl(9, 6, 0, 70, 9, STAMM[1]);
       [[52, 58, 124], [42, 104, 162], [30, 142, 196], [18, 176, 222]].forEach(([R, y0, y1], i) => {
-        b.x(0.25 + i * 0.22).cyl(R, 0, y0, y1, 8, i % 2 ? p[0] : p[1], 0, 0, i * 0.4);
+        b.x(0.25 + i * 0.22).cyl(R, 0, y0, y1, 11, i % 2 ? p[0] : p[1], 0, 0, i * 0.4);
         if (k === 3) {
-          b.f('#ffffff').cyl(R * 0.45, 0, y0 + (y1 - y0) * 0.55, y1 + 1, 8, '#f4f9ff', 0, 0, i * 0.4);
+          b.f('#ffffff').cyl(R * 0.45, 0, y0 + (y1 - y0) * 0.55, y1 + 1, 11, '#f4f9ff', 0, 0, i * 0.4);
         }
       });
       if (k === 4)
@@ -422,7 +449,7 @@ FN.modelle = (() => {
   /* ---------- Felsen (Art k wie in 2D): Radius 1, Höhe 1, wird beim Aufstellen gestreckt ---------- */
   function fels(k) {
     const p = STEIN[k], b = bau();
-    b.ball(
+    b.x(2).ball(
       0,
       0.15,
       0,
@@ -439,9 +466,9 @@ FN.modelle = (() => {
               : n[1] > -0.1
                 ? wahl([p[0], p[1], p[1]], u)
                 : p[2],
-      0.18,
+      0.13,
       40 + k * 13,
-      2
+      3
     );
     if (k === 5) {
       b.e(1.5);
@@ -513,21 +540,7 @@ FN.modelle = (() => {
     return b.fertig();
   }
 
-  /* ---------- Beute am Boden: schwebt und dreht sich ---------- */
-  function waffe(k, r) {
-    const b = bau(), L = WP[k].len, R = RAR[r] || RAR[0];
-    b.box(-L / 2, -2.5, -2.5, L / 2, 2.5, 2.5, '#1b2340');
-    b.f(R).box(-L / 2 + 2, -3.5, -3, -L / 2 + 2 + L * 0.45, 3.5, 3, R);
-    b.box(-L / 2 + 4, -9, -2, -L / 2 + 8, -2, 2, '#1b2340');
-    if (k === 'fern') b.box(-L / 2 + 7, 2.5, -1.5, -L / 2 + 16, 6.5, 1.5, '#1b2340');
-    if (k === 'schrot') b.box(L / 2 - 8, -4, -2.5, L / 2, -2.5, 2.5, '#7a4a24');
-    if (k === 'koenig')
-      b.f('#ffd21f')
-        .e(0.8)
-        .box(L / 2 - 4, -3, -3, L / 2 + 2, 3, 3, '#ffd21f')
-        .e(0);
-    return b.fertig();
-  }
+  /* ---------- Beute am Boden: schwebt und dreht sich. Waffen stehen in figuren.js ---------- */
   function sache(k) {
     const b = bau();
     if (k === 'klein' || k === 'gross') {
@@ -560,54 +573,6 @@ FN.modelle = (() => {
     return b.fertig();
   }
 
-  /* ---------- Figuren: Teile (Zusatz = Teil*8+Fach). Teile: 0 Rumpf, 1 Kopf, 2/3 Beine, 4/5 Arme, 6 Rucksack, 7 Waffe,
-     8 Krone, 9 Helm, 10 Umhang ----------
-     Höhe 64, Füße bei 0. Die Waffe liegt in den Händen vor der Brust und wird im Shader nach der Neigung gedreht. */
-  const HAUT = '#e9b288';
-  function figur() {
-    const b = bau(),
-      T = (t, f) => b.x(t * 8 + f);
-    T(2, 2).box(-4, 0, -10, 6, 26, -1.5, '#1b2340');
-    T(2, 2).box(-4, 4, -10, 6, 26, -1.5, [null, 0, null]);
-    T(2, 2).box(-4.5, 0, -10.5, 7, 4, -1, '#1b2340');
-    T(3, 2).box(-4.5, 0, 1, 7, 4, 10.5, '#1b2340');
-    T(3, 2).box(-4, 4, 1.5, 6, 26, 10, [null, 0, null]);
-    T(0, 1).box(-7, 26, -11, 7, 47, 11, [0, 0, 0]);
-    T(0, 2).box(-7.4, 26, -11.4, 7.4, 30, 11.4, 0);
-    T(0, 0).f('#0b1636').box(7, 40, -6, 7.6, 44, 6, '#ffffff');
-    T(6, 2).box(-15, 28, -8, -7, 46, 8, 0);
-    T(6, 0).box(-16, 40, -6, -14.5, 44, 6, '#ffffff');
-    T(4, 1).box(-4, 33, -15, 6, 46, -11, 0);
-    T(4, 0).box(-1, 26, -15, 8, 33, -11, HAUT);
-    T(5, 1).box(-4, 33, 11, 6, 46, 15, 0);
-    T(5, 0).box(-1, 26, 11, 8, 33, 15, HAUT);
-    T(1, 0).box(-7, 47, -7, 7, 61, 7, HAUT);
-    T(1, 3).box(-8, 57, -8, 8, 64, 8, 0);
-    T(1, 3).box(-8, 49, -8, -4, 61, 8, 0);
-    T(1, 0).f('#0b1636').box(7, 53, -5, 7.5, 56, -2, '#0b1636').box(7, 53, 2, 7.5, 56, 5, '#0b1636');
-    T(7, 4).box(4, 34, -3, 24, 40, 3, 0);
-    T(7, 0).box(2, 33, -2.5, 34, 39, 2.5, '#1b2340');
-    T(8, 0).e(0.35);
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * TAU;
-      b.f('#ffd21f').box(
-        Math.cos(a) * 6 - 1.6,
-        64,
-        Math.sin(a) * 6 - 1.6,
-        Math.cos(a) * 6 + 1.6,
-        71,
-        Math.sin(a) * 6 + 1.6,
-        '#ffd21f'
-      );
-    }
-    b.box(-7, 63, -7, 7, 66, 7, '#ffd21f');
-    b.e(0);
-    T(9, 0).box(-8.5, 58, -8.5, 8.5, 66, 8.5, '#6d6688');
-    T(9, 0).box(-9, 60, -9, 9, 62, 9, '#ffd21f');
-    T(10, 0).box(-12, 20, -12, -8, 48, 12, '#8e1f5a');
-    T(10, 0).box(-13, 24, -9, -11, 46, 9, '#c23a80');
-    return b.fertig();
-  }
   /* Gleiter über der Figur, Schirm offen */
   function gleiter() {
     const b = bau(),
@@ -774,33 +739,50 @@ FN.modelle = (() => {
     return b.fertig();
   }
 
+  /* Gras je Landschaft: wie dicht (0 bis 1), wie hoch, Farben. Fehlt eine, wächst dort keins */
+  const GRAS = {
+    0: [1, 1, ['#3f9f3a', '#6fd052', '#a2ee7c']], 1: [0.12, 0.8, ['#9db6d6', '#dbe8fb', '#ffffff']],
+    2: [0.1, 1.1, ['#b98f3e', '#dcb65c', '#f3d98c']], 3: [0.75, 1.15, ['#94812c', '#c9b44c', '#eedb7a']],
+  };
+  /* Ein Büschel, die Spitzen wiegen sich im Wind. Beleuchtet wird es wie der Boden, sonst flimmert es */
+  function gras(bi, k) {
+    const b = bau(), r = zuf(810 + bi * 31 + k * 13), [, hoch, [u, m, o]] = GRAS[bi];
+    for (let j = 0; j < 6; j++) {
+      const a = r() * TAU, d = r() * 7, h = (8 + r() * 8) * hoch, x = Math.cos(a) * d, z = Math.sin(a) * d, w = r() * TAU;
+      b.tri(
+        [x - Math.cos(w) * 1.6, 0, z - Math.sin(w) * 1.6], [x + Math.cos(w) * 1.6, 0, z + Math.sin(w) * 1.6],
+        [x + (r() - 0.5) * 8, h, z + (r() - 0.5) * 8], null, [farbe(u), farbe(u), farbe(j % 2 ? m : o)]
+      );
+    }
+    const f = b.fertig();
+    for (let i = 0; i < f.d.length; i += 11) {
+      f.d.set([0, 1, 0], i + 3);
+      f.d[i + 10] = 9;
+    }
+    return f;
+  }
   /* Alle Modelle, die per Instanz gezeichnet werden, einmal bauen */
   function alle() {
-    const M = { baum: [], fels: [], deko: [] };
+    const M = { baum: [], fels: [], deko: [], gras: {} };
     for (let k = 0; k < 13; k++) M.baum[k] = baum(k);
     for (let k = 0; k < 6; k++) M.fels[k] = fels(k);
     for (let bi = 0; bi < 5; bi++) {
       M.deko[bi] = [];
       for (let k = 0; k < 5; k++) M.deko[bi][k] = deko(bi, k);
     }
+    for (const bi in GRAS) M.gras[bi] = [0, 1, 2].map(k => gras(bi, k));
     M.kiste = kiste();
     M.holz = holz();
     M.bau = {};
     for (const t in BAU) M.bau[t] = [0, 1, 2].map(n => gebautes(t, n));
     M.truhe = truhe(false);
     M.koenigstruhe = truhe(true);
-    M.figur = figur();
     M.gleiter = gleiter();
     M.flugzeug = flugzeug();
     M.fluegel = fluegel();
-    M.waffe = {};
-    for (const k in WP) {
-      M.waffe[k] = [];
-      for (let r = 0; r < 6; r++) M.waffe[k][r] = waffe(k, r);
-    }
     M.sache = {};
     for (const k of [...Object.keys(HEIL), 'wd', 'kr']) M.sache[k] = sache(k);
-    return M;
+    return FN.koerper.alle(M);
   }
-  return { alle, bau, farbe };
+  return { alle, bau, farbe, hell, GRAS };
 })();

@@ -141,13 +141,13 @@ SV.fn_bewegung = (() => {
       for (const [u, v] of ECKEN) l.push(F3.boden(x + u, y + v, h + 0.05));
       return l;
     };
-  /* Der Weg zum neuen Ort: an keiner Stelle tief in einem Hindernis. Geprüft alle 8 Einheiten. Unterwegs gilt die
-     höhere von beiden Höhen, aber höchstens ein Sprung über dem Boden dort:
+  /* Der Weg zum neuen Ort: an keiner Stelle tief in einem Hindernis. Geprüft alle 6 Einheiten, denn Hauswände sind 12
+     dick. Unterwegs gilt die höhere von beiden Höhen, aber höchstens ein Sprung über dem Boden dort:
      Wer klettert, ist erst oben, wenn der Boden oben ist, und kommt so nicht über eine Wand am Fuß des Hangs. Wände,
      die gerade erst gebaut wurden, kennt der Browser vielleicht noch nicht. */
   const JUNG = 0.4,
     frei3 = (e, x, y, h) => {
-      const n = Math.max(1, Math.ceil(Math.hypot(x - e.x, y - e.y) / 8)),
+      const n = Math.max(1, Math.ceil(Math.hypot(x - e.x, y - e.y) / 6)),
         z = Math.max(e.z, h),
         jung = uhr() - JUNG,
         // schon: hat jemand genau auf die Figur gebaut, darf sie aus dieser Wand heraus, auf welcher
@@ -168,7 +168,7 @@ SV.fn_bewegung = (() => {
        prüft gehe */
     im2 = (q, o) => !(o.ab > q.jung) && sperrt2(q, o) && sperrt2({ z: q.tief }, o),
     frei2 = (e, q, x, y) => {
-      const n = Math.ceil(Math.hypot(x - e.x, y - e.y) / 8),
+      const n = Math.ceil(Math.hypot(x - e.x, y - e.y) / 6),
         drin = (u, v) => at(u, v).filter(o => im2(q, o) && hitBox(o, u, v, -2)),
         schon = drin(e.x, e.y);
       for (let i = 1; i < n; i++)

@@ -6,7 +6,7 @@
    Bild STUFE Einheiten hoch. */
 FN.hoehe = (() => {
   const { LV, GANG, STUFE, WP, STOCK } = FN.werte;
-  const { H, inPoly, wet, at, hitBox, inside, polar } = FN.gelaende;
+  const { H, inPoly, wet, at, hitBox, inside, polar, imHaus } = FN.gelaende;
   const { melde, hurt } = FN.leute;
   const { gebaut, platte, flaeche } = FN.bauen;
   const { shove, gleiten, fallSchaden, kehrt, zieh, haltung, schwung, hinauf, tritt } = FN.bewegung;
@@ -35,8 +35,12 @@ FN.hoehe = (() => {
     mund = e => (e.boss ? 1.35 : e.down ? 0.3 : e.hal === 3 ? 0.38 : e.hal === 2 ? 0.48 : e.wache ? 0.8 : 0.7),
     auge = e => hoehe(e) * 0.85;
   // Kisten und Holz bleiben fest: daran hackt man Holz wie in 2D
-  const HB = { heu: 0.5, kiste: 0.45, cont: 1, holz: 0.55, zelt: 0.85, burg: 2.2, thron: 1.2 },
-    STEH = { heu: 1, cont: 1, rock: 1, well: 1 };
+  const DACH = 1.7,
+    HB = {
+      heu: 0.5, kiste: 0.45, cont: 1, holz: 0.55, zelt: 0.85, burg: 2.2, thron: 1.2, wand: DACH, fenster: DACH, bett: 0.4,
+      tisch: 0.5, regal: 1.15,
+    },
+    STEH = { heu: 1, cont: 1, rock: 1, well: 1, bett: 1, tisch: 1 };
   const HR = { tower: 4.5, pfeiler: 2.5, mill: 3.2, leucht: 6, mann: 1.1, well: 0.4, fire: 0.35, lava: 0.25 };
   /* Unterkante u, Oberkante o, Kugelkante k (Baumkrone und Dach lassen Kugeln durch), steh: man kann oben stehen. Bei
      einer Rampe hängt das von der Stelle (x, y) ab */
@@ -56,9 +60,18 @@ FN.hoehe = (() => {
       k = 1.3;
     } else if (o.t === 'rock') h = clamp((o.r * 1.3) / STUFE, 0.35, 0.7);
     else if (o.t === 'house') {
+      // Dach über den Wänden. Ohne Tür ist das Haus ein Klotz
       h = 2.6;
       k = 2.3;
-    } else if (o.t === 'box') h = HB[o.s] || 1;
+      if (o.tuer) {
+        u += DACH;
+        h -= DACH;
+        k -= DACH;
+      }
+    } else if (o.t === 'box') {
+      h = HB[o.s] || 1;
+      if (o.s === 'fenster') k = 0.55; // darüber fliegen Kugeln hindurch
+    }
     else if (o.t === 'tower') h = o.r > 30 ? 4.5 : 3.2;
     else h = HR[o.t] || 1.5;
     return (o.m3 = { u, o: u + h, k: u + (k || h), steh: !!(STEH[o.t] || (o.t === 'box' && STEH[o.s])) });
@@ -98,11 +111,11 @@ FN.hoehe = (() => {
   }
   // Oberkante des Kopfes, wenn man sich klein macht. Der König passt gerade unter eine Decke
   const kopf = e => e.z + (e.boss ? 1.85 : Math.min(hoehe(e), NIEDRIG));
-  /* Die unterste gebaute Platte über den Füßen in Höhe z, die tiefer als z + k hängt */
+  /* Die unterste gebaute Platte oder das Dach über den Füßen in Höhe z, tiefer als z + k */
   function decke(x, y, z, k) {
     let d = null;
     for (const o of at(x, y)) {
-      if (!platte(o) || !hitBox(o, x, y, 0)) continue;
+      if (!(platte(o) || o.tuer) || !hitBox(o, x, y, 0)) continue;
       const m = mass(o, x, y);
       if (m.o > z + STEP && m.u < z + k && (!d || m.u < mass(d, x, y).u)) d = o;
     }
@@ -121,7 +134,9 @@ FN.hoehe = (() => {
 
   /* ---------- Laufen, Springen, Fallen ---------- */
   // jung: nur für die Prüfung auf dem Server, dort zählen eben erst gebaute Wände noch nicht
-  const sperrt = (e, o) => !(o.ab > e.jung) && !platte(o) && fest(e, mass(o)) && !(gebaut(o) && o.z0 >= kopf(e)),
+  // Ein Dach hält nur den Sprung auf, zur Seite schiebt es niemanden
+  const drueber = (e, o) => mass(o).u >= (o.tuer ? e.z : kopf(e) - 0.02),
+    sperrt = (e, o) => !(o.ab > e.jung) && !platte(o) && fest(e, mass(o)) && !((gebaut(o) || o.tuer) && drueber(e, o)),
     shove3 = e => shove(e, sperrt);
   /* So tief steckt eine Figur mit Radius R an (x, y) in Hindernis o. Unter 0: daneben */
   function tiefe(o, x, y, R) {
@@ -144,7 +159,7 @@ FN.hoehe = (() => {
      die Figur schon steckt. Steckt sie mitten in einem Haus oder Turm, ist jeder Weg hinaus recht.
      ohne: gebaute Wände zählen nicht */
   function quer3(e, x, y, u, v, ohne) {
-    const s = drin3(e, x, y, 17), n = Math.ceil(Math.hypot(u - x, v - y) / 8);
+    const s = drin3(e, x, y, 17), n = Math.ceil(Math.hypot(u - x, v - y) / 6);
     if (s.some(o => !gebaut(o) && !mass(o).steh)) return false;
     for (let i = 1; i <= n; i++)
       if (
@@ -160,17 +175,27 @@ FN.hoehe = (() => {
      Ein Platz hinter etwas Festem gilt nicht, sonst käme man mit ein paar gebauten Wänden durch Burgmauern und in
      Häuser. Gibt es keinen anderen, geht es durch gebaute Wände.
      Nur wer ganz ohne sie klemmt (Spalt zwischen Thron und Mauer), kommt zuletzt überall hin, sonst säße er für immer
-     fest. Findet sich nichts, bleibt die Figur bei (x, y). Zurück kommt, ob sie frei steht */
+     fest. Aus einem Haus oder hinein führt aber nie ein Platz, Hauswände sind dünn. Findet sich nichts, bleibt die Figur bei (x, y). Zurück kommt, ob sie frei steht */
   function platz3(e, x, y) {
+    const unterDach = (u, v) => {
+        const o = imHaus(u, v);
+        return o && e.z < mass(o).u ? o : null;
+      },
+      haus = unterDach(x, y);
     for (let k = 0; k < 4 && shove3(e); k++);
-    if (tief3(e, e.x, e.y) <= 0.5 && !quer3(e, x, y, e.x, e.y)) return true;
+    if (tief3(e, e.x, e.y) <= 0.5 && unterDach(e.x, e.y) === haus && !quer3(e, x, y, e.x, e.y)) return true;
     const mitten = drin3(e, x, y, 17).some(o => !gebaut(o)),
       wand = drin3(e, x, y, 0.5).some(gebaut);
     for (let w = 0; w < (wand ? 2 : 3); w++)
       for (let r = 4; r <= (wand && !mitten ? 48 : 120); r += 4)
         for (let i = 0; i < 16; i++) {
           const a = (i / 16) * TAU, u = x + Math.cos(a) * r, v = y + Math.sin(a) * r;
-          if (tief3(e, u, v) <= 0.5 && oben(u, v, RS, kopf(e)) <= e.z + STEP && (w > 1 || !quer3(e, x, y, u, v, w))) {
+          if (
+            tief3(e, u, v) <= 0.5 &&
+            unterDach(u, v) === haus &&
+            oben(u, v, RS, kopf(e)) <= e.z + STEP &&
+            (w > 1 || !quer3(e, x, y, u, v, w))
+          ) {
             e.x = u;
             e.y = v;
             return true;
@@ -324,6 +349,13 @@ FN.hoehe = (() => {
         e.x = px + dx;
         e.y = py + dy;
       }
+      // eine Rampe im Haus endet unter dem Dach, sonst stünde man darin und würde durch die Wand geschoben
+      const o = imHaus(px, py);
+      if (o && e.z < mass(o).u && boden(e.x, e.y, e.z) >= mass(o).u) {
+        e.x = px;
+        e.y = py;
+        bump = o;
+      }
       bump = raus3(e, px, py, s) || bump;
       const q = Math.hypot(e.x - px, e.y - py);
       e.slow = q < s * 0.35;
@@ -391,8 +423,9 @@ FN.hoehe = (() => {
   /* ---------- Sicht und Schüsse ---------- */
   /* Freie Linie von den Augen von a zur Brust von b: Gelände, Wände und Häuser versperren sie, Bäume nicht */
   function sicht3(a, b) {
+    // So fein, dass es keine dünne Hauswand auslässt und steil nach unten keine Platte
     const d = dist(a, b), z0 = a.z + auge(a), z1 = b.z + hoehe(b) * 0.6,
-      n = Math.ceil(Math.max(1, d / 22, Math.abs(z1 - z0) / 0.2)); // auch steil nach unten keine Platte auslassen
+      n = Math.ceil(Math.max(1, d / 11, Math.abs(z1 - z0) / 0.2));
     for (let i = 1; i < n; i++) {
       const u = i / n, x = lerp(a.x, b.x, u), y = lerp(a.y, b.y, u), z = lerp(z0, z1, u);
       if (H(x, y) > z) return false;
@@ -459,7 +492,7 @@ FN.hoehe = (() => {
       for (const o of at(x, y)) if (!gebaut(o) && mass(o).steh && hitBox(o, x, y, 0)) b = Math.max(b, mass(o).o);
       return b;
     },
-    stoert: (o, z0, z1) => mass(o).u < z1 && mass(o).o > z0,
+    stoert: (o, z0, z1) => (o.tuer ? H(o.x, o.y) : mass(o).u) < z1 && mass(o).o > z0,
     // steckt e in einer neuen Platte, steht e gleich darauf
     heben(e) {
       const d = decke(e.x, e.y, e.z, NIEDRIG);

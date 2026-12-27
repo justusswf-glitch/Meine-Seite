@@ -161,6 +161,9 @@
   transform: skewX(11deg);
   text-shadow: 0 2px 0 #0a1d57;
 }
+/* Leben und Schild stehen unten links, jedes mit eigenem Zeichen */
+[data-w='fn'] #hud .bl { left: 22px; bottom: 16px; }
+.bars svg { position: absolute; left: 7px; top: 4px; width: 16px; height: 16px; fill: #fff; transform: skewX(11deg); filter: drop-shadow(0 2px 0 #0a1d57); }
 /* Ausdauer: nur zu sehen, wenn sie nicht voll ist, erschöpft wird sie rot */
 .bars .ad { height: 9px; }
 .ad i { background: linear-gradient(#fff3a0, #ffc021); }
@@ -249,7 +252,7 @@
 #fnBoss {
   position: absolute;
   left: 50%;
-  top: 66px;
+  top: 104px;
   transform: translateX(-50%);
   width: min(40vw, 460px);
   text-align: center;
@@ -314,6 +317,11 @@
   transform: skewX(11deg);
   text-shadow: 0 2px 0 #0a1d57;
 }
+/* An der Waffe in der Hand groß: was im Magazin ist, klein darunter, was hineinpasst */
+#fnBar .on em { font-size: 27px; bottom: 9px; }
+#fnBar .on svg { inset: 6px 22px 20px 5px; width: calc(100% - 27px); }
+#fnBar s { display: none; text-decoration: none; }
+#fnBar .on s { display: block; position: absolute; right: 7px; bottom: 0; font-size: 13px; opacity: 0.85; transform: skewX(11deg); }
 #fnBar small { position: absolute; left: 6px; top: 2px; font-size: 14px; opacity: 0.85; }
 #fnBar .my { background: linear-gradient(135deg, #ffe500, #ff4d8d 55%, #7a2bff); }
 /* Bauen: wie viel Holz da ist und je ein Knopf für Wand, Rampe und Boden */
@@ -353,6 +361,9 @@
 #fnSeh { bottom: 26px; white-space: nowrap; }
 [data-w='fn'] #hud.seh .br { visibility: hidden; }
 #hud .go { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); text-transform: uppercase; }
+/* Regler im Pausenmenü von 3D */
+.f3r { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 4px 26px; width: 100%; text-align: left; }
+.f3r label { display: flex; justify-content: space-between; font-size: 17px; }
 @media (max-width: 960px) {
   #fnBar button { width: 54px; height: 52px; }
   #fnBar .on { height: 60px; }
@@ -373,7 +384,8 @@
   [data-w='fn'] #hud .f3k { margin-bottom: 48px; }
   .bau > * { width: 48px; height: 48px; }
   .bau .holz { width: 60px; font-size: 18px; }
-  .bars { width: 126px; }
+  .bars { width: 116px; }
+  [data-w='fn'] #hud .bl { left: 14px; bottom: 80px; }
   [data-w='fn'] .seg button { font-size: 18px; padding-inline: 13px; }
   #fnBar small { display: none; }
   [data-w='fn'] .msg { top: 38%; }

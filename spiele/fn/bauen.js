@@ -37,7 +37,7 @@ FN.bauen = (() => {
   }
   /* Ragt die Wand o in 2D vor jemandem oder etwas in Höhe z auf? Von oben geht und schießt man über sie hinweg */
   const ragt = (o, z) => z + EDGE < o.z0 + STOCK && z + 1 > o.z0,
-    sperrt2 = (e, o) => !platte(o) && (o.t !== 'wall' || ragt(o, e.z));
+    sperrt2 = (e, o) => !platte(o) && !o.tuer && (o.t !== 'wall' || ragt(o, e.z)); // mit Tür ist es nur ein Dach
 
   /* ---------- Wohin kommt das nächste Teil? ---------- */
   const rampe = e => {

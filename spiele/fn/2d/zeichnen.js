@@ -64,10 +64,8 @@ FN.zeichnen = (() => {
     c.fillRect(x, y, a, b);
   };
   const shade = (c, o, k = 1) => {
-    c.fillStyle = '#12204433';
-    c.beginPath();
-    c.ellipse(o.x + 9 * k, o.y + 12 * k, o.r * 1.05, o.r, 0, 0, TAU);
-    c.fill();
+    const r = o.r * 1.35;
+    c.drawImage(spr.schatten, o.x + 9 * k - r, o.y + 12 * k - r, r * 2, r * 2);
   };
   function blades(c, o) {
     c.save();

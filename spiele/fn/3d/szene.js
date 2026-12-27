@@ -6,22 +6,24 @@ FN.szene = (() => {
   const { STUFE, STOCK, FELD, WP, farbVon } = FN.werte;
   const { H } = FN.gelaende;
   const { freund, auge } = FN.leute;
-  const { haltung } = FN.bewegung;
   const { gebaut, platte, ganz, LAGE, RI } = FN.bauen;
   const { liegt } = FN.beute;
   const { farbe } = FN.modelle;
   const { modelle, FERN } = FN.welt;
   const { K } = FN.kamera;
-  const { ruck, greift } = FN.rueckstoss;
+  const { KN, name } = FN.koerper;
+  const { REIHE, stirbt, stelle } = FN.gelenke;
   const { droht } = FN.effekte;
   const R = FN.hoehe;
 
   /* ---------- Kopien sammeln ---------- */
   const SETS = new Map();
-  function satz(key, m, art = 0, flach = false, fig = false) {
+  /* art: Bewegung im Shader, flach: wirft keinen Schatten, durch: wird vor der eigenen Figur durchsichtig, teil: gehört
+     zu einer Figur und hängt an diesem Knochen, -1: an mehreren */
+  function satz(key, m, { art = 0, flach = false, durch = false, teil = null } = {}) {
     let z = SETS.get(key);
     if (!z) {
-      z = { key, m, art, flach, fig, st: fig ? 24 : 8, d: new Float32Array(fig ? 24 * 32 : 8 * 64), n: 0 };
+      z = { key, m, art, flach, durch, teil, d: new Float32Array(8 * 64), n: 0 };
       SETS.set(key, z);
     }
     return z;
@@ -44,6 +46,20 @@ FN.szene = (() => {
     D[o + 7] = i;
     z.n++;
   }
+  /* Dasselbe für etwas an einer Figur: Zeile ihrer Knochen, Treffer, Durchsicht und drei Farben */
+  function putF(z, r, au, weg, F) {
+    const o = z.n * 16;
+    if (o + 16 > z.d.length) {
+      const q = new Float32Array(z.d.length * 2);
+      q.set(z.d);
+      z.d = q;
+    }
+    z.d.set([r, au, weg, 0, ...F[0], 0, ...F[1], 0, ...F[2], 0], o);
+    z.n++;
+  }
+  // Lagen aller Knochen, eine Zeile je Figur. Mehr als ZEILEN Figuren zugleich gibt es nicht
+  const ZEILEN = 96, KNOCHEN = new Float32Array(REIHE * ZEILEN * 4);
+  let zuletzt = 0;
   let FX = new Float32Array(11 * 6 * 256), fxN = 0;
   function fxq(P0, P1, P2, P3, col, al, s, w) {
     if ((fxN + 6) * 11 > FX.length) {
@@ -125,8 +141,7 @@ FN.szene = (() => {
   }
 
   /* ---------- Das Bild einer Runde zusammenstellen ----------
-     K: Kamera {cam,re,up,fx,fz,kc,t,lupe}, fig(e): wie eine Figur gerade aussieht [x,y,z,gier,neigung,bits,schritt,größe]
-     oder null */
+     K: Kamera {cam,re,up,fx,fz,kc,t,lupe} */
   function szene(g, K) {
     const I = g.I,
       Mo = modelle(),
@@ -149,12 +164,12 @@ FN.szene = (() => {
       if (o.t === 'tree') {
         if (!vis(o.x, o.y, o.R + 30, FERN)) continue;
         const m = R.mass(o), s = o.R / 50;
-        put(satz('baum' + o.k, Mo.baum[o.k], 1), o.x, m.u * STUFE, o.y, o.a || 0, s, s, s, o.z > 0 ? o.z : 0);
+        put(satz('baum' + o.k, Mo.baum[o.k], { art: 1, durch: true }), o.x, m.u * STUFE, o.y, o.a || 0, s, s, s, o.z > 0 ? o.z : 0);
       } else if (o.t === 'rock') {
         if (!vis(o.x, o.y, o.r + 10, FERN)) continue;
         const m = R.mass(o), j = o.z > 0 ? Math.sin(t * 70) * 1.5 : 0;
         put(
-          satz('fels' + o.k, Mo.fels[o.k] || Mo.fels[0]),
+          satz('fels' + o.k, Mo.fels[o.k] || Mo.fels[0], { durch: true }),
           o.x + j,
           m.u * STUFE,
           o.y,
@@ -171,11 +186,11 @@ FN.szene = (() => {
       } else if (o.t === 'box' && (o.s === 'kiste' || o.s === 'holz')) {
         if (!vis(o.x, o.y, 60, FERN)) continue;
         const m = R.mass(o), j = o.z > 0 ? Math.sin(t * 70) * 2 : 0;
-        if (o.s === 'kiste') put(satz('kiste', Mo.kiste), o.x + j, m.u * STUFE, o.y, 0, o.w / 25, 1, o.h / 25, 0);
+        if (o.s === 'kiste') put(satz('kiste', Mo.kiste, { durch: true }), o.x + j, m.u * STUFE, o.y, 0, o.w / 25, 1, o.h / 25, 0);
         else {
           const l = o.w >= o.h;
           put(
-            satz('holz', Mo.holz),
+            satz('holz', Mo.holz, { durch: true }),
             o.x + j,
             m.u * STUFE,
             o.y,
@@ -188,7 +203,7 @@ FN.szene = (() => {
         }
       } else if (o.t === 'mill' && vis(o.x, o.y, 120, FERN))
         put(
-          satz('fluegel', Mo.fluegel, 4),
+          satz('fluegel', Mo.fluegel, { art: 4 }),
           o.x + o.r * 0.95 + 7,
           R.mass(o).u * STUFE + 3.2 * STUFE - 44,
           o.y,
@@ -207,7 +222,7 @@ FN.szene = (() => {
       const dx = q[0] - cx, dz = q[1] - cz;
       if (dx * dx + dz * dz > 1e6 || !vis(q[0], q[1], 20, 1000)) continue;
       put(
-        satz('deko' + q[2] + '_' + q[3], Mo.deko[q[2]][q[3]], 0, true),
+        satz('deko' + q[2] + '_' + q[3], Mo.deko[q[2]][q[3]], { flach: true, durch: true }),
         q[0],
         h,
         q[1],
@@ -218,13 +233,28 @@ FN.szene = (() => {
         0
       );
     }
+    /* Gras im Umkreis (STUFEN in grafik.js), am Rand wird es kleiner, damit nichts auftaucht */
+    const { RASEN, gras } = FN.welt, weit = FN.grafik.q.gras, [mx, mz] = K.fokus ? [K.fokus[0], K.fokus[2]] : [K.cam[0], K.cam[2]];
+    FN.welt.W.neu = 200; // so viele neue Felder je Bild, sonst ruckelt es nach der Landung
+    if (weit && g.mode !== 'fly')
+      for (let i = Math.ceil((mx - weit) / RASEN); i * RASEN < mx + weit; i++)
+        for (let j = Math.ceil((mz - weit) / RASEN); j * RASEN < mz + weit; j++) {
+          const d = Math.hypot(i * RASEN - mx, j * RASEN - mz);
+          if (d > weit) continue;
+          const q = gras(i, j);
+          if (!q || !vis(q[0], q[2], 20, 1000)) continue;
+          const s = q[4] * Math.min(1, ((weit - d) / weit) * 4);
+          put(satz('gras' + q[5] + q[6], Mo.gras[q[5]][q[6]], { art: 1, flach: true, durch: true }), q[0], q[1], q[2], q[3], s, s, s, 0);
+        }
     /* Truhen und Beute */
     const L = [...FN.welt.W.glow];
+    // Lampen in den Häusern
+    for (const o of I.ob) if (o.tuer && vis(o.x, o.y, 0, 700)) L.push([o.x, H(o.x, o.y) * STUFE + 88, o.y, Math.max(o.w, o.h), 0.4, 0.28, 0.15]);
     for (const c of I.chests) {
       if (!vis(c.x, c.y, 50, 3000)) continue;
       const h = liegt(c) * STUFE, s = c.king ? 1.45 : 1;
       put(
-        satz(c.king ? 'ktruhe' : 'truhe', c.king ? Mo.koenigstruhe : Mo.truhe, 2),
+        satz(c.king ? 'ktruhe' : 'truhe', c.king ? Mo.koenigstruhe : Mo.truhe, { art: 2 }),
         c.x,
         h,
         c.y,
@@ -251,7 +281,12 @@ FN.szene = (() => {
         h = liegt(o) * STUFE + 16 + Math.sin(t * 4 + o.x) * 3;
       const m = o.k !== 'w' ? Mo.sache[o.k] : WP[o.w.k] ? Mo.waffe[o.w.k][o.w.r] : Mo.sache[o.w.k];
       if (!m) continue;
-      put(satz('it' + (o.k === 'w' ? o.w.k + o.w.r : o.k), m), o.x, h, o.y, t * 1.6 + o.x, s, s, s, 0);
+      // Waffen haben ihre Mitte vor dem Griff, sie sollen sich aber um die Mitte drehen
+      const a = t * 1.6 + o.x, vor = o.k === 'w' && WP[o.w.k] ? WP[o.w.k].len * 0.22 * s : 0;
+      put(
+        satz('it' + (o.k === 'w' ? o.w.k + o.w.r : o.k), m), o.x - Math.cos(a) * vor, h, o.y - Math.sin(a) * vor, a,
+        s, s, s, 0
+      );
       const col =
         o.k === 'w'
           ? hx(farbVon(o.w))
@@ -281,34 +316,29 @@ FN.szene = (() => {
       );
     }
     /* Figuren mit Gleiter, das Flugzeug */
-    const F = satz('figur', Mo.figur, 0, false, true);
     /* g.men: dazu gehören auch der König und seine Wachen */
+    const dt = clamp(t - zuletzt, 0, 0.1);
+    let zeile = 0;
+    zuletzt = t;
     for (const e of g.men) {
-      if (e.dead || e.wait) continue;
-      const v = K.fig(e);
+      if (e.wait || (e.dead && !stirbt(e)) || zeile >= ZEILEN) continue;
+      const v = figurLage(e);
       if (!v) continue;
-      const [px, py, pz, a, pt, bits, ph, s, ho] = v, o = F.n * 24;
-      if (o + 24 > F.d.length) {
-        const q = new Float32Array(F.d.length * 2);
-        q.set(F.d);
-        F.d = q;
+      const { x: px, y: py, z: pz, a, s } = v, W0 = e.w[e.i], T = e.c[3], F = e.c.slice(0, 3).map(farbe),
+        au = e.hit > 0 ? 0.35 : 0,
+        // steht die Kamera an einer Wand dicht hinter der eigenen Figur, gibt auch die den Blick frei
+        nah = e === g.p ? clamp(1 - (Math.hypot(px - cx, pz - cz, (py + 45 - K.cam[1]) * 0.6) - 26) / 34, 0, 1) * 0.8 : 0;
+      stelle(KNOCHEN, zeile, e, v, dt);
+      const an = (key, m, teil) => putF(satz(key, m, { teil }), zeile, au, nah, F);
+      an('figur' + name(T), Mo.figur[name(T)], -1);
+      if (e.boss || e.crown) an('krone', Mo.krone, KN.kopf);
+      if (!e.down && !e.dead) {
+        if (!W0) an('hammer', Mo.hammer, KN.hand);
+        else if (WP[W0.k]) an('hand' + W0.k + W0.r, Mo.waffe[W0.k][W0.r], KN.hand);
+        else an('hand' + W0.k, Mo.sache[W0.k], KN.hand);
       }
-      const D = F.d,
-        c = e.c || ['#ffffff', '#888888', '#444444'],
-        W0 = e.w && e.w[e.i],
-        p = farbe(c[0]),
-        d = farbe(c[1]),
-        hr = farbe(c[2]),
-        rr = farbe(W0 ? farbVon(W0) : '#9fb0c3');
-      D.set(
-        [
-          px, py, pz, a, s, s, s, ho || 0, p[0], p[1], p[2], e.hit > 0 ? 0.75 : 0, d[0], d[1], d[2], bits, hr[0], hr[1],
-          hr[2], pt, rr[0], rr[1], rr[2], ph,
-        ],
-        o
-      );
-      F.n++;
-      if (bits & 32) put(satz('gleiter', Mo.gleiter), px, py, pz, a, s, s, s, 0);
+      zeile++;
+      if (v.fs) put(satz('gleiter', Mo.gleiter), px, py, pz, a, s, s, s, 0);
       if (e.boss && g.boss && g.boss.q && g.boss.q.on) {
         // holt er aus, leuchtet er in der Farbe des Angriffs, immer heller
         const w = droht(e);
@@ -375,46 +405,41 @@ FN.szene = (() => {
     );
     /* Sätze auf die Grafikkarte */
     const saetze = [];
-    let fig = null;
+    const fig = [];
     for (const z of SETS.values()) {
       if (!z.n) continue;
-      const s = FN.grafik.satz(z.key, z.m, z.fig);
+      const s = FN.grafik.satz(z.key, z.m, z.teil != null);
       FN.grafik.kopien(s, z.d, z.n);
-      if (z.fig) fig = { s, n: z.n };
-      else saetze.push({ s, n: z.n, art: z.art, flach: z.flach });
+      if (z.teil != null) fig.push({ s, n: z.n, teil: z.teil });
+      else saetze.push({ s, n: z.n, art: z.art, flach: z.flach, durch: z.durch });
     }
+    if (zeile) FN.grafik.knochen(KNOCHEN, REIHE, ZEILEN);
     return { fest: [FN.welt.W.boden, FN.welt.W.welt], saetze, fig, lichter: L, fx: { d: FX, n: fxN } };
   }
 
   /* ---------- Bild ---------- */
-  /* Wie eine Figur aussieht: Ort, Blick, Teile, Laufen, Größe, Haltung. Bots in der Luft fliegen auf dem 2D-Weg, die
-     Höhe kommt aus der Flugzeit. */
+  /* Wo eine Figur steht und wohin sie schaut, null: nicht zu sehen. fs: hängt am Schirm, frei: fällt frei, w: Angriff,
+     für den der König ausholt. Bots in der Luft fliegen auf dem 2D-Weg, die Höhe kommt aus der Flugzeit */
   function figurLage(e) {
     const g = FN.g;
     if (e === g.p && (g.mode === 'fly' || K.lupe)) return null;
-    let z = e.zv ?? e.z ?? 0, b = 0;
+    let z = e.zv ?? e.z ?? 0, fs = false, frei = false;
     const dx = e.x - K.cam[0], dz = e.y - K.cam[2], d2 = dx * dx + dz * dz, fr = g.tg > 1 && freund(e, g.p);
     if (d2 > (fr ? 3e3 : 1500) ** 2 && e !== g.p) return null;
     if (e.air > 0) {
-      if (e.ab != null && !e.ziel && (e === g.p || g.on)) b |= e.fs ? 32 : 128;
+      if (e.ab != null && !e.ziel && (e === g.p || g.on)) fs = !!e.fs;
       else {
         const u = clamp(1 - e.air / (e.dauer || 4), 0, 1);
         z = lerp(R.FLUGZ, R.grund(e.x, e.y), u * (2 - u));
-        b |= u > 0.5 ? 32 : 128;
+        fs = u > 0.5;
       }
-    } else if (haltung(e) === 4) b |= 256;
-    else if (!e.gr && (e.vz || 0) > 0.5) b |= 64;
-    if (e.down) b |= 8;
-    if (e.boss || e.crown) b |= 1;
-    if (e.npc && !e.boss) b |= 2;
-    if (e.boss) b |= 4;
+      frei = !fs;
+    }
     const w = e.boss && droht(e);
-    if (w && w.arme) b |= 256;
-    else if (WP[e.w[e.i]?.k]) b |= 16;
-    const s = e.boss ? 1.9 : e.wache ? 1.15 : 1;
-    // beim Schuss schlägt die Waffe hoch, nach einem Wechsel kommt sie von unten
-    const pt = (e.pt || 0) + 0.2 * ruck(e) - 1.1 * greift(e) + (w ? w.pt : 0);
-    return [e.x, z * STUFE, e.y, e.a + (w ? w.a : 0), pt, b, e.mv && e.gr !== false ? e.walk * 11 : 0, s, w ? w.ho : e.ho];
+    return {
+      x: e.x, y: z * STUFE, z: e.y, a: e.a + (w ? w.a : 0), pt: (e.pt || 0) + (w ? w.pt : 0), s: e.boss ? 1.9 : e.wache ? 1.15 : 1,
+      ho: w ? w.ho : e.ho, fs, frei, w,
+    };
   }
   function bild3() {
     const g = FN.g, W = FN.welt.W;
@@ -434,7 +459,7 @@ FN.szene = (() => {
       fx = d[0] / hl,
       fz = d[2] / hl,
       kc = Math.cos(Math.min(1.5, Math.atan((Math.tan(fov / 2) * w) / h) + 0.25));
-    const sc = szene(g, { cam: C, re, up, fx, fz, kc, t: FN.t, lupe: K.lupe, fig: figurLage }),
+    const sc = szene(g, { cam: C, re, up, fx, fz, kc, t: FN.t, lupe: K.lupe }),
       Z = W.zeit,
       st = g.st,
       p = auge() || g.p,
@@ -448,13 +473,13 @@ FN.szene = (() => {
       nebel: [...Z.nebel, 2e-4], nebel2: [0.00055, 300, 0.55, 0.9],
       wolke: [FN.t * 24, FN.t * 10, 0.3, 0.0011], sturm: [st.x, st.y, Math.max(0, st.r), g.mode === 'fly' ? 0 : 1],
       ton: [Z.sat, 0.34, 0, 0], t: FN.t, bel: Z.bel, wind: [0.9, 0.35], em: 1.7, bm: [0.5, 0.5, 1 / 7200, 1 / 7200],
-      schatten: { mitte: [gx, gy, gz], r },
+      schatten: { mitte: [gx, gy, gz], r }, frei: K.fokus ? [...K.fokus, 90] : [0, 0, 0, 0],
       kreise:
         st.r < 6000
           ? [
               {
-                k: [st.x, st.y, Math.max(1, st.r), 3200], c: [0.3, 0.05, 1.15],
-                d: Math.hypot(C[0] - st.x, C[2] - st.y) > st.r ? 0.2 : 0.62,
+                k: [st.x, st.y, Math.max(1, st.r), 1600], c: [0.3, 0.05, 1.15],
+                d: Math.hypot(C[0] - st.x, C[2] - st.y) > st.r ? 0.25 : 1,
               },
             ]
           : [], schwelle: 2.2, bloom: 0.4,

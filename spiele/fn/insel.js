@@ -3,9 +3,69 @@
    Server. Darum ändert schon eine vertauschte Zufallszahl alles danach. Läuft auch auf dem Server. */
 FN.insel = (() => {
   const { BI, CELL } = FN.werte;
-  const { path, polar, off, join, blob, merke, hill, BERG, FELS, huegel, nass, high, cell, NONE } = FN.gelaende;
+  const { path, polar, off, join, blob, merke, hill, BERG, FELS, huegel, nass, high, cell, NONE, hitBox } = FN.gelaende;
   const { turn } = FN.bewegung;
+  const { RI } = FN.bauen;
   const { loot, heil } = FN.beute;
+
+  /* Häuser zum Hineingehen, alles in Einheiten. wand: Dicke, tuer und fenster: Breite, gross: so viel Mal größer als
+     geplant, wenn rundherum Platz ist, luft: so breit bleibt der Gang ums Haus.
+     Möbel [Art, Tiefe, Breite], Tiefe von der Wand in den Raum hinein */
+  const HAUS = { wand: 12, tuer: 46, fenster: 34, gross: 1.35, luft: 36 },
+    MOEBEL = { bett: [42, 26], regal: [13, 40], tisch: [24, 24] };
+  /* Macht aus dem Klotz ein Haus: vier Wände mit Tür und Fenstern, Möbel und manchmal eine Truhe. Das Haus selbst ist
+     danach nur noch das Dach. tuer: Mitte der Tür und Richtung nach draußen. Findet keine Tür Platz, bleibt es zu.
+     Ohne Zufall, damit die übrige Insel dieselbe bleibt */
+  function einrichten(I, o, add) {
+    const z = high(I, o.x, o.y), { wand: D, tuer, fenster: F } = HAUS,
+      rand = (x, y, r) => {
+        for (const p of I.cell.get(cell(Math.floor(x / CELL), Math.floor(y / CELL))) || NONE)
+          if (p !== o && p.haus !== o && hitBox(p, x, y, r)) return false;
+        return high(I, x, y) === z && !nass(I, x, y);
+      };
+    const platz = k => {
+      const w = (o.w * k) / 2, h = (o.h * k) / 2;
+      for (let i = -4; i <= 4; i++)
+        for (const s of [-1, 1])
+          if (!rand(o.x + (w * i) / 4, o.y + s * h, HAUS.luft) || !rand(o.x + s * w, o.y + (h * i) / 4, HAUS.luft)) return false;
+      return I.chests.every(c => !hitBox({ x: o.x, y: o.y, w: 2 * w, h: 2 * h }, c.x, c.y, 34));
+    };
+    let k = HAUS.gross;
+    while (k > 1 && !platz(k)) k -= 0.05;
+    const w = Math.round(o.w * Math.max(1, k)), h = Math.round(o.h * Math.max(1, k)),
+      // am liebsten nach Süden, sonst reihum
+      d = [1, 0, 2, 3].find(d => [18, 34, 50].every(l => {
+        const [u, v] = RI[d];
+        return [-18, 0, 18].every(s => rand(o.x + u * (w / 2 + l) - v * s, o.y + v * (h / 2 + l) + u * s, 17));
+      }));
+    if (d == null) return;
+    Object.assign(o, { w, h, r: Math.max(w, h) / 2 });
+    const teil = (s, x, y, w, h, m) => add({ t: 'box', s, x, y, w, h, c: 0, r: Math.max(w, h) / 2, haus: o, ...m });
+    RI.forEach(([u, v], i) => {
+      // eine Seite: Mitte (x, y), Länge L, in der Mitte Tür oder Fenster
+      const L = u ? h - 2 * D : w, x = o.x + u * (w - D) / 2, y = o.y + v * (h - D) / 2, G = i === d ? tuer : F, q = (L - G) / 2,
+        an = (s, m, l, n) => teil(s, x + (u ? 0 : m), y + (u ? m : 0), u ? D : l, u ? l : D, n);
+      an('wand', -(G + q) / 2, q);
+      an('wand', (G + q) / 2, q);
+      if (i === d) o.tuer = { x: x + (u * D) / 2, y: y + (v * D) / 2, u, v };
+      else an('fenster', 0, G, { low: 1 });
+    });
+    /* Möbel: a läuft an der Türwand entlang, b von der Tür in den Raum */
+    const { u, v } = o.tuer, A = (u ? h : w) / 2 - D, B = (u ? w : h) - 2 * D,
+      ort = (a, b) => [o.tuer.x - u * (D + b) - v * a, o.tuer.y - v * (D + b) + u * a],
+      stell = (s, a, b, quer) => {
+        const [t, l] = MOEBEL[s], [x, y] = ort(a, b), lang = quer ? !u : !!u;
+        teil(s, x, y, lang ? t : l, lang ? l : t, { c: o.c });
+      };
+    // zwischen den Möbeln muss man noch gehen können
+    if (A > 40 && B > 64) stell('bett', -A + MOEBEL.bett[1] / 2, B - MOEBEL.bett[0] / 2);
+    if (B > 54) stell('regal', A - MOEBEL.regal[1] / 2, B - MOEBEL.regal[0] / 2);
+    if (A > 56) stell('tisch', A - MOEBEL.tisch[1] / 2, MOEBEL.tisch[0] / 2 + 6);
+    if ((Math.round(o.x) + Math.round(o.y)) % 2 === 0) {
+      const [x, y] = ort((MOEBEL.bett[1] - MOEBEL.regal[1]) / 2, B - 16);
+      I.chests.push({ x, y, p: 0 });
+    }
+  }
 
   function island() {
     const p = [...Array(7)].map(() => rnd(0, 9)),
@@ -643,6 +703,7 @@ FN.insel = (() => {
         }
       }
     });
+    I.ob.filter(o => o.t === 'house').forEach(o => einrichten(I, o, add));
     for (let i = 0; i < 3000 && I.chests.length < 104; i++) {
       const [x, y] = wo(0.86);
       if (free(x, y, 36) && flat(x, y, 26) && I.chests.every(c => Math.hypot(c.x - x, c.y - y) > 270)) kiste(x, y);
@@ -679,5 +740,5 @@ FN.insel = (() => {
       for (const o of l) s = (Math.imul(s, 31) + Math.round(o.x) * 7 + Math.round(o.y)) | 0;
     return s;
   };
-  return { island, saat, quer };
+  return { HAUS, island, saat, quer };
 })();

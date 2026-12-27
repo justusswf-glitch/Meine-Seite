@@ -1,25 +1,25 @@
-shot pistole ich: 1202861a
-shot pistole andere: e665ab26
-shot sturm ich: 84bec51c
-shot sturm andere: cfcd7ebb
-shot schrot ich: c0c12c96
-shot schrot andere: ce2b17d5
-shot fern ich: 3a7a0f3c
-shot fern andere: 7387b3eb
-shot koenig ich: fc50bb8d
-shot koenig andere: 8b5e932c
-step 0: b24e51f4
-step 1: 04e1c1e1
-step 2: ca102436
-climb 1: 7c702e89
-climb 4: de988096
-rutsch 1: 5c9fc2ff
-rutsch 4: 46f61c49
-land 1: c5fc253c
-land 4: 88ef496b
-splash 1: bd4f6b68
-splash 4: 2155302a
-wall 1: c3b626f8
+shot pistole ich: 4c38cd70
+shot pistole andere: e67dbc63
+shot sturm ich: c6e614a4
+shot sturm andere: 13316995
+shot schrot ich: 57d045f2
+shot schrot andere: cd5ef661
+shot fern ich: b5dfd79f
+shot fern andere: de73e526
+shot koenig ich: 20206f82
+shot koenig andere: 8f05e022
+step 0: a0ef7dd8
+step 1: a0ef7dd8
+step 2: a0ef7dd8
+climb 1: 4dc6e126
+climb 4: c1bdcff9
+rutsch 1: df634548
+rutsch 4: af92033b
+land 1: 9f9b8e5e
+land 4: 30199971
+splash 1: 5a5b55a8
+splash 4: 146a8b1b
+wall 1: 5b25d417
 wall 4: 6732671c
 chip holz: 61a55e4d
 chip stein: 9ab3314f

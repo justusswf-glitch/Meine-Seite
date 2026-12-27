@@ -2,40 +2,49 @@
 /* „Letzte Insel“: die Klänge, mit Richtung und Entfernung, und das Geräusch der Umgebung. Nur im Browser. */
 FN.klang = (() => {
   const { auge } = FN.leute;
+  const { H, imHaus } = FN.gelaende;
+
+  /* Schüsse. knall: [Hochpass, Sekunden, laut], koerper: [von, bis Hertz, Sekunden, Welle, laut], druck: [Tiefpass, bis,
+     Sekunden, laut], hall: [Tiefpass, Sekunden, laut], r: Hörweite */
+  const SCHUSS = {
+    pistole: { knall: [3200, 0.03, 0.07], koerper: [330, 90, 0.09, 'triangle', 0.09], druck: [2400, 500, 0.08, 0.08], hall: [900, 0.28, 0.022], r: 1050 },
+    sturm: { knall: [2600, 0.03, 0.08], koerper: [230, 70, 0.08, 'triangle', 0.1], druck: [1900, 380, 0.09, 0.1], hall: [750, 0.32, 0.024], r: 1200 },
+    schrot: { knall: [2000, 0.05, 0.1], koerper: [140, 42, 0.22, 'triangle', 0.17], druck: [1700, 200, 0.24, 0.19], hall: [600, 0.55, 0.045], r: 1150 },
+    fern: { knall: [3600, 0.05, 0.12], koerper: [190, 45, 0.26, 'triangle', 0.15], druck: [3000, 260, 0.26, 0.15], hall: [1100, 0.95, 0.06], r: 1700 },
+    koenig: { knall: [5200, 0.05, 0.05], koerper: [760, 170, 0.11, 'sawtooth', 0.04], druck: [2600, 600, 0.09, 0.06], hall: [1500, 0.3, 0.02], r: 1050 },
+  };
+  /* Steht zwischen der Figur s und dem Ohr eine Wand? Das prüft höchstens viermal je Sekunde und Figur */
+  const WAND = new WeakMap();
+  function dumpf(s, p) {
+    const { g, t } = FN;
+    let q = WAND.get(s);
+    if (!q || t < q.t || t > q.t + 0.25) WAND.set(s, (q = { t, zu: !g.raum.sicht(p, s) }));
+    return q.zu;
+  }
 
   const A = { t: 0, b: 2, hum: 0, beat: 0, i: 0, puls: 0 };
-  /* o.at: Quelle auf der Karte, o.r: Hörweite */
+  /* o.at: Quelle auf der Karte, o.r: Hörweite. Gibt zurück: wie laut, wie weit rechts, wie viel Helles übrig bleibt */
   // g.ohr nur in 3D: links/rechts aus Sicht der Kamera
   const ear = o => {
     const { g } = FN;
     const p = g && auge(), s = o.at;
     if (!s || !p || s === p) return [1, 0];
     const x = s.x - p.x, v = Snd.ferne(Math.hypot(x, s.y - p.y), o.r || 900);
-    return v === null ? null : [v, clamp((g.ohr ? x * g.ohr[0] + (s.y - p.y) * g.ohr[1] : x) / 420, -1, 1) * 0.75];
+    if (v === null) return null;
+    const zu = s.w && g.mode === 'run' && dumpf(s, p);
+    return [zu ? v * 0.6 : v, clamp((g.ohr ? x * g.ohr[0] + (s.y - p.y) * g.ohr[1] : x) / 420, -1, 1) * 0.75, zu ? 0.35 : 1];
   };
   // tn: Ton, ns: Rauschen, air: Dauergeräusch, hush: Dauergeräusch aus, leer: neue Runde
   const { tn, ns, air, hush, leer } = Snd.sofort(ear);
   const sfx = {
+    /* Knall, Körper und Nachhall (SCHUSS). Von weitem fehlt der helle Knall, dafür rollt der Nachhall später und länger */
     shot(e, k) {
-      const m = e === FN.g.p ? 1 : 0.6, o = { at: e, r: k === 'fern' ? 1500 : 1050 };
-      if (k === 'pistole') {
-        tn(560, 150, 0.08, 'square', 0.04 * m, o);
-        ns(0.06, 0.06 * m, 2800, o);
-      } else if (k === 'sturm') {
-        tn(400, 110, 0.07, 'square', 0.034 * m, o);
-        ns(0.07, 0.07 * m, 2000, o);
-      } else if (k === 'schrot') {
-        ns(0.26, 0.18 * m, 1800, { ...o, to: 260 });
-        tn(150, 48, 0.18, 'triangle', 0.11 * m, o);
-      } else if (k === 'fern') {
-        tn(820, 80, 0.26, 'sawtooth', 0.045 * m, o);
-        ns(0.28, 0.14 * m, 3600, { ...o, to: 320 });
-        ns(0.5, 0.04 * m, 900, { ...o, wait: 0.18, to: 200 });
-      } else {
-        tn(1250, 260, 0.1, 'sawtooth', 0.026 * m, o);
-        tn(620, 180, 0.08, 'square', 0.022 * m, o);
-        ns(0.06, 0.04 * m, 5000, { ...o, ft: 'highpass' });
-      }
+      const { knall: [kf, kd, kv], koerper: [f, f2, d, art, v], druck: [df, dt, dd, dv], hall: [hf, hd, hv], r } = SCHUSS[k],
+        weg = e === FN.g.p ? 0 : dist(e, auge()), u = clamp(weg / r, 0, 1), m = weg ? 0.75 : 1, o = { at: e, r };
+      if (u < 0.6) ns(kd, kv * m * (1 - u), kf, { ...o, ft: 'highpass' });
+      tn(f, f2, d, art, v * m, o);
+      ns(dd, dv * m, df * (1 - 0.5 * u), { ...o, to: dt });
+      ns(hd * (0.7 + u), hv * m * (0.6 + 1.6 * u), hf * (1 - 0.5 * u), { ...o, wait: 0.05 + weg / 4000, to: 160 });
     },
     step(e) {
       const { g } = FN;
@@ -43,7 +52,11 @@ FN.klang = (() => {
         m = (e === g.p ? 1 : 0.9) * (e.boss ? 2.4 : h === 2 ? 0.3 : h === 1 ? 1.25 : 1),
         o = { at: e, r: e.boss ? 700 : h === 2 ? 140 : h === 1 ? 470 : 380 },
         b = e.wet ? 5 : g.I.bio(e.x, e.y);
-      if (b === 5) ns(0.16, 0.09 * m, 900, { ...o, ft: 'bandpass', to: 420 });
+      // im Haus und auf Gebautem klingt es nach Dielen
+      if (!e.wet && (imHaus(e.x, e.y) || (g.d3 && e.z - H(e.x, e.y) > 0.3))) {
+        tn(rnd(105, 135), 62, 0.08, 'triangle', 0.075 * m, o);
+        ns(0.05, 0.05 * m, 800, { ...o, to: 300 });
+      } else if (b === 5) ns(0.16, 0.09 * m, 900, { ...o, ft: 'bandpass', to: 420 });
       else if (b === 1) ns(0.08, 0.07 * m, 2700, { ...o, ft: 'bandpass', q: 1.4, to: 1700 });
       else if (b === 2) ns(0.07, 0.035 * m, 1500, o);
       else if (b === 3) {
@@ -114,7 +127,8 @@ FN.klang = (() => {
       }
     },
     glass(o) {
-      ns(0.28, 0.07, 5200, { at: o, r: 900, ft: 'highpass' });
+      ns(0.09, 0.13, 900, { at: o, r: 900, to: 200 });
+      ns(0.28, 0.08, 5200, { at: o, r: 900, ft: 'highpass' });
       tn(1900, 480, 0.26, 'triangle', 0.06, { at: o, r: 900 });
       tn(2600, 900, 0.18, 'triangle', 0.03, { at: o, r: 900, wait: 0.05 });
     },
@@ -123,8 +137,9 @@ FN.klang = (() => {
       ns(0.09, 0.07, 700);
     },
     frag() {
-      [660, 880, 1320].forEach((f, i) => tn(f, f * 1.02, 0.12, 'square', 0.04, { wait: i * 0.06 }));
-      tn(90, 40, 0.25, 'sine', 0.12);
+      [660, 880, 1320].forEach((f, i) => tn(f, f * 1.01, 0.22, 'triangle', 0.065, { wait: i * 0.06 }));
+      tn(110, 38, 0.3, 'sine', 0.16);
+      ns(0.12, 0.07, 1200, { to: 200 });
     },
     gone(e) {
       ns(0.3, 0.09, 1800, { at: e, r: 900, to: 200 });

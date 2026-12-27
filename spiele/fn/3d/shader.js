@@ -48,12 +48,12 @@ vec3 ausgabe(vec3 c){
 #endif
 }
 `;
-  /* Dinge: feste Teile der Insel, Modelle mit vielen Kopien, Figuren mit Gliedern */
+  /* Dinge: feste Teile der Insel, Modelle mit vielen Kopien, Figuren mit Knochen aus gelenke.js */
   const WELT_V = `
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec3 aC;layout(location=3) in vec2 aE;
 layout(location=4) in vec4 iA;layout(location=5) in vec4 iB;
 #ifdef FIGUR
-layout(location=6) in vec4 iC;layout(location=7) in vec4 iD;layout(location=8) in vec4 iE;layout(location=9) in vec4 iF;
+layout(location=6) in vec4 iC;layout(location=7) in vec4 iD;uniform sampler2D uKnochen;uniform int uTeil;
 #endif
 uniform mat4 uVP;uniform int uArt;uniform float uT;uniform vec2 uWind;
 out vec3 vW;
@@ -64,52 +64,50 @@ mat2 dreh(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 void main(){
   vec3 p=aP,n=aN,c=aC;float ex=aE.y;
 #ifdef FIGUR
-  float teil=floor(ex/8.+.01),fach=ex-teil*8.;int F=int(iD.a+.5);
-  if((teil==8.&&(F&1)==0)||(teil==9.&&(F&2)==0)||(teil==10.&&(F&4)==0)||(teil==7.&&(F&272)!=16)){gl_Position=vec4(0.,0.,2.,1.);vW=vec3(0.);
-#ifndef SCHATTEN
-    vN=vec3(0.,1.,0.);vC=vec3(0.);vE=vec2(0.);
-#endif
-    return;}
-  float sw=sin(iF.a),pt=iE.a;bool waf=(F&16)!=0,luft=(F&32)!=0,hops=(F&64)!=0,frei=(F&128)!=0,unten=(F&8)!=0,zieht=(F&256)!=0;
-  /* Haltung: re Sprint, du geduckt, ru rutscht (0 bis 1). tief: so weit sinken die Beine ein, L: so weit neigt sich der Oberkörper nach hinten */
-  float ho=iB.w,re=max(-ho,0.),du=clamp(ho,0.,1.),ru=clamp(ho-1.,0.,1.),tief=10.*du+8.*ru,L=-.2*re-.32*du+.8*ru;
-  if(teil==2.||teil==3.){float a=(teil==2.?sw:-sw)*(.75+.3*re),k=mix(1.-10.*du/26.,1.,ru);if(zieht)a=teil==2.?.7:.1;if(hops)a=teil==2.?.6:-.25;if(frei)a=teil==2.?-.35:-.5;if(luft&&!frei)a=teil==2.?.25:-.1;a=mix(a,teil==2.?1.4:1.15,ru);
-    p.y*=k;p.xy=dreh(a)*(p.xy-vec2(1.,26.*k))+vec2(1.,26.-tief);n.xy=dreh(a)*n.xy;}
-  else if(teil==4.||teil==5.||teil==7.){vec2 o=teil==7.?vec2(2.,37.):vec2(1.,41.);float a;
-    if(frei)a=teil==7.?0.:2.3;else if(luft||zieht)a=teil==7.?0.:2.95;else if(waf)a=(teil==7.?0.:1.57)+pt-L;else a=(teil==4.?-sw:sw)*(.6+.4*re);
-    p.xy=dreh(a)*(p.xy-o)+o;n.xy=dreh(a)*n.xy;}
-  else if(teil==1.){float a=clamp(pt*.5,-.5,.5);p.xy=dreh(a)*(p.xy-vec2(0.,47.))+vec2(0.,47.);n.xy=dreh(a)*n.xy;}
-  if(teil!=2.&&teil!=3.){p.xy=dreh(L)*(p.xy-vec2(0.,26.))+vec2(0.,26.-tief);n.xy=dreh(L)*n.xy;}
-  if(unten){p.xy=dreh(-1.35)*(p.xy-vec2(0.,4.))+vec2(0.,7.);n.xy=dreh(-1.35)*n.xy;}
-  if(frei){p.xy=dreh(-1.3)*(p.xy-vec2(0.,32.))+vec2(0.,32.);n.xy=dreh(-1.3)*n.xy;}
-  c=fach<.5?c:fach<1.5?iC.rgb:fach<2.5?iD.rgb:fach<3.5?iE.rgb:iF.rgb;
-  c=mix(c,vec3(2.4,2.2,2.),iC.a);
+  /* iA: Zeile in uKnochen, Treffer, Durchsicht. iB, iC, iD: die Farben. uTeil: hängt alles an einem Knochen (Waffe), sonst -1 */
+  int t=uTeil<0?int(ex/8.+.01):uTeil;float fach=uTeil<0?ex-float(t)*8.:0.;ivec2 k=ivec2(t*3,int(iA.x+.5));
+  vec4 x=texelFetch(uKnochen,k,0),y=texelFetch(uKnochen,k+ivec2(1,0),0),z=texelFetch(uKnochen,k+ivec2(2,0),0),q=vec4(p,1.);
+  vec3 w=vec3(dot(x,q),dot(y,q),dot(z,q));n=vec3(dot(x.xyz,n),dot(y.xyz,n),dot(z.xyz,n));n/=max(length(n),1e-5);
+  c=mix(fach<.5?c:fach<1.5?iB.rgb:fach<2.5?iC.rgb:iD.rgb,vec3(1.9,1.7,1.5),iA.y);
 #else
   if(uArt==2&&ex>.5){float a=iB.w*1.9;p.xy=dreh(a)*(p.xy-vec2(-17.,15.))+vec2(-17.,15.);n.xy=dreh(a)*n.xy;}
   else if(uArt==4){p.yz=dreh(iB.w)*p.yz;n.yz=dreh(iB.w)*n.yz;}
-#endif
   p*=iB.xyz;n=normalize(n/iB.xyz);
   mat2 r=dreh(iA.w);p.xz=r*p.xz;n.xz=r*n.xz;
   vec3 w=iA.xyz+p;
-#ifndef FIGUR
   if(uArt==1){float h=max(aP.y,0.)*iB.y,s=sin(uT*1.7+iA.x*.013+iA.z*.017)*.5+sin(uT*2.9+iA.x*.007)*.25;w.xz+=uWind*s*ex*h*.035+vec2(sin(uT*61.),cos(uT*53.))*iB.w*ex*40.;}
 #endif
   vW=w;
 #ifndef SCHATTEN
-  vN=n;vC=c;vE=vec2(aE.x,ex);
+  vN=n;vC=c;
+#ifdef FIGUR
+  vE=vec2(aE.x,iA.z);
+#else
+  vE=vec2(aE.x,ex);
+#endif
 #endif
   gl_Position=uVP*vec4(w,1.);
 }`;
   const WELT_F = `
 in vec3 vW;in vec3 vN;in vec3 vC;in vec2 vE;
-uniform sampler2D uBoden;uniform vec4 uBodenM;uniform float uEm;uniform int uArt;
+uniform sampler2D uBoden;uniform vec4 uBodenM,uFrei;uniform float uEm;uniform int uArt;
 out vec4 o;
+/* Gleichmäßiges Muster, an dem Bildpunkte wegfallen: So wird etwas durchsichtig, ohne dass man es sortieren muss */
+float muster(){return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));}
 void main(){
   vec3 N=normalize(gl_FrontFacing?vN:-vN),a=vC;float gz=0.;
+#ifdef FIGUR
+  if(muster()<vE.y)discard;
+  vec3 c=licht(vW,N,a,0.)+uHim*pow(1.-max(dot(N,normalize(uCam-vW)),0.),3.)*(.12+.3*a)+a*vE.x*uEm;
+#else
+  /* uFrei: Punkt an der Figur und Halbmesser. Was zwischen ihm und der Kamera steht, gibt den Blick frei */
+  if(uFrei.w>0.){vec3 d=uFrei.xyz-uCam,e=vW-uCam;float l=length(d),v=dot(e,d)/l,r=length(e-d*v/l);
+    if(v<l*.9&&muster()<.92*smoothstep(uFrei.w,uFrei.w*.55,r)*smoothstep(l*.9,l*.75,v))discard;}
   if(vE.y<-.5){vec4 t=texture(uBoden,vW.xz*uBodenM.zw+uBodenM.xy);if(vE.y>-1.5&&t.a<.3)discard;a*=t.rgb;if(vE.y>-1.5&&t.a<.85)gz=.85;
     float d=length(vW-uCam);a*=.92+.16*rausch(vW.xz*.019)+(.1*rausch(vW.xz*.31)-.05)*clamp(1.-d/320.,0.,1.);}
   else if(uArt==0&&vE.y>1.5&&vE.y<2.5){a*=.76+.42*(rausch(vec2(vW.y*.085,(vW.x+vW.z)*.012))*.6+rausch(vW.xz*.045+vW.y*.04)*.4);}
   vec3 c=licht(vW,N,a,gz)+a*vE.x*uEm;
+#endif
   o=vec4(ausgabe(nebel(sturm(c,vW),vW)),1.);
 }`;
   const LEER_F = `void main(){}`;
@@ -148,11 +146,19 @@ void main(){vec4 a=uIVP*vec4(vP,-1.,1.),b=uIVP*vec4(vP,1.,1.);vec3 d=normalize(b
     float w=smoothstep(.46,.76,n)*smoothstep(.01,.2,d.y);c=mix(c,uHim*1.25+uSonC*(.5+.5*max(dot(d,uSonne),0.)),w*.85);}
   o=vec4(ausgabe(c),1.);}`;
   /* Sturmwand: Zylinder, lila, mit wanderndem Rauschen, unten hell */
-  const STURM_V = `layout(location=0) in vec3 aP;uniform mat4 uVP;uniform vec4 uKreis;out vec3 vW;out vec2 vU;void main(){vec3 p=vec3(aP.x*uKreis.z+uKreis.x,aP.y*uKreis.w-120.,aP.z*uKreis.z+uKreis.y);vW=p;vU=vec2(atan(aP.z,aP.x),aP.y);gl_Position=uVP*vec4(p,1.);}`;
-  const STURM_F = `in vec3 vW;in vec2 vU;uniform vec3 uFarbe;uniform float uDicht;out vec4 o;
-void main(){float t=uT,n=rausch(vec2(vU.x*40.+t*.6,vU.y*6.-t*.8))*.6+rausch(vec2(vU.x*90.-t,vU.y*14.+t*.5))*.4;
-  float d=length(vW-uCam),a=uDicht*(.42+.45*n)*smoothstep(20.,300.,d)*(1.-smoothstep(.7,1.,vU.y));
-  vec3 c=uFarbe*(1.+1.6*n)+uFarbe*3.*exp(-max(vW.y,0.)*.015);o=vec4(ausgabe(c)*a,a);}`;
+  const STURM_V = `layout(location=0) in vec3 aP;uniform mat4 uVP;uniform vec4 uKreis;out vec3 vW;void main(){vec3 p=vec3(aP.x*uKreis.z+uKreis.x,aP.y*uKreis.w-120.,aP.z*uKreis.z+uKreis.y);vW=p;gl_Position=uVP*vec4(p,1.);}`;
+  /* Drei Lagen Wolken hintereinander, die sich gegeneinander verschieben, und Blitze (uBlitz 0: keine). Wo der Winkel von
+     360 auf 0 Grad springt, blendet eine zweite Rechnung die Naht weg. Oben franst die Wand aus, der Himmel bleibt frei */
+  const STURM_F = `in vec3 vW;uniform vec3 uFarbe;uniform vec4 uKreis;uniform float uDicht,uBlitz;out vec4 o;
+float lagen(vec2 q,vec2 s){float t=uT,n=0.;for(int i=0;i<3;i++){float k=float(i);vec2 p=q+s*k*.55;p.x+=k*17.+t*(.10-.05*k);p.y-=t*(.05+.03*k);
+  n+=smoothstep(.28,.85,rausch(p+rausch(p*.6+t*.12)*1.7))*(.52-.12*k);}return n;}
+void main(){vec3 v=normalize(vW-uCam);vec2 h=normalize(vW.xz-uKreis.xy),s=vec2(dot(v.xz,vec2(-h.y,h.x)),v.y)/max(abs(dot(v.xz,h)),.22);
+  float w=atan(h.y,h.x),z=smoothstep(2.9,3.1,abs(w)),b=0.,f=.011*clamp(1500./uKreis.z,.3,1.);vec2 q=vec2(w*uKreis.z,vW.y)*f;float n=z<1.?lagen(q,s):0.;
+  if(z>0.)n=mix(n,lagen(vec2(atan(-h.y,-h.x)*uKreis.z,vW.y)*f,s),z);
+  if(uBlitz>0.&&z==0.){float e=floor(uT*3.),c=floor(q.x*.09);
+    if(h12(vec2(c,e))>.88){float x=(fract(q.x*.09)-.5)/.09,m=(rausch(vec2(vW.y*.02,e+c))-.5)*5.+(rausch(vec2(vW.y*.09,e*3.+c))-.5)*1.4;b=(exp(-abs(x-m)*7.)*3.+exp(-abs(x-m)*.9)*.35)*(1.-fract(uT*3.));}}
+  float d=length(vW-uCam),a=clamp(uDicht*(.42+.6*n)+b*.5,0.,.97)*smoothstep(20.,300.,d)*(1.-smoothstep(250.,1000.,vW.y-n*450.));
+  vec3 c=uFarbe*(.12+1.5*n*n)+uFarbe*.9*exp(-max(vW.y,0.)*.03)+vec3(2.2,1.7,3.2)*b;o=vec4(ausgabe(c)*a,a);}`;
   /* Funken, Spuren, Ringe, Warnkreise: Vierecke mit Form im Shader */
   const FX_V = `layout(location=0) in vec3 aP;layout(location=1) in vec4 aC;layout(location=2) in vec4 aU;uniform mat4 uVP;out vec4 vC;out vec4 vU;void main(){vC=aC;vU=aU;gl_Position=uVP*vec4(aP,1.);}`;
   const FX_F = `in vec4 vC;in vec4 vU;out vec4 o;

@@ -250,7 +250,7 @@ FN.tempo = (() => {
       const x = 12,
         W = 150,
         H = 62,
-        y = FP.oben || 84;
+        y = Math.max(FP.oben || 0, 100); // unter dem Kompass
       c.fillStyle = '#0a1d57cc';
       c.fillRect(x, y, W, H);
       c.textAlign = 'left';
@@ -263,7 +263,7 @@ FN.tempo = (() => {
       c.fillText(`${FN.grafik.w}×${FN.grafik.h} · ${q ? q.n : ''}${FP.auto ? ' (Auto)' : ''}`, x + 8, y + 52);
       return;
     }
-    const x = 12, W = 196, H = 118, y = ST.h - H - 12;
+    const x = 12, W = 196, H = 118, y = ST.h - H - 100; // darunter stehen Leben und Schild
     c.fillStyle = '#0a1d57cc';
     c.fillRect(x, y, W, H);
     c.strokeStyle = '#ffffff55';

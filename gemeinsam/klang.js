@@ -432,10 +432,12 @@ const Snd = (() => {
       const at = c.currentTime + (o.wait || 0), s = c.createBufferSource(), q = c.createBiquadFilter();
       s.buffer = rausch;
       s.loop = true;
-      q.type = o.ft || 'lowpass';
+      // e[2]: hinter einer Wand bleibt nur das Tiefe übrig
+      const u = e[2] || 1;
+      q.type = u < 1 ? 'lowpass' : o.ft || 'lowpass';
       q.Q.value = o.q || 0.7;
-      q.frequency.setValueAtTime(f, at);
-      if (o.to) q.frequency.exponentialRampToValueAtTime(o.to, at + d);
+      q.frequency.setValueAtTime(f * u, at);
+      if (o.to) q.frequency.exponentialRampToValueAtTime(o.to * u, at + d);
       s.connect(q);
       send(s, q, at, d, v * e[0], e[1]);
     }

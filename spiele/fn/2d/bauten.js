@@ -8,8 +8,9 @@ FN.bauten = (() => {
 
   function house(c, o) {
     const { x, y } = o, W = o.w / 2, H = o.h / 2, p = ROOF[o.c], z = ((Math.floor(x * 13 + y * 7) % 97) + 97) % 97;
-    c.fillStyle = '#12204433';
-    c.fillRect(x - W + 10, y - H + 12, W * 2, H * 2);
+    // Schatten nach rechts unten, zum Rand hin schwächer
+    c.fillStyle = '#12204414';
+    for (let i = 0; i < 4; i++) c.fillRect(x - W + 5 + i * 3, y - H + 6 + i * 3, W * 2 + i * 2, H * 2 + i * 2);
     if (o.st === 'lehm') {
       c.fillStyle = p[2];
       c.fillRect(x - W, y - H, W * 2, H * 2);
@@ -123,9 +124,9 @@ FN.bauten = (() => {
     if (o.st === 'schnee' || z % 4 === 1)
       for (let i = 0; i < 3; i++) {
         const u = frac(FN.t * 0.35 + i / 3 + x * 0.01);
-        c.globalAlpha = 0.5 * (1 - u);
+        c.globalAlpha = 0.5 * (1 - u) * (1 - (o.auf || 0));
         disc(c, cx + 7 + u * 26, cy + 6 - u * 34, 4 + u * 9, '#eef5ff');
-        c.globalAlpha = 1;
+        c.globalAlpha = 1 - (o.auf || 0);
       }
     if (o.st === 'schnee') {
       c.fillStyle = '#dff3ff';
@@ -146,7 +147,48 @@ FN.bauten = (() => {
       c.strokeRect(x - W, y - H, W * 2, H * 2);
     }
   }
+  /* Boden, Teppich und Türmatte eines Hauses. Darauf stehen die Wände und Möbel aus BOX, darüber liegt das Dach */
+  function stube(c, o) {
+    const x = o.x - o.w / 2, y = o.y - o.h / 2, { tuer: T } = o;
+    rect(c, x, y, o.w, o.h, HOLZ[0]);
+    c.fillStyle = '#00000018';
+    for (let i = 14; i < o.w; i += 14) c.fillRect(x + i, y, 1.6, o.h);
+    rect(c, o.x - o.w * 0.2, o.y - o.h * 0.19, o.w * 0.4, o.h * 0.38, ROOF[(o.c + 1) % 4][1]);
+    rect(c, o.x - o.w * 0.2 + 4, o.y - o.h * 0.19 + 4, o.w * 0.4 - 8, o.h * 0.38 - 8, '#ffffff30');
+    const l = T.u ? 18 : 46, h = T.u ? 46 : 18;
+    rect(c, T.x + T.u * 10 - l / 2, T.y + T.v * 10 - h / 2, l, h, '#c9a56a');
+    rect(c, T.x + T.u * 10 - l / 2 + 3, T.y + T.v * 10 - h / 2 + 3, l - 6, h - 6, '#e3c48c');
+  }
   const BOX = {
+    wand(c, x, y, W, H, o) {
+      const [k, d] = { schnee: ['#b8705f', '#8a5145'], lehm: ['#f3bd80', '#b87c3e'], holz: ['#a5653a', '#6b3d1a'] }[o.haus.st] || ['#fff6e0', '#d8c49a'];
+      rect(c, x - W, y - H, W * 2, H * 2, k);
+      rect(c, x - W, y + H - 4, W * 2, 4, d);
+    },
+    fenster(c, x, y, W, H, o) {
+      BOX.wand(c, x, y, W, H, o);
+      W > H ? rect(c, x - W, y - 3, W * 2, 6, '#9fdcff') : rect(c, x - 3, y - H, 6, H * 2, '#9fdcff');
+    },
+    bett(c, x, y, W, H, o) {
+      const p = ROOF[(o.c + 2) % 4], quer = W > H;
+      rect(c, x - W, y - H, W * 2, H * 2, '#fdf6e6');
+      quer ? rect(c, x - W * 0.35, y - H, W * 1.35, H * 2, p[1]) : rect(c, x - W, y - H * 0.35, W * 2, H * 1.35, p[1]);
+      quer ? rect(c, x - W + 3, y - H + 4, W * 0.5, H * 2 - 8, '#ffffff') : rect(c, x - W + 4, y - H + 3, W * 2 - 8, H * 0.5, '#ffffff');
+    },
+    tisch(c, x, y, W, H) {
+      rect(c, x - W, y - H, W * 2, H * 2, HOLZ[1]);
+      rect(c, x - W, y - H, W * 2, 3, '#ffffff45');
+      disc(c, x + 2, y - 1, 4.5, '#28c4b8');
+      disc(c, x + 2, y - 1, 2.6, '#ff6fae');
+    },
+    regal(c, x, y, W, H, o) {
+      rect(c, x - W, y - H, W * 2, H * 2, HOLZ[2]);
+      const quer = W > H, l = quer ? W : H;
+      for (let i = 3 - l, j = 0; i < l - 5; i += 6, j++) {
+        const k = ROOF[(j * 3 + o.w) % 4][1];
+        quer ? rect(c, x + i, y - H + 3, 4.5, H * 2 - 6, k) : rect(c, x - W + 3, y + i, W * 2 - 6, 4.5, k);
+      }
+    },
     cont(c, x, y, W, H, o) {
       const p = CONT[o.c];
       rect(c, x - W, y - H, W * 2, H * 2, p[0]);
@@ -381,5 +423,5 @@ FN.bauten = (() => {
     if (q.t === 'rampe') pfeile(c, f);
     c.restore();
   }
-  return { house, BOX, RND, gebautes, vorschau };
+  return { house, stube, BOX, RND, gebautes, vorschau };
 })();

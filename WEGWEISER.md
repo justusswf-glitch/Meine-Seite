@@ -53,17 +53,22 @@ Pfade stehen hier immer vollständig, `tests/wegweiser.test.js` prüft, dass es 
 
 | Ich will … ändern | Datei |
 |---|---|
-| eine Waffe | `WP` in `spiele/fn/werte.js`, wie Computer sie nutzen `KAMPF` in `spiele/fn/ki.js`, Bild in `spiele/fn/2d/figuren.js` und `spiele/fn/3d/modelle.js`, Klang in `spiele/fn/klang.js` |
+| eine Waffe | `WP` in `spiele/fn/werte.js`, wie Computer sie nutzen `KAMPF` in `spiele/fn/ki.js`, Bild in `spiele/fn/2d/figuren.js` und `spiele/fn/3d/figuren.js`, Klang `SCHUSS` in `spiele/fn/klang.js` |
+| eine Figur | Farben, Kopf, Rücken und Breite in `COL` in `spiele/fn/werte.js`, die Formen dazu in `spiele/fn/2d/figuren.js` (`KOPF`, `RUECKEN`) und `spiele/fn/3d/figuren.js`, dort mit denselben Namen |
+| Haltungen und Schritte in 3D | `HALT` und `SCHRITT` in `spiele/fn/3d/gelenke.js` |
 | Streuung, Schaden nach Entfernung, Nachladen, Waffenwechsel | `STREU` und `WP` in `spiele/fn/werte.js`, gerechnet wird in `spiele/fn/schuss.js`. `grenzen` sagt dem Server, wie weit ein Schuss abweichen darf |
 | Bauteile, Holzpreis, Leben, Raster | `BAU`, `BAUEN`, `FELD` und `STOCK` in `spiele/fn/werte.js`, die Regeln in `spiele/fn/bauen.js`, Tasten und Vorschau `baue` in `spiele/fn/schritt.js`, Bild in `spiele/fn/2d/bauten.js` und `spiele/fn/3d/modelle.js` |
 | Heilung, Plätze, Zusatzschild ohne Bauen | `HEIL`, `PLAETZE` und `ZUSATZ` in `spiele/fn/werte.js`, gerechnet wird in `spiele/fn/schuss.js` und `spiele/fn/bewegung.js` (`takt`) |
 | Rückstoß | `hoch`, `seit`, `lauf` und `zur` in `WP`, wie schnell er kommt und geht in `spiele/fn/rueckstoss.js` |
-| Fadenkreuz, Trefferzeichen, Zielfernrohr | `spiele/fn/visier.js` |
+| Fadenkreuz, Trefferzeichen, Zielfernrohr, Kompass, Schadensrichtung | `spiele/fn/visier.js` |
+| Kamera in 3D, Regler dafür | `KAM` und `REGLER` in `spiele/fn/3d/kamera.js` |
 | Einschläge je Material | `MATERIAL` und `SPLITTER` in `spiele/fn/effekte.js`, Klang `chip` in `spiele/fn/klang.js` |
 | Tempo, Sprung, Gleiter, Ausdauer | `GANG` in `spiele/fn/werte.js`, sonst nirgends |
 | wie man läuft, klettert, gleitet | `spiele/fn/bewegung.js`, mit Höhe `spiele/fn/3d/hoehe.js` |
 | Farben von Bäumen, Holz, Truhen, Landschaften | `spiele/fn/werte.js` (`LAUB`, `HOLZ`, `TRUHE`, `BI` …), für 2D und 3D zugleich |
 | Orte, Gebäude und Dinge auf der Insel | `spiele/fn/insel.js`, Bild in `spiele/fn/2d/bauten.js` und `spiele/fn/2d/dinge.js`, 3D in `spiele/fn/3d/bauten.js` und `spiele/fn/3d/modelle.js` |
+| Räume in Häusern, Türen, Fenster, Möbel | `HAUS` und `MOEBEL` in `spiele/fn/insel.js`, Höhen und Treffer in `spiele/fn/3d/hoehe.js`, der Weg durch die Tür in `spiele/fn/wege.js` |
+| Gras in 3D | `GRAS` in `spiele/fn/3d/modelle.js`, wo es wächst `gras` in `spiele/fn/3d/welt.js`, wie weit `STUFEN` in `spiele/fn/3d/grafik.js` |
 | Boden, Seen, Flüsse | `spiele/fn/2d/boden.js`, malt auch den Boden in 3D |
 | Beute und Truhen | `spiele/fn/beute.js` |
 | Sturm und Ablauf | `STORM` in `spiele/fn/werte.js`, `spiele/fn/runde.js` |
@@ -142,7 +147,7 @@ Klassische Skripte ohne Module. Alle teilen sich einen globalen Raum, die Reihen
 - **Fremde Adressen:** Die Content-Security-Policy in `index.html` erlaubt nur bestimmte Quellen und keine Skripte im HTML.
 - **Aussehen:** Jede Welt hat ihr eigenes, gesteuert über `data-w` (`bf`, `fn`, `mc`) am `<html>`. Das CSS aller Welten kommt beim Start, viele Klassen teilen sie sich. Geladen wird in der Reihenfolge gemeinsam, bf, fn, mc, seite. Bei gleichem Gewicht gewinnt die spätere Regel, darum nicht umstellen.
 - **Regeln und Bild getrennt:** Die Regeln malen und klingen nicht, sie rufen `melde(…)`. Was man davon sieht und hört, steht in `zeige` in `spiele/bf/effekte.js` und `spiele/fn/effekte.js`, für allein und online einmal. In Minecraft heißt das `um.sag(…)` (`spiele/mc/fluss.js`), die Antwort darauf steht in `spiele/mc/benutzen.js` und auf dem Server in `server/mc_welten.js`.
-- **2D und 3D:** Was in „Letzte Insel“ wirklich verschieden ist, liegt in `g.raum`: `flach` in `spiele/fn/runde.js`, `raum` in `spiele/fn/3d/hoehe.js`. Was nur der Browser braucht, hängen `spiele/fn/online.js`, `spiele/fn/effekte.js` und `spiele/fn/spiel.js` an `flach` an, ihre Gegenstücke in `spiele/fn/3d/` an `raum`. Unterschiede in Zahlen und Farben haben einen Namen (`GANG.schirm` und `GANG.frei`, `WASSER` und `GRUND`), sie sind Absicht. Beim Bauen gibt es in 2D kein Darunter: Es zählt die oberste Platte (`flur`), in 3D die unter den Füßen. Bauteile stehen wie Bäume und Häuser in `g.I.ob`: Wer Hindernisse durchgeht, muss an `platte(o)` denken, darauf läuft man.
+- **2D und 3D:** Was in „Letzte Insel“ wirklich verschieden ist, liegt in `g.raum`: `flach` in `spiele/fn/runde.js`, `raum` in `spiele/fn/3d/hoehe.js`. Was nur der Browser braucht, hängen `spiele/fn/online.js`, `spiele/fn/effekte.js` und `spiele/fn/spiel.js` an `flach` an, ihre Gegenstücke in `spiele/fn/3d/` an `raum`. Unterschiede in Zahlen und Farben haben einen Namen (`GANG.schirm` und `GANG.frei`, `WASSER` und `GRUND`), sie sind Absicht. Beim Bauen gibt es in 2D kein Darunter: Es zählt die oberste Platte (`flur`), in 3D die unter den Füßen. Bauteile stehen wie Bäume und Häuser in `g.I.ob`: Wer Hindernisse durchgeht, muss an `platte(o)` denken, darauf läuft man. Ein Haus mit `o.tuer` ist nur noch das Dach, seine Wände und Möbel sind eigene Kisten mit `o.haus`. Ob jemand drin ist, sagt `imHaus(x, y)`.
 - **Weichen für 3D:** `spiele/fn/3d/eingabe.js` und `spiele/fn/3d/start.js` legen sich vor die Methoden von `GAMES.fn`. Fehlt eine 3D-Datei, muss 2D unverändert laufen, `tests/laden.test.js` prüft das mit jeder einzeln. Gibt es eine Datei in 2D und in 3D, heißt der Namensraum der 3D-Datei mit 3: `FN.bauten3`, `FN.anzeige3`, `FN.online3`, `FN.spiel3`. `FN.grafik` immer mit vollem Namen rufen, viele Namen darin gibt es auch anderswo.
 - **Texturen aus Minecraft:** `spiele/mc/original.js` legt sich über `tex`, `url`, `wand` und `start` in `MC.texturen` und über `Snd.puffer`. Diese fünf darum immer mit vollem Namen rufen, nie beim Laden holen. Einzige Ausnahme: `spiele/mc/klang.js` holt sich `puffer` beim Laden und muss deshalb in `gemeinsam/dateien.js` hinter `spiele/mc/original.js` stehen, das prüft `tests/klang.test.js`. `spiele/mc/paket.js` liest die Dateien, `spiele/mc/namen.js` übersetzt Nummern in Namen. Ohne diese drei Dateien und ausgeschaltet muss alles genau aussehen wie vorher. Ein Block ohne Eintrag in `BILD` behält unser Bild.
 - **Skins:** Eigene liegen als Liste unter `was-justus-zockt-skin` (`haeute()` in `spiele/mc/skins.js`), ein alter einzelner Skin zieht von selbst um. Jede Zeichenfläche mit der Klasse `figur` zeigt die drehbare Figur (`zeigeSkin()`).
@@ -185,8 +190,6 @@ Die Tests spielen mit festem Zufall und vergleichen Spielstand, Bild, Anzeige un
 - **Startmenü abgeschnitten:** Passt es nicht ins Spielfeld, wächst `#stage` im Menü mit. Neue Zeilen im Startmenü trotzdem bei 1366 × 650 und auf dem Handy ansehen.
 - **Zittern in Minecraft:** Kommt von halben Bildpunkten. Die Zeichenfläche wird genau so groß gezeigt, wie sie gemalt ist, die Kamera im Menü rückt je Bild gleich viele ganze Bildpunkte, Wolken und Berge (`spiele/mc/ferne.js`) liegen auf einem groben Raster und hängen kaum an der Höhe der Kamera.
 - **CSS-Klassen** gelten für die ganze Seite. Gleiche Namen in zwei Bereichen haben schon das Layout zerschossen. In `stil/bf.css`, `stil/fn.css` und `stil/mc.css` darum die Welt davorschreiben, wenn der Name nicht eindeutig ist. `tests/stil.test.js` rechnet für einzelne Elemente nach, welche Regel gewinnt.
-
-**Bekannter Fehler, noch nicht behoben:** Letzte Insel 3D: Nahe an Bäumen oder Wänden verdeckt die Kamera die Figur. Dafür ist ein eigener Auftrag geplant.
 
 ## Veröffentlichen
 

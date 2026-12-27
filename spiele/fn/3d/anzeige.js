@@ -8,7 +8,7 @@ FN.anzeige3 = (() => {
   const { K } = FN.kamera;
   const { FP, fpsBox } = FN.tempo;
   const { EIN } = FN.eingabe;
-  const { visier, fernrohr } = FN.visier;
+  const { visier, gesperrt, wehe, kompass, fernrohr } = FN.visier;
   const { streuung } = FN.schuss;
   const R = FN.hoehe;
 
@@ -34,6 +34,12 @@ FN.anzeige3 = (() => {
       if (K.lupe) fernrohr(c, WP[W.k], brenn);
       const weite = K.lupe ? null : g.mode === 'fall' ? 0 : W && WP[W.k] ? Math.tan(streuung(g.p)) * brenn * K.naeh : null;
       visier(c, w / 2, h / 2, weite);
+      const z = K.zu && g.mode === 'run' && W && WP[W.k] && proj(...K.zu);
+      if (z) gesperrt(c, z[0], z[1]);
+    }
+    if ((g.mode === 'run' || g.mode === 'fall') && !g.big) {
+      wehe(c, w / 2, h / 2, Math.min(w, h) * 0.24, K.yaw);
+      kompass(c, K.yaw);
     }
     if (EIN.stick) {
       c.globalAlpha = 0.5;
@@ -56,7 +62,7 @@ FN.anzeige3 = (() => {
     }
     if (!ST.touch && !K.lock && !K.frei && ST.mode === 'play' && !g.big && (g.mode === 'run' || g.mode === 'fall')) {
       c.textAlign = 'center';
-      schrift(c, 'Klick ins Bild, um zu zielen', w / 2, h * 0.66, w < 620 ? 17 : 22);
+      schrift(c, 'Klick ins Bild, um zu zielen', w / 2, h * 0.74, w < 620 ? 17 : 22);
     }
     if (FP.an) fpsBox(c);
     if (g.big) karte(c);

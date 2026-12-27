@@ -214,6 +214,7 @@ FN.effekte = (() => {
         if (treffer(art, x, y) || neu) sfx.mark(art);
       } else {
         g.red = 0.35;
+        if (by && by !== e) g.wehe = [...(g.wehe || []).filter(w => w.by !== by).slice(-5), { by, t: FN.t }];
         if (neu) sfx.hurt();
       }
     },

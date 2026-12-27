@@ -14,19 +14,23 @@ FN.grafik = (() => {
 
   let gl = null, cv = null, E = {}, q = null, BW = 1, BH = 1, weg = false, leerVAO = null, GEN = 0;
   const SP = {}, SAETZE = new Map(), FEST = new Set();
-  let ZT = {}, BLM = [], SK = null, SK0 = null, BT = null, KT = null, WM = null, ZY = null, FXB = null, FXcap = 0;
+  let ZT = {}, BLM = [], SK = null, SK0 = null, BT = null, KT = null, WM = null, ZY = null, KN = null, FXB = null, FXcap = 0;
   const ST = { dc: 0, dr: 0, gpu: 0, qs: [] };
 
   /* ---------- Gütestufen ---------- */
   const STUFEN = [
     {
       n: 'Niedrig', dpr: 1, skala: 0.8, schatten: 0, pcf: 1, ms: 0, bloom: 0, licht: 4, boden: 2048, hdr: 0, wolken: 0,
+      gras: 0,
     },
     {
       n: 'Mittel', dpr: 1.25, skala: 1, schatten: 2048, pcf: 1, ms: 2, bloom: 4, licht: 8, boden: 2048, hdr: 1,
-      wolken: 1,
+      wolken: 1, gras: 380,
     },
-    { n: 'Hoch', dpr: 2, skala: 1, schatten: 2048, pcf: 2, ms: 4, bloom: 5, licht: 16, boden: 4096, hdr: 1, wolken: 1 },
+    {
+      n: 'Hoch', dpr: 2, skala: 1, schatten: 2048, pcf: 2, ms: 4, bloom: 5, licht: 16, boden: 4096, hdr: 1, wolken: 1,
+      gras: 520,
+    },
   ];
 
   /* ---------- Matrizen (Spalten zuerst) ---------- */
@@ -228,8 +232,8 @@ FN.grafik = (() => {
     gl.deleteBuffer(r.vb);
     FEST.delete(r);
   }
-  /* Satz: ein Modell, viele Kopien. Jede Kopie: Ort und Drehung, Größe und ein Wert für Bewegung (Figuren: dazu Farben
-     und Haltung) */
+  /* Satz: ein Modell, viele Kopien. Jede Kopie: Ort und Drehung, Größe und ein Wert für Bewegung (Figuren: Zeile der
+     Knochen, Treffer, Durchsicht und drei Farben) */
   function satz(key, m, fig) {
     let s = SAETZE.get(key);
     if (s) return s;
@@ -243,8 +247,8 @@ FN.grafik = (() => {
     modellAttr();
     const ib = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, ib);
-    const st = fig ? 96 : 32;
-    for (let i = 0; i < (fig ? 6 : 2); i++) attr(4 + i, 4, st, i * 16, 1);
+    const st = fig ? 64 : 32;
+    for (let i = 0; i < st / 16; i++) attr(4 + i, 4, st, i * 16, 1);
     gl.bindVertexArray(null);
     s = { vao, ib, n: m.n, cap: 0, fig, st };
     SAETZE.set(key, s);
@@ -478,6 +482,7 @@ FN.grafik = (() => {
         BT = null;
         KT = null;
         WM = null;
+        KN = null;
         zq = null;
         ST.qs.length = 0;
         ST.gpu = 0;
@@ -633,9 +638,11 @@ FN.grafik = (() => {
     gl.vertexAttrib4f(4, 0, 0, 0, 0);
     gl.vertexAttrib4f(5, 1, 1, 1, 0);
   }
+  const OFFEN = [0, 0, 0, 0]; // verdeckt nichts, bleibt also ganz zu sehen
   /* Alles Feste und alle Sätze (ohne Figuren), für Bild und Schatten */
   function dinge(P, S, schatten) {
     setze(P, 'uArt', 0);
+    setze(P, 'uFrei', OFFEN);
     for (const m of S.fest)
       if (m && (!schatten || m.wirft !== false)) {
         gl.bindVertexArray(m.vao);
@@ -648,6 +655,7 @@ FN.grafik = (() => {
       if (!z.n || (schatten && z.flach)) continue;
       const s = z.s;
       setze(P, 'uArt', z.art);
+      setze(P, 'uFrei', z.durch ? S.frei : OFFEN);
       gl.bindVertexArray(s.vao);
       gl.drawArraysInstanced(gl.TRIANGLES, 0, s.n, z.n);
       ST.dc++;
@@ -655,12 +663,26 @@ FN.grafik = (() => {
     }
   }
   function figuren(P, S) {
-    const f = S.fig;
-    if (!f || !f.n) return;
-    gl.bindVertexArray(f.s.vao);
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, f.s.n, f.n);
-    ST.dc++;
-    ST.dr += (f.s.n / 3) * f.n;
+    if (!S.fig.length) return;
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, KN);
+    setze(P, 'uKnochen', 3);
+    for (const f of S.fig) {
+      setze(P, 'uTeil', f.teil);
+      gl.bindVertexArray(f.s.vao);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, f.s.n, f.n);
+      ST.dc++;
+      ST.dr += (f.s.n / 3) * f.n;
+    }
+  }
+  /* Lagen aller Knochen, eine Zeile je Figur, b Bildpunkte breit, h Zeilen */
+  function knochen(d, b, h) {
+    gl.activeTexture(gl.TEXTURE3);
+    if (!KN) KN = tex(b, h, gl.RGBA32F, gl.RGBA, gl.FLOAT, gl.NEAREST, d);
+    else {
+      gl.bindTexture(gl.TEXTURE_2D, KN);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, b, h, gl.RGBA, gl.FLOAT, d);
+    }
   }
   /* Schattenkarte um die Mitte (vor der Kamera), auf Texel eingerastet, damit die Kanten beim Laufen nicht flimmern */
   function schattenPass(S) {
@@ -759,6 +781,7 @@ FN.grafik = (() => {
     }
     gl.useProgram(SP.sturm.p);
     gemein(SP.sturm, S);
+    setze(SP.sturm, 'uBlitz', calm ? 0 : 1);
     for (const k of S.kreise) {
       setze(SP.sturm, 'uKreis', k.k);
       setze(SP.sturm, 'uFarbe', k.c);
@@ -878,7 +901,7 @@ FN.grafik = (() => {
     BT = KT = WM = null;
   }
   return {
-    an, wahl, groesse, fest, loesche, satz, kopien, boden, kueste, wasser, bild, leeren, persp, blick, mal, STUFEN, ST,
+    an, wahl, groesse, fest, loesche, satz, kopien, knochen, boden, kueste, wasser, bild, leeren, persp, blick, mal, STUFEN, ST,
     get gl() {
       return gl;
     },

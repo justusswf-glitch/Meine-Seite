@@ -7,7 +7,7 @@ FN.start3 = (() => {
   const { mitBau } = FN.werte;
   const { say } = FN.anzeige;
   const { hoch, tageszeit, bauen, leeren } = FN.welt;
-  const { aktiv, K } = FN.kamera;
+  const { aktiv, K, REGLER, regel, neu } = FN.kamera;
   const { FP, groesse, autoNeu } = FN.tempo;
   const { EIN, los } = FN.eingabe;
   const { post3 } = FN.online3;
@@ -91,7 +91,7 @@ FN.start3 = (() => {
       ? '<p class="keys"><span>Links laufen, rechts ziehen zum Umsehen, Knöpfe für Feuer, Sprung, Sprint, Ducken, Zielen und Bauen</span></p>'
       : hint([
           ['WASD', 'laufen'], ['Umschalt', 'sprinten'], ['C', 'ducken, im Sprint rutschen'], ['Maus', 'umsehen'],
-          ['Klick', 'feuern'], ['Rechte Taste', 'zielen'], ['Leertaste', 'springen'], ...(mitBau() ? [['Q X V', 'Wand, Rampe, Boden']] : []), ['E', 'nehmen'],
+          ['Klick', 'feuern'], ['Rechte Taste', 'zielen'], ['T', 'Schulter wechseln'], ['Leertaste', 'springen'], ...(mitBau() ? [['Q X V', 'Wand, Rampe, Boden']] : []), ['E', 'nehmen'],
           ['M', 'Karte'], ['1–5', 'Waffen und Heilung'], ['F', 'FPS'],
         ]);
   }
@@ -113,6 +113,28 @@ FN.start3 = (() => {
     }
     return h;
   };
+  /* Pausenmenü in 3D: Sichtfeld und Empfindlichkeit */
+  const RN = { fov: 'Sichtfeld', blick: 'Umsehen', ziel: 'Beim Zielen', lupe: 'Zielfernrohr' },
+    zeigt = k => regel(k) + (k === 'fov' ? '°' : ' %'),
+    // so weit ist der Regler gefüllt (gemeinsam.css)
+    voll = k => ((regel(k) - REGLER[k][0]) / (REGLER[k][1] - REGLER[k][0])) * 100 + '%';
+  G.pausen = () =>
+    aktiv()
+      ? `<div class="f3r">${Object.entries(REGLER)
+          .map(
+            ([k, [von, bis]]) =>
+              `<div><label for="f3r-${k}"><span>${RN[k]}</span> <b>${zeigt(k)}</b></label><input type="range" id="f3r-${k}" data-f3r="${k}" min="${von}" max="${bis}" step="${k === 'fov' ? 1 : 5}" value="${regel(k)}" style="--p:${voll(k)}"></div>`
+          )
+          .join('')}</div>`
+      : '';
+  $('menu').addEventListener('input', e => {
+    const k = e.target.dataset.f3r;
+    if (!k) return;
+    S.f3r = { ...S.f3r, [k]: +e.target.value };
+    save();
+    e.target.style.setProperty('--p', voll(k));
+    e.target.previousElementSibling.lastElementChild.textContent = zeigt(k);
+  });
   const fokus = s => {
     const b = $('menu').querySelector(s);
     if (b) b.focus({ preventScroll: true });
@@ -256,8 +278,7 @@ FN.start3 = (() => {
     K.yaw = g.fly.a;
     K.pt = -0.22;
     K.zoom = false;
-    K.fov = 68;
-    K.naeh = 1;
+    neu();
     EIN.fire = EIN.klick = EIN.feuerT = EIN.spring = false;
     EIN.stick = EIN.look = null;
     autoNeu();

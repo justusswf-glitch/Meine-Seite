@@ -5,11 +5,11 @@
    Dazu das Wasser und das Licht der Tageszeit. */
 FN.welt = (() => {
   const { BI, STUFE } = FN.werte;
-  const { path, inPoly, edge, wet, H, at } = FN.gelaende;
+  const { path, inPoly, edge, wet, H, at, hitBox } = FN.gelaende;
   const { gebaut } = FN.bauen;
-  const { spr } = FN.zeichnen;
+  const { spr, frac } = FN.zeichnen;
   const { kuppe, wege, seegrund, flussgrund, stueck } = FN.boden;
-  const { alle, bau } = FN.modelle;
+  const { alle, bau, GRAS } = FN.modelle;
   const { haus, kasten, rund, planken } = FN.bauten3;
   const R = FN.hoehe;
 
@@ -246,7 +246,7 @@ FN.welt = (() => {
     for (const o of I.ob) {
       if (gebaut(o)) continue;
       const y0 = R.mass(o).u * STUFE;
-      if (o.t === 'house') haus(b, o, y0);
+      if (o.t === 'house') haus(b, o, H(o.x, o.y) * STUFE);
       else if (o.t === 'box') {
         if (o.s !== 'kiste' && o.s !== 'holz') kasten(b, o, y0);
       } else if (o.t !== 'tree' && o.t !== 'rock') rund(b, o, y0);
@@ -375,16 +375,41 @@ FN.welt = (() => {
     });
     const kd = new Float32Array(1024);
     for (let i = 0; i < 1024; i++) kd[i] = I.cr(((i + 0.5) / 1024 - 0.5) * TAU);
-    W = { I, stufe, mesh: m, wasser: wasser(I), kd, hd, glow, zeit: ZEITEN[(zeit ?? 0) % ZEITEN.length] };
+    W = { I, stufe, mesh: m, wasser: wasser(I), kd, hd, glow, gras: new Map(), zeit: ZEITEN[(zeit ?? 0) % ZEITEN.length] };
     hoch();
     W.ms = Math.round(performance.now() - t0);
     return W;
+  }
+  /* Das Gras im Feld (i, j) des Rasters RASEN: [x, Höhe, z, Drehung, Größe, Landschaft, Art] oder null. Wächst nur, wo der
+     gemalte Boden (W.wiese, klein) die Farben der Landschaft hat, also nicht auf Wegen, Plätzen und Fels */
+  const RASEN = 17, KLEIN = 720;
+  const nah = (d, o, h) => {
+    const n = parseInt(h.slice(1), 16);
+    return Math.abs(d[o] - (n >> 16)) + Math.abs(d[o + 1] - ((n >> 8) & 255)) + Math.abs(d[o + 2] - (n & 255)) < 60;
+  };
+  function gras(i, j) {
+    const key = i * 8192 + j;
+    let q = W.gras.get(key);
+    if (q !== undefined || W.neu-- <= 0) return q;
+    const z = n => frac(Math.sin(i * 127.1 + j * 311.7 + n * 74.7) * 43758.5453), x = (i + z(1)) * RASEN, y = (j + z(2)) * RASEN,
+      b = W.I.bio(x, y), G = GRAS[b], o = (Math.floor((y / S + 1) * KLEIN / 2) * KLEIN + Math.floor((x / S + 1) * KLEIN / 2)) * 4;
+    q = null;
+    if (G && z(3) < G[0] && Math.max(Math.abs(x), Math.abs(y)) < S && [BI[b].g, ...BI[b].f, ...BI[b].hi].some(h => nah(W.wiese, o, h)) &&
+      !wet(x, y) && !at(x, y).some(o => (o.haus || o.t !== 'tree') && hitBox(o, x, y, 8)))
+      q = [x, H(x, y) * STUFE - 0.5, y, z(4) * TAU, 0.8 + z(5) * 0.7, b, Math.floor(z(6) * 3)];
+    W.gras.set(key, q);
+    return q;
   }
   /* Alles hochladen (auch nach einem Verlust der Grafikkarte) */
   /* Die Bodentextur wird nur zum Hochladen gemalt und danach weggeworfen (bis zu 64 MB) */
   function boden() {
     const c = bodenBild(W.I, FN.grafik.STUFEN[W.stufe].boden);
     FN.grafik.boden(c);
+    if (!W.wiese) {
+      const k = leinwand(KLEIN), d = k.getContext('2d');
+      d.drawImage(c, 0, 0, KLEIN, KLEIN);
+      W.wiese = d.getImageData(0, 0, KLEIN, KLEIN).data;
+    }
     c.width = c.height = 1;
   }
   function hoch() {
@@ -407,7 +432,7 @@ FN.welt = (() => {
   /* Die Tageszeit hängt an der Insel: online sehen alle dieselbe */
   const tageszeit = I => Math.floor(Math.abs(I.cr(0.7) * 13.37)) % ZEITEN.length;
   return {
-    FERN, modelle, tageszeit, bauen, hoch, leeren,
+    FERN, RASEN, modelle, tageszeit, gras, bauen, hoch, leeren,
     get W() {
       return W;
     },

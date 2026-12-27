@@ -7,7 +7,7 @@ FN.eingabe = (() => {
   const { say } = FN.anzeige;
   const { richtung, springen } = FN.schritt;
   const { weiter } = FN.spiel;
-  const { K, aktiv } = FN.kamera;
+  const { K, aktiv, regel } = FN.kamera;
   const { FP } = FN.tempo;
   const { gegen } = FN.rueckstoss;
 
@@ -176,16 +176,19 @@ FN.eingabe = (() => {
         EIN.look.x = x;
         EIN.look.y = y;
         EIN.look.weg += Math.abs(dx) + Math.abs(dy);
-        const k = K.lupe ? 0.35 : 1;
-        dreh(dx * 0.0062 * k, dy * 0.0052 * k);
+        const k = tempo(0.0062, 0.0062, 0.0022);
+        dreh(dx * k, dy * k * 0.84);
       }
       return;
     }
     if (!K.lock && !(K.frei && e.buttons)) return;
-    const k = (K.lupe ? 0.0007 : K.zoom ? 0.0013 : 0.0022) * (K.lock ? 1 : 1.6);
+    const k = tempo(0.0022, 0.0013, 0.0007) * (K.lock ? 1 : 1.6);
     dreh((e.movementX || 0) * k, (e.movementY || 0) * k);
     knoepfe(e);
   };
+  /* Drehung je Bildpunkt beim Umsehen, Zielen und durch das Zielfernrohr, mal dem Regler dafür */
+  const tempo = (blick, ziel, lupe) =>
+    K.lupe ? (lupe * regel('lupe')) / 100 : K.zoom ? (ziel * regel('ziel')) / 100 : (blick * regel('blick')) / 100;
   const dreh = (dx, dy) => {
     K.yaw = (((K.yaw + dx) % TAU) + TAU) % TAU;
     K.pt = clamp(K.pt - dy, -1.25, 1.05);
@@ -229,6 +232,10 @@ FN.eingabe = (() => {
       FP.an = !FP.an;
       S.f3fps = FP.an;
       save();
+      return;
+    }
+    if (c === 'KeyT') {
+      K.seite = -K.seite;
       return;
     }
     if (c === 'Space' && FN.g.mode !== 'fly' && FN.g.mode !== 'seh') {

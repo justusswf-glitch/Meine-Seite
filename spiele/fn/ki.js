@@ -4,7 +4,7 @@
    schießen sie in jedem Schritt, mit denselben Regeln wie Menschen. Läuft auch auf dem Server. */
 FN.ki = (() => {
   const { WP, LV, RM, HEIL, KRIECH, BAUEN, FELD, STUFE } = FN.werte;
-  const { off, inside, at, hitBox, H } = FN.gelaende;
+  const { off, inside, at, hitBox, H, imHaus } = FN.gelaende;
   const { fuehrer, freund, helfbar, steht, lebt } = FN.leute;
   const { turn, dreh, gang } = FN.bewegung;
   const { pickup, tausch, oeffnen, OEFFNEN, greifbar, hart, hacken } = FN.beute;
@@ -157,10 +157,10 @@ FN.ki = (() => {
     for (const u of [-150, 0, 150]) for (const v of [-150, 0, 150]) for (const o of at(e.x + u, e.y + v)) da.add(o);
     let best = null, bd = 260;
     for (const o of da) {
-      if (o.t === 'tree' || o.low || o.t === 'rampe' || o.t === 'boden') continue;
+      if (o.t === 'tree' || o.low || o.tuer || o.t === 'rampe' || o.t === 'boden') continue;
       const [x, y] = off(o.x, o.y, Math.atan2(o.y - q.y, o.x - q.x), (o.w ? Math.hypot(o.w, o.h) / 2 : o.r) + 24),
         d = Math.hypot(x - e.x, y - e.y);
-      if (d > bd || Math.abs(H(x, y) - e.z) > 0.6 || !inside(x, y, 0.95) || at(x, y).some(p => p.t !== 'tree' && hitBox(p, x, y, 16)))
+      if (d > bd || Math.abs(H(x, y) - e.z) > 0.6 || !inside(x, y, 0.95) || at(x, y).some(p => p.t !== 'tree' && !p.tuer && hitBox(p, x, y, 16)))
         continue;
       if (g.raum.sicht({ ...e, x, y }, { hal: 0, ...q })) continue;
       best = { x, y };
@@ -349,15 +349,16 @@ FN.ki = (() => {
   function richtung(e, q, dt) {
     const { b } = e, rest = dist(e, q);
     let z = q;
-    if (rest > 170) {
+    const da = imHaus(q.x, q.y);
+    if (rest > 170 || da !== imHaus(e.x, e.y)) {
       b.neu -= dt;
-      const passt = b.pfad && b.pfadZu && dist(b.pfadZu, q) < 120;
+      const passt = b.pfad && b.pfadZu && dist(b.pfadZu, q) < 120 && b.pfadZu.haus === da;
       if (!passt && b.neu <= 0 && !b.frag) {
         b.neu = 1.2;
         suche(e, q.x, q.y);
       }
       if (passt) {
-        while (b.pfad.length > 1 && Math.hypot(b.pfad[0][0] - e.x, b.pfad[0][1] - e.y) < 44) b.pfad.shift();
+        while (b.pfad.length > 1 && Math.hypot(b.pfad[0][0] - e.x, b.pfad[0][1] - e.y) < (b.pfad[0][2] || 44)) b.pfad.shift();
         z = { x: b.pfad[0][0], y: b.pfad[0][1] };
       }
     } else b.pfad = null;

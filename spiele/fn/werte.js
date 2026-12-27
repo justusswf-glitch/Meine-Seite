@@ -99,12 +99,30 @@ FN.werte = (() => {
     'Teekessel', 'Pfannkuchen', 'Hosentasche', 'Tintenfass', 'Radiergummi', 'Bleistift', 'Zahnbürste', 'Wasserbombe',
     'Igelfrisur',
   ];
+  /* Zwölf eigene Figuren, zu jeder Landschaft passende: Hauptfarbe, dunkle Farbe, Haare und die Tracht. Danach malen 2D
+     und 3D dieselben Merkmale. kopf: was man auf dem Kopf trägt, ruck: auf dem Rücken, breit: wie kräftig sie aussieht
+     (getroffen werden alle gleich) */
   const COL = [
-    ['#ffe500', '#c99a00', '#5b2fd6'], ['#ff5a5f', '#b92f3f', '#2b1c3a'], ['#12c2b0', '#0a8378', '#7b3a1d'],
-    ['#ff8a1f', '#c25d08', '#1c1740'], ['#b655ff', '#7a2bc0', '#f2d27a'], ['#ff6fb5', '#c03d83', '#3b2413'],
-    ['#7bd63f', '#4b9420', '#1b1b26'], ['#e8eef7', '#9fb0c3', '#b3472a'], ['#3d7bff', '#2149b5', '#e9b45c'],
-    ['#ff4d3d', '#a9251b', '#f7e3c0'], ['#28d7ff', '#128ab0', '#5a2a12'], ['#c98f4f', '#8a5a28', '#151a2b'],
+    // Wiese und Küste
+    ['#ffe500', '#c99a00', '#5b2fd6', { kopf: 'hut', ruck: 'rucksack', breit: 1 }],
+    // Vulkan
+    ['#ff5a5f', '#b92f3f', '#2b1c3a', { kopf: 'helm', ruck: 'tank', breit: 1.14 }],
+    ['#12c2b0', '#0a8378', '#7b3a1d', { kopf: 'maske', ruck: 'tank', breit: 0.94 }],
+    // Wüste
+    ['#ff8a1f', '#c25d08', '#1c1740', { kopf: 'tuch', ruck: 'rolle', breit: 1 }],
+    ['#b655ff', '#7a2bc0', '#f2d27a', { kopf: 'spitz', ruck: 'umhang', breit: 0.94 }],
+    ['#ff6fb5', '#c03d83', '#3b2413', { kopf: 'blume', ruck: 'rucksack', breit: 0.9 }],
+    // Herbstwald
+    ['#7bd63f', '#4b9420', '#1b1b26', { kopf: 'pilz', ruck: 'rolle', breit: 1.06 }],
+    // Schnee
+    ['#e8eef7', '#9fb0c3', '#b3472a', { kopf: 'pelz', ruck: 'brett', breit: 1.16 }],
+    ['#3d7bff', '#2149b5', '#e9b45c', { kopf: 'bommel', ruck: 'rucksack', breit: 1 }],
+    ['#ff4d3d', '#a9251b', '#f7e3c0', { kopf: 'flamme', ruck: 'umhang', breit: 1 }],
+    ['#28d7ff', '#128ab0', '#5a2a12', { kopf: 'zacken', ruck: 'brett', breit: 0.94 }],
+    ['#c98f4f', '#8a5a28', '#151a2b', { kopf: 'geweih', ruck: 'koecher', breit: 1.1 }],
   ];
+  const KOENIG = ['#3a2a86', '#1c1150', '#ffd21f', { kopf: 'krone', ruck: 'mantel', breit: 1.15 }],
+    GARDE = ['#7340e6', '#4a21a8', '#ffd21f', { kopf: 'visier', ruck: 'schild', breit: 1.12 }];
   const STORM = [[30, 26, 1800], [20, 20, 1100], [16, 16, 620], [13, 13, 300], [9, 11, 120], [6, 10, 0]],
     SDMG = [0, 2, 4, 6, 9, 13, 20],
     R0 = 3950,
@@ -204,8 +222,8 @@ FN.werte = (() => {
     farbVon = w => (HEIL[w.k] ? HEIL[w.k].c : RAR[w.r]), // Farbe eines Gegenstands
     KR = ['ph', 'wait', 'sh', 'x', 'y', 'r', 'nx', 'ny', 'nr', 'ox', 'oy', 'or'];
   return {
-    F, LV, RAR, RN, RM, WP, HEIL, SACHE, farbVon, PLAETZE, FELD, STOCK, BAU, BAUEN, ZUSATZ, STREU, PAUSE, WECHSEL, NAMES, COL, STORM,
-    SDMG, R0, DAUER, modus, mitBau, TEAM, ALLE, HILFE, BLUT, KRIECH, GANG, BI, EDGE, REACH, STUFE, CELL, ROOF, CONT,
+    F, LV, RAR, RN, RM, WP, HEIL, SACHE, farbVon, PLAETZE, FELD, STOCK, BAU, BAUEN, ZUSATZ, STREU, PAUSE, WECHSEL, NAMES, COL, KOENIG, GARDE,
+    STORM,    SDMG, R0, DAUER, modus, mitBau, TEAM, ALLE, HILFE, BLUT, KRIECH, GANG, BI, EDGE, REACH, STUFE, CELL, ROOF, CONT,
     ZELT, LAUB, TANNE, KAKTUS, TOT, PALME, STEIN, MOOS, RISS, HOLZ, BLUMEN, BLATT, TRUHE, WK, KR,
   };
 })();

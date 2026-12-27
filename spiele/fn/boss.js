@@ -2,7 +2,7 @@
 /* „Letzte Insel“: RxttenKoenig und seine Wachen. Angriffe, Wut, Einschläge und die Beute nach dem Sieg.
    Läuft auch auf dem Server. */
 FN.boss = (() => {
-  const { WP } = FN.werte;
+  const { WP, KOENIG, GARDE } = FN.werte;
   const { H, off } = FN.gelaende;
   const { person, melde, hurt } = FN.leute;
   const { turn } = FN.bewegung;
@@ -12,7 +12,7 @@ FN.boss = (() => {
   const { zielen, kopf } = FN.ki;
 
   function wache(x, y) {
-    const e = person('Wache', ['#7340e6', '#4a21a8', '#ffd21f'], {
+    const e = person('Wache', GARDE, {
       npc: true, wache: true, x, y, post: { x, y }, b: kopf(), hp: 80,
       w: [give(pick(['sturm', 'pistole']), 1)],
     });
@@ -21,7 +21,7 @@ FN.boss = (() => {
   }
   function koenig(hp) {
     const B = FN.g.I.burg.home;
-    return person('RxttenKoenig', ['#3a2a86', '#1c1150', '#ffd21f'], {
+    return person('RxttenKoenig', KOENIG, {
       boss: true, npc: true, x: B.x, y: B.y, z: H(B.x, B.y), a: B.a, hp, hpM: hp, sh: 100, shM: 100,
       w: [give('koenig', 5)],
       q: { on: false, ph: 1, tg: null, tk: 0, wut: 0, act: null, at: 0, vor: 0, cd: 1, sc: 0, bc: 2, rc: 3, weg: 0, side: 1 },

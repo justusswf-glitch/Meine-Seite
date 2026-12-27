@@ -8,7 +8,7 @@ FN.bewegung = (() => {
   const { platte, flur, sperrt2 } = FN.bauen;
 
   /* Schiebt eine Figur oder ein Ding aus Hindernissen heraus. sperrt(e, o): Steht o im Weg? */
-  function shove(e, sperrt = (e, o) => !platte(o)) {
+  function shove(e, sperrt = (e, o) => !platte(o) && !o.tuer) {
     const R = e.boss ? 26 : 15;
     let bump = null;
     for (const o of at(e.x, e.y)) {

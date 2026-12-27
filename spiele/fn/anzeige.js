@@ -83,7 +83,7 @@ FN.anzeige = (() => {
     b.innerHTML = g.p.w
       .map(
         (W, i) =>
-          `<button data-hud="slot" data-i="${i}" class="${i === g.p.i ? 'on' : ''}${W && W.r > 4 ? ' my' : ''}" style="--r:${W ? farbVon(W) : '#3a5a9c'}" aria-label="${W ? SACHE[W.k].n : 'Leer'}"><small>${i + 1}</small>${W ? `<svg viewBox="0 0 60 30" aria-hidden="true">${ICON[W.k]}</svg><em id="fnA${i}">${W.m}</em>` : ''}</button>`
+          `<button data-hud="slot" data-i="${i}" class="${i === g.p.i ? 'on' : ''}${W && W.r > 4 ? ' my' : ''}" style="--r:${W ? farbVon(W) : '#3a5a9c'}" aria-label="${W ? SACHE[W.k].n : 'Leer'}"><small>${i + 1}</small>${W ? `<svg viewBox="0 0 60 30" aria-hidden="true">${ICON[W.k]}</svg><em id="fnA${i}">${W.m}</em>${WP[W.k] ? `<s>${WP[W.k].mag}</s>` : ''}` : ''}</button>`
       )
       .join('');
   }

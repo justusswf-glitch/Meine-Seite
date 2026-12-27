@@ -14,6 +14,7 @@
 /rangliste
 /spiel
 /status
+0.){vec3 d=uFrei.xyz-uCam,e=vW-uCam;float l=length(d),v=dot(e,d)/l,r=length(e-d*v/l); if(v<l*.9&&muster()<.92*smoothstep(uFrei.w,uFrei.w*.55,r)*smoothstep(l*.9,l*.75,v))discard;} if(vE.y
 1 Stufe
 600 11.5px "Barlow Semi Condensed",system-ui,sans-serif
 600 12.5px "Barlow Semi Condensed",system-ui,sans-serif
@@ -117,6 +118,7 @@ KeyP
 KeyQ
 KeyR
 KeyS
+KeyT
 KeyW
 Kichererbse
 Kills
@@ -322,7 +324,7 @@ image/jpeg
 image/png
 img[data-k]:not([src])
 in vec3 vW;in vec3 vF;uniform sampler2D uKueste;out vec4 o; float kueste(float d){return d
-in vec3 vW;in vec3 vN;in vec3 vC;in vec2 vE; uniform sampler2D uBoden;uniform vec4 uBodenM;uniform float uEm;uniform int uArt; out vec4 o; void main(){ vec3 N=normalize(gl_FrontFacing?vN:-vN),a=vC;float gz=0.; if(vE.y
+in vec3 vW;in vec3 vN;in vec3 vC;in vec2 vE; uniform sampler2D uBoden;uniform vec4 uBodenM,uFrei;uniform float uEm;uniform int uArt; out vec4 o; /* Gleichmäßiges Muster, an dem Bildpunkte wegfallen: So wird etwas durchsichtig, ohne dass man es sortieren muss */ float muster(){return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));} void main(){ vec3 N=normalize(gl_FrontFacing?vN:-vN),a=vC;float gz=0.; #ifdef FIGUR if(muster()
 ist als Letzter auf der Insel.
 ist dazugekommen
 ist jetzt endlos, die Bauten sind noch da
@@ -409,6 +411,7 @@ toast in
 uArt
 uBel
 uBild
+uBlitz
 uBlS
 uBloom
 uBoden
@@ -417,10 +420,12 @@ uCam
 uDicht
 uEm
 uFarbe
+uFrei
 uGrd
 uHim
 uHor
 uIVP
+uKnochen
 uKreis
 uKueste
 uLC
@@ -438,6 +443,7 @@ uSonC
 uSonne
 uSturm
 uT
+uTeil
 uTon
 uVP
 uWind

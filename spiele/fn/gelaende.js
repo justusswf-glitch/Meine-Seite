@@ -225,8 +225,10 @@ FN.gelaende = (() => {
     if (o.w) return Math.abs(dx) < o.w / 2 + r && Math.abs(dy) < o.h / 2 + r;
     return dx * dx + dy * dy < (o.r + r) ** 2;
   };
+  /* Das Haus, in dem (x, y) liegt, wenn man es betreten kann */
+  const imHaus = (x, y) => at(x, y).find(o => o.tuer && hitBox(o, x, y, 0)) || null;
   return {
     polar, off, path, blob, inPoly, edge, BERG, FELS, hill, merke, huegel, high, H, nass, wet, inside, NONE, cell, at,
-    join, del, hitBox,
+    join, del, hitBox, imHaus,
   };
 })();

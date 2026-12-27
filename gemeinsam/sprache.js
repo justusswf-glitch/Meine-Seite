@@ -1322,6 +1322,12 @@ const SPRACHE = (() => {
     'Links laufen, rechts ziehen zum Umsehen, Knöpfe für Feuer, Sprung, Sprint, Ducken, Zielen und Bauen':
       'Move on the left, drag on the right to look around, buttons for fire, jump, sprint, crouch, aim and building',
     'umsehen': 'look around',
+    'Schulter wechseln': 'Switch shoulder',
+    'Sichtfeld': 'Field of view',
+    'Umsehen': 'Look speed',
+    'Beim Zielen': 'While aiming',
+    'Zielfernrohr': 'Scope',
+    'O': 'E',
     'Klick': 'Click',
     'Rechte Taste': 'Right button',
     'Leertaste': 'Space',

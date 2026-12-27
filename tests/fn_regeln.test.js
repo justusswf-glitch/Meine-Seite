@@ -741,3 +741,146 @@ beide('Der König kündigt auch seine Salve an', t => {
   assert.ok(zeiten.an.length > 0 && zeiten.schuss.length, 'angekündigt und geschossen');
   assert.ok(zeiten.schuss[0] - zeiten.an[0].zeit > 0.25, `${(zeiten.schuss[0] - zeiten.an[0].zeit).toFixed(2)} s vorher`);
 });
+
+/* Eine Runde mit der ganzen Insel, in der nur ein Computer herumläuft */
+function mitHaeusern(d3) {
+  const r = seite({ welt: 'fn', saat: 5, stand: { fn3: d3, f3q: 1, fnM: 1 } });
+  r.spiel.act('start', r.js('document').getElementById('menu'));
+  const FN = r.js('FN'), { g } = FN, b = g.all.find(e => e.b);
+  Object.assign(g, { mode: 'run', plane: null, all: [b], men: [b], npc: [] });
+  return { FN, g, b, haus: g.I.ob.filter(o => o.t === 'house' && o.tuer) };
+}
+for (const d3 of [false, true])
+  test(`Computer gehen durch die Tür ins Haus und wieder hinaus (${d3 ? '3D' : '2D'})`, () => {
+    const { FN, g, b, haus } = mitHaeusern(d3), { H, imHaus } = FN.gelaende;
+    assert.ok(haus.length > 20, `${haus.length} Häuser mit Tür`);
+    let T = 0;
+    const geht = ziel => {
+      Object.assign(b, { air: 0, wait: false, ziel: null, folgt: null, hp: 1e6 });
+      Object.assign(b.b, FN.ki.kopf(), { tk: 1e9, tut: 'ziehen', ziel });
+      for (let n = 0; n < 12 * FPS && Math.hypot(b.x - ziel.x, b.y - ziel.y) > 32; n++) {
+        g.st.wait = 99;
+        FN.runde.schritt(1 / FPS, (T += 1 / FPS));
+      }
+      return imHaus(b.x, b.y);
+    };
+    for (const o of haus.slice(0, 8)) {
+      const { x, y, u, v } = o.tuer, vor = { x: x + u * 70, y: y + v * 70 };
+      Object.assign(b, { ...vor, z: H(vor.x, vor.y), kl: null, vz: 0, gr: true });
+      assert.equal(geht({ x: o.x, y: o.y }), o, `drin im Haus bei ${o.x | 0}, ${o.y | 0}`);
+      assert.equal(geht(vor), null, `wieder draußen bei ${o.x | 0}, ${o.y | 0}`);
+    }
+  });
+
+for (const d3 of [false, true])
+  test(`Hauswände nehmen die Sicht, die offene Tür nicht (${d3 ? '3D' : '2D'})`, () => {
+    const { FN, g, haus } = mitHaeusern(d3), { H, at } = FN.gelaende;
+    const steht = (x, y) => ({ x, y, z: H(x, y), hal: 0, w: [null], i: 0 });
+    let offen = 0, zu = 0;
+    for (const o of haus) {
+      const { x, y, u, v } = o.tuer, innen = steht(x - u * 26, y - v * 26);
+      // gegenüber der Tür, und daneben vor dem festen Stück Wand
+      if (g.raum.sicht(innen, steht(x + u * 40, y + v * 40))) offen++;
+      const s = (u ? o.h : o.w) / 2 - 10;
+      if (!g.raum.sicht(steht(innen.x + v * s, innen.y + u * s), steht(x + u * 14 + v * s, y + v * 14 + u * s))) zu++;
+    }
+    assert.ok(offen > haus.length * 0.9, `durch die Tür: ${offen} von ${haus.length}`);
+    assert.ok(zu > haus.length * 0.9, `durch die Wand: ${zu} von ${haus.length}`);
+  });
+
+test('Wer im Haus baut und springt, wird nicht durch die Wand geschoben (3D)', () => {
+  const { FN, g, b, haus } = mitHaeusern(true), { H, imHaus } = FN.gelaende, { teil, setze } = FN.bauen;
+  g.npc = [];
+  let schritte = 0;
+  for (const o of haus.slice(0, 12)) {
+    const z = H(o.x, o.y), { x, y } = o.tuer;
+    setze(teil('rampe', o.x, o.y, z, 0));
+    setze(teil('boden', o.x - 50, o.y + 40, z + 1, 0));
+    for (let w = 0; w < 24; w++) {
+      Object.assign(b, { x: o.x, y: o.y, z: z + 1.1, kl: null, vz: 0, gr: true, air: 0, hal: 0 });
+      for (let i = 0; i < 2 * FPS && imHaus(b.x, b.y) === o; i++, schritte++) {
+        const vorher = `${(b.x - o.x) | 0}, ${(b.y - o.y) | 0}, ${(b.z - z).toFixed(2)}`;
+        FN.hoehe.walk3(b, Math.cos(w * 0.7 + i * 0.03), Math.sin(w * 0.7 + i * 0.03), 200, 1 / FPS, i % 40 === 9);
+        const drin = imHaus(b.x, b.y) === o || Math.hypot(b.x - x, b.y - y) < 40;
+        assert.ok(drin, `Haus bei ${o.x | 0}, ${o.y | 0}: von ${vorher} nach ${(b.x - o.x) | 0}, ${(b.y - o.y) | 0}`);
+      }
+    }
+  }
+  assert.ok(schritte > 5000, `${schritte} Schritte im Haus`);
+});
+
+test('Die Kamera federt nach der Landung bei jeder Bildrate gleich', () => {
+  const { FN, a, stelle, eben } = feld(true), { K, kamera3, neu } = FN.kamera, p = eben();
+  const nach = fps => {
+    neu();
+    stelle(a, p.x, p.y, { gr: false, vz: -9 });
+    kamera3(1 / fps);
+    let tief = 0;
+    Object.assign(a, { gr: true, vz: 0 });
+    for (let i = 0; i < fps * 0.5; i++) {
+      kamera3(1 / fps);
+      tief = Math.min(tief, K.sink);
+    }
+    return [tief, K.sink, K.ab, K.fov];
+  };
+  const soll = nach(30);
+  assert.ok(soll[0] < -2, `sie sinkt ein: ${soll[0].toFixed(2)}`);
+  for (const fps of [60, 144])
+    nach(fps).forEach((v, i) => assert.ok(Math.abs(v - soll[i]) < 0.35, `${fps} Bilder, Wert ${i}: ${v} statt ${soll[i]}`));
+});
+
+test('Fremde und alte Einstellungen der Kamera schaden nicht', () => {
+  const r = seite({ welt: 'fn', stand: { fn3: true } }), { regel, REGLER } = r.js('FN.kamera'), S = r.js('S');
+  for (const [k, [von, bis, vor]] of Object.entries(REGLER)) {
+    for (const f3r of [undefined, null, {}, { [k]: 'x' }, { [k]: NaN }, { [k]: null }]) {
+      S.f3r = f3r;
+      assert.equal(regel(k), vor, `${k}: Vorgabe`);
+    }
+    S.f3r = { [k]: 1e9 };
+    assert.equal(regel(k), bis);
+    S.f3r = { [k]: -5 };
+    assert.equal(regel(k), von);
+  }
+});
+
+test('Ist die Mündung verdeckt, zeigt die Kamera die Stelle an', () => {
+  const { FN, g, I, a, stelle, eben } = feld(true), { K, kamera3, zielen, neu } = FN.kamera, p = eben();
+  const zu = wand => {
+    I.ob = [];
+    I.cell = new Map();
+    neu();
+    stelle(a, p.x, p.y, { w: [{ k: 'sturm', r: 0, m: 30 }, null, null, null, null], i: 0 });
+    Object.assign(K, { yaw: 0, pt: -0.12, seite: 1 });
+    // ein Regal dicht vor der Figur: Die Kamera schaut darüber, die Kugel kommt nicht vorbei
+    if (wand) FN.gelaende.join(I, Object.assign({ t: 'box', s: 'regal', x: p.x + 44, y: p.y, w: 24, h: 70, z: 0, id: 1e6 }));
+    for (let i = 0; i < 30; i++) {
+      kamera3(1 / 30);
+      zielen(1 / 30);
+    }
+    return K.zu;
+  };
+  assert.equal(zu(false), null, 'freie Bahn');
+  const ort = zu(true);
+  assert.ok(ort && ort[0] - p.x > 20 && ort[0] - p.x < 70, `verdeckt bei ${ort && ort.map(Math.round)}`);
+  assert.ok(g.d3);
+});
+
+test('Beim Laufen rutschen die Füße nicht, bei keiner Bildrate', () => {
+  const { FN, a, stelle, eben } = feld(true), { stelle: haltung, REIHE, STAND } = FN.gelenke, { KN } = FN.koerper, p = eben();
+  const D = new Float32Array(REIHE * 4), ort = i => [0, 1].map(j => D[((KN.fuss + i) * 3 + j) * 4 + 3]);
+  for (const [tempo, name] of [[FN.werte.GANG.duck, 'geduckt'], [FN.werte.GANG.lauf, 'laufen'], [FN.werte.GANG.sprint, 'sprinten']])
+    for (const fps of [30, 60, 144]) {
+      STAND.delete(a);
+      stelle(a, p.x, p.y);
+      let weg = 0, vor = null;
+      for (let i = 0; i < fps * 3; i++) {
+        a.x += tempo / fps;
+        haltung(D, 0, a, { x: a.x, y: 0, z: a.y, a: 0, pt: 0, s: 1, ho: 0 }, 1 / fps);
+        const f = [ort(0), ort(1)], unten = f[0][1] < f[1][1] ? 0 : 1;
+        // der untere Fuß steht am Boden: So weit rutscht er seit dem letzten Bild
+        if (i > fps && vor && f[unten][1] < 3.2 && vor[unten][1] < 3.2) weg += Math.abs(f[unten][0] - vor[unten][0]);
+        vor = f;
+      }
+      assert.ok(weg < tempo * 2 * 0.12, `${name}, ${fps} Bilder: ${weg.toFixed(0)} von ${(tempo * 2).toFixed(0)} gerutscht`);
+    }
+});

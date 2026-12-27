@@ -1,5 +1,4 @@
-  0 s fly 47 übrig, ich 0/0 100+0 0 besiegt, Boss 448 | stand 0cbf57f9 klang 0/00000000 anzeige 4a3b4635 bild fee1e9ca
- 10 s run 47 übrig, ich -295/-209 100+0 0 besiegt, Boss 448 | stand e96398a3 klang 215/1ad602ba anzeige 28a87672
- 20 s run 47 übrig, ich -378/-132 93+0 0 besiegt, Boss 448 | stand ef3dce94 klang 1368/802ad48c anzeige 6f274163
- 30 s run 47 übrig, ich -174/-64 51+0 0 besiegt, Boss 448 | stand 26acc8e7 klang 3188/6933ae00 anzeige aa94b1ec bild a86fefcb
- 33 s end 46 übrig, ich -1/-230 0+0 0 besiegt, Boss 448 | stand 7fda965f klang 3500/dbc8c19c anzeige 6356208e
+  0 s fly 47 übrig, ich 0/0 100+0 0 besiegt, Boss 448 | stand ded4b6dc klang 0/00000000 anzeige 791fa827 bild 568c72d8
+ 10 s run 47 übrig, ich -295/-209 100+0 0 besiegt, Boss 448 | stand 2b0ac898 klang 191/239ddec7 anzeige 3c4ec868
+ 20 s run 47 übrig, ich -265/-73 51+0 0 besiegt, Boss 448 | stand 9c48cb9d klang 1247/fc7ed2f2 anzeige 45fb867d
+ 26 s end 46 übrig, ich -393/47 -45+0 0 besiegt, Boss 448 | stand 8b450ca9 klang 1965/e749d613 anzeige 344c2bc4

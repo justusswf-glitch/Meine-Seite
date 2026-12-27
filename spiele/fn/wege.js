@@ -2,10 +2,11 @@
 /* „Letzte Insel“: Wegsuche für die Computer. Die Insel ist dafür ein Gitter, jedes Feld kostet so viel Zeit, wie man
    dort braucht: Wasser bremst, Klettern dauert, Häuser und Mauern umgeht man. Gesucht wird immer nur ein Weg zugleich
    und je Schritt nur ein Stück davon, damit kein Bild stockt. Läuft auch auf dem Server.
+   Häuser sind für die Suche ein Klotz, sie endet und beginnt vor der Tür. Den Schritt hindurch hängt schwelle an.
    shortcut: Gebautes kennt die Suche nicht, Computer brechen hindurch. Ändern, wenn ganze Festungen üblich werden. */
 FN.wege = (() => {
   const { EDGE } = FN.werte;
-  const { H, wet, at, hitBox, inside } = FN.gelaende;
+  const { H, wet, at, hitBox, inside, imHaus } = FN.gelaende;
   const { gebaut } = FN.bauen;
   const { lebt } = FN.leute;
 
@@ -31,7 +32,7 @@ FN.wege = (() => {
     const x = mitte(i % N), y = mitte(Math.floor(i / N)), B = FN.g.I.burg;
     let k = wet(x, y) ? NETZ.nass : 1;
     for (const o of at(x, y)) {
-      if (gebaut(o) || !hitBox(o, x, y, NETZ.feld / 2)) continue;
+      if (gebaut(o) || o.haus || !hitBox(o, x, y, NETZ.feld / 2)) continue;
       if (o.t === 'tree' || o.t === 'rock') k += NETZ.baum;
       else k = Math.max(k, hitBox(o, x, y, 0) ? NETZ.hart : NETZ.eng);
     }
@@ -74,6 +75,8 @@ FN.wege = (() => {
     return Math.max(u, v) + 0.414 * Math.min(u, v);
   };
 
+  /* Durch die Tür des Hauses o: [davor, dahinter], je mit dem Abstand, in dem sie als erreicht gelten */
+  const schwelle = ({ tuer: { x, y, u, v } }) => [[x + u * 34, y + v * 34, 15], [x - u * 32, y - v * 32, 13]];
   /* Sucht e einen Weg nach (x, y). Er steht später in e.b.pfad, bis dahin bleibt der alte */
   function suche(e, x, y) {
     const L = lage(), neu = !e.b.frag;
@@ -84,8 +87,16 @@ FN.wege = (() => {
     const e = L.wartet.shift(), { x, y } = e.b.frag;
     e.b.frag = null;
     if (!lebt(e)) return;
-    const i = feld(e.y) * N + feld(e.x);
-    L.jetzt = { e, x, y, ziel: feld(y) * N + feld(x), h: [] };
+    const A = imHaus(e.x, e.y), Z = imHaus(x, y), zu = { x, y, haus: Z }, vor = [], nach = [];
+    if (A === Z && A) {
+      e.b.pfad = [[x, y]];
+      e.b.pfadZu = zu;
+      return;
+    }
+    if (A) vor.push(...schwelle(A).reverse());
+    if (Z) nach.push(...schwelle(Z), [x, y]);
+    const [ax, ay] = A ? vor[1] : [e.x, e.y], [zx, zy] = Z ? nach[0] : [x, y], i = feld(ay) * N + feld(ax);
+    L.jetzt = { e, x: zx, y: zy, zu, vor, nach, ziel: feld(zy) * N + feld(zx), h: [] };
     L.nr++;
     L.lauf[i] = L.nr;
     L.weit[i] = 0;
@@ -102,8 +113,10 @@ FN.wege = (() => {
     }
     const i = raus(J.h);
     if (i === J.ziel) {
-      J.e.b.pfad = glatt(L, J);
-      J.e.b.pfadZu = { x: J.x, y: J.y };
+      const p = glatt(L, J);
+      if (J.nach.length) p.pop();
+      J.e.b.pfad = [...J.vor, ...p, ...J.nach];
+      J.e.b.pfadZu = J.zu;
       L.jetzt = null;
       return;
     }

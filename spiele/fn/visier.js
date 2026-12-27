@@ -3,6 +3,7 @@
    und 3D. Nur im Browser. */
 FN.visier = (() => {
   const { WP, HEIL, STUFE } = FN.werte;
+  const { freund } = FN.leute;
   const { schrift } = FN.karte;
 
   /* Trefferzeichen: Farbe, Größe, Sekunden. Ein stärkeres verdrängt ein schwächeres, nie umgekehrt. Jedes hat auch eine
@@ -64,6 +65,84 @@ FN.visier = (() => {
     c.arc(x, y, 20, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(1 - p.rel / (HEIL[W.k]?.zeit || WP[W.k].rel), 0, 1));
     c.stroke();
   }
+  /* Hier bleibt der Schuss hängen, obwohl das Fadenkreuz weiter zeigt: ein Kreuz im Kreis */
+  function gesperrt(c, x, y) {
+    linien(c, '#ff4d6d', 3, [[x - 5, y - 5, x + 5, y + 5], [x + 5, y - 5, x - 5, y + 5]]);
+    c.strokeStyle = '#ff4d6d';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(x, y, 11, 0, TAU);
+    c.stroke();
+  }
+  /* Woher der Schaden kam: Bögen um (x, y) im Abstand r, sie verblassen. blick: Winkel der Karte, der im Bild nach oben
+     zeigt. g.wehe füllt effekte.js mit Treffern [Schütze, Zeit] */
+  const WEHE = 1.4; // Sekunden
+  function wehe(c, x, y, r, blick) {
+    const { g, t } = FN;
+    for (const { by, t: von } of g.wehe || []) {
+      const u = 1 - (t - von) / WEHE;
+      if (u <= 0) continue;
+      const a = Math.atan2(by.y - g.p.y, by.x - g.p.x) - blick - Math.PI / 2, k = [Math.cos(a), Math.sin(a)];
+      c.globalAlpha = Math.min(1, u * 1.6);
+      for (const [f, b] of [['#0b1636cc', 11], ['#ff4d6d', 6]]) {
+        c.strokeStyle = f;
+        c.lineWidth = b;
+        c.beginPath();
+        c.arc(x, y, r, a - 0.3, a + 0.3);
+        c.stroke();
+      }
+      linien(c, '#ff4d6d', 4, [-1, 1].map(s => [
+        x + k[0] * (r + 5) - k[1] * 9 * s, y + k[1] * (r + 5) + k[0] * 9 * s, x + k[0] * (r + 15), y + k[1] * (r + 15),
+      ]));
+    }
+    c.globalAlpha = 1;
+  }
+  /* Kompass oben in der Mitte. blick: Winkel der Karte, in den man schaut. Dazu Mitspieler (grün) und die Mitte des
+     nächsten Kreises (lila Punkt) */
+  const HIMMEL = [['O', 0], ['S', TAU / 4], ['W', TAU / 2], ['N', -TAU / 4]];
+  function kompass(c, blick) {
+    const { g } = FN, { p } = g, x = ST.w / 2, y = ST.w < 620 ? 62 : 66, B = Math.min(300, ST.w * 0.34) / 2, H = 24, weit = 1.75,
+      ort = a => x + (a / weit) * B, da = a => ((((a - blick) % TAU) + TAU * 1.5) % TAU) - Math.PI;
+    c.save();
+    c.beginPath();
+    c.moveTo(x - B + 5, y);
+    c.lineTo(x + B, y);
+    c.lineTo(x + B - 5, y + H);
+    c.lineTo(x - B, y + H);
+    c.clip();
+    c.fillStyle = '#0a1d57b8';
+    c.fillRect(x - B, y, B * 2, H);
+    c.fillStyle = '#ffffff80';
+    for (let i = 0; i < 24; i++) {
+      const a = da((i * TAU) / 24);
+      if (Math.abs(a) < weit && i % 6) c.fillRect(ort(a) - 1, y + (i % 3 ? 15 : 10), 2, H);
+    }
+    c.textAlign = 'center';
+    for (const [n, w] of HIMMEL) if (Math.abs(da(w)) < weit) schrift(c, n, ort(da(w)), y + 19, 18, n === 'N' ? '#ffe500' : '#fff', 3);
+    if (g.tg > 1)
+      for (const m of g.men) {
+        if (m === p || m.dead || m.wait || !freund(m, p)) continue;
+        c.fillStyle = m.down ? '#ff4d8d' : '#7dffc0';
+        c.fillRect(ort(clamp(da(Math.atan2(m.y - p.y, m.x - p.x)), -weit, weit)) - 3.5, y, 7, 7);
+      }
+    c.restore();
+    c.fillStyle = '#ffe500';
+    c.beginPath();
+    c.moveTo(x - 6, y + H + 6);
+    c.lineTo(x + 6, y + H + 6);
+    c.lineTo(x, y + H - 2);
+    c.fill();
+    const s = g.st;
+    if (s.nr == null) return;
+    // der nächste Kreis als Ring auf der oberen Kante, damit er keinen Buchstaben verdeckt
+    c.lineWidth = 2.5;
+    c.fillStyle = '#7a1fd1';
+    c.strokeStyle = '#fff';
+    c.beginPath();
+    c.arc(ort(clamp(da(Math.atan2(s.ny - p.y, s.nx - p.x)), -weit, weit)), y, 5, 0, TAU);
+    c.fill();
+    c.stroke();
+  }
   /* Zielfernrohr der Waffe K. brenn: Bildpunkte je Einheit Winkel. Die Striche unter der Mitte zeigen, wie weit die
      Kugel nach 200, 400, 600 und 800 Einheiten gesunken ist */
   function fernrohr(c, K, brenn) {
@@ -89,5 +168,5 @@ FN.visier = (() => {
     }
     c.textAlign = 'center';
   }
-  return { treffer, zeichen, visier, fernrohr };
+  return { treffer, zeichen, visier, gesperrt, wehe, kompass, fernrohr };
 })();
