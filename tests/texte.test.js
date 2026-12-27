@@ -153,6 +153,8 @@ test('Zahlen, Daten und Namen werden richtig übertragen', () => {
       'Stand: 20. Dezember 2026, Quelle: fortnite.gg': 'As of December 20, 2026, source: fortnite.gg',
       'Schwer · 12 von 1.000': 'Hard · 12 of 1,000',
       'Sturmgewehr (Gold) nehmen': 'Take Assault Rifle (Gold)',
+      'Sturmgewehr (Gold) nehmen [E]': 'Take Assault Rifle (Gold) [E]',
+      'Aufhelfen [E halten]': 'Revive [hold E]',
       constructor: 'constructor',
     };
   for (const [de, en] of Object.entries(soll)) assert.equal(t(de), en);
