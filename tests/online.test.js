@@ -170,6 +170,18 @@ beide('Beim Aufheben zählt der Schuss von unterwegs, danach haben beide dieselb
   pruefe(t);
 });
 
+test('Online: Wer unter einer niedrigen Platte hüpft, landet nicht obendrauf (3D)', () => {
+  const t = gelandet(true), { s, e, leitung, seiten } = t, { teil, setze } = s.js('FN').bauen, z = s.js('FN').hoehe.boden(e.x, e.y, e.z);
+  setze(teil('boden', e.x, e.y, z + 0.35, 0));
+  leitung.letzte[0].zurueck = null;
+  for (const hoch of [0, 0.06, 0.12, 0.12, 0.06, 0]) {
+    seiten[0].js('Netz').sag(['p', Math.round(e.x), Math.round(e.y), Math.round((z + hoch) * 100), 0, 0, 0]);
+    leitung.weiter(100);
+    assert.ok(Math.abs(e.z - z - hoch) < 0.02, `bei ${hoch}: ${(e.z - z).toFixed(2)}`);
+  }
+  assert.equal(leitung.letzte[0].zurueck, null, 'keine Korrektur');
+});
+
 beide('Schüsse: jede echte Streuung zählt, jede erfundene nicht', t => {
   const { s, e, sag, seiten, leitung } = t, { WK, WP, STREU: Z } = s.js('FN').werte;
   const zaehlt = (k, q) => {

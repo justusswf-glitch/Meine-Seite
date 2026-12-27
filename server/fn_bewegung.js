@@ -274,7 +274,8 @@ SV.fn_bewegung = (() => {
       }
     } else {
       if (b > e.z + F3.KLETTER + 0.35) return nein(); // so hoch kommt man von hier aus nicht
-      if (h < b - 0.3) {
+      // STEP und die Rundung: Was noch höher liegt, ist eine Platte über ihr
+      if (h < b - F3.STEP - 0.02) {
         h = b;
         // eine Platte, die eben erst unter ihr entstand, kennt der Browser vielleicht noch nicht
         neu = !at(x, y).some(o => o.ab > T - JUNG && drauf(o, x, y));
