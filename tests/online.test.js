@@ -176,6 +176,23 @@ beide('Beim Aufheben zählt der Schuss von unterwegs, danach haben beide dieselb
   pruefe(t);
 });
 
+beide('Hebt man Heilung auf und verbraucht gerade die letzte, haben beide dieselbe Waffe in der Hand', t => {
+  const { s, g, e, seiten, leitung } = t, F = seiten[0].js('FN'), p = F.g.p, w = () => ({ k: 'verband', r: 0, m: 1 });
+  leitung.weiter(400);
+  Object.assign(e, { w: [{ k: 'sturm', r: 1, m: 9 }, w(), null, null, null], i: 1, iv: 1, wahl: null });
+  Object.assign(p, { w: [{ k: 'sturm', r: 1, m: 9 }, w(), null, null, null], i: 1, dead: false, down: false });
+  g.I.items.push({ id: 1e6, x: e.x, y: e.y, z: 0, k: 'w', w: w() });
+  s.weiter(100); // der Server hebt auf, der Browser weiß es noch nicht
+  assert.equal(e.w[1].m, 2);
+  F.schuss.geladen(p); // und ist mit seinem letzten Verband fertig
+  assert.equal(p.i, 0, 'der Browser nimmt die Waffe');
+  leitung.weiter(100);
+  leitung.weiter(100);
+  assert.equal(p.w[1].k, 'verband', 'der neue ist angekommen');
+  assert.equal(e.i, p.i, 'der Server kennt die Waffe');
+  pruefe(t);
+});
+
 test('Online: Wer auf einem Eck aus drei Wänden landet, kommt wieder heraus (2D)', () => {
   const t = gelandet(false), { s, g, e, leitung, seiten } = t, { teil, setze } = s.js('FN').bauen, q = seiten[0];
   const p = q.js('FN').g.p, { post } = s.TEST, push = post.push.bind(post), { x, y, z } = e;
