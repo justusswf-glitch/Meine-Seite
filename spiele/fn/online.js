@@ -195,6 +195,8 @@ FN.online = (() => {
       // eine andere Waffe in der Hand: auch hier dauert das seinen Augenblick, wie auf dem Server
       if (j !== p.i || neu[j] !== alt) wechsle(p, j, neu[j]);
       p.w = neu;
+      // hat man gleichzeitig selbst gewechselt, hätten Browser und Server sonst verschiedene Waffen in der Hand
+      if (i >= 0) Netz.sag(['i', j]);
       if (rel != null) p.rel = rel / 100;
       bar();
     },

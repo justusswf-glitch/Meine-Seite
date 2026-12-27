@@ -127,6 +127,49 @@ beide('Wer die Waffe wechselt, fliegt nicht raus', t => {
   pruefe(t);
 });
 
+beide('Beim Aufheben zählt der Schuss von unterwegs, danach haben beide dieselbe Waffe in der Hand', t => {
+  const { s, g, e, sag, seiten, leitung } = t, { WK } = s.js('FN').werte, F = seiten[0].js('FN'), p = F.g.p;
+  const lege = (k, r) => {
+    g.I.items.push({ id: 1e6 + r, x: e.x, y: e.y, z: 0, k: 'w', w: { k, r, m: s.js('FN').werte.WP[k].mag } });
+    s.weiter(100); // der Server hebt auf, der Browser weiß es noch nicht
+  };
+  const schiesst = k => {
+    const w = e.w[e.i], vor = w.m;
+    e.cd = Math.min(e.cd, 0.05); // so viel zu früh ist erlaubt
+    sag('f', e.x, e.y, 0, WK.indexOf(k), 60, 0);
+    return w.m === vor - 1;
+  };
+  for (const i of [2, 3, 4]) e.w[i] = { k: 'pistole', r: 5, m: 12 }; // kein Platz mehr frei
+  seiten[0].js('Netz').sag(['i', 1]);
+  leitung.weiter(400);
+  p.w = e.w.map(w => w && { ...w });
+  p.i = 1;
+  // dieselbe Waffe, nur besser: die Abklingzeit des letzten Schusses wird nicht länger
+  e.cd = 0.05;
+  lege('sturm', 3);
+  assert.equal(e.w[1].r, 3);
+  assert.ok(e.cd <= 0.05, 'kein Wechsel von allein');
+  assert.ok(schiesst('sturm'), 'der Schuss zählt');
+  // etwas Goldenes will in die Hand, gleichzeitig wechselt Anna selbst
+  e.w[4] = null;
+  lege('fern', 5);
+  assert.equal(e.i, 1, 'der Server wartet auf den Browser');
+  F.schuss.wechsle(p, 0);
+  seiten[0].js('Netz').sag(['i', 0]);
+  leitung.weiter(100);
+  leitung.weiter(100);
+  assert.equal(p.w[p.i].k, 'fern', 'der Browser nimmt sie');
+  assert.equal(e.i, p.i, 'und der Server weiß es');
+  // geschummelt: gleich nach dem Wechsel, oder mit der Waffe von vorher
+  const m = e.w.map(w => w && w.m);
+  e.cd = 0.2;
+  sag('f', e.x, e.y, 0, WK.indexOf('fern'), 0, 0);
+  e.cd = 0;
+  sag('f', e.x, e.y, 0, WK.indexOf('sturm'), 60, 0);
+  assert.deepEqual(e.w.map(w => w && w.m), m, 'beides zählt nicht');
+  pruefe(t);
+});
+
 beide('Schüsse: jede echte Streuung zählt, jede erfundene nicht', t => {
   const { s, e, sag, seiten, leitung } = t, { WK, WP, STREU: Z } = s.js('FN').werte;
   const zaehlt = (k, q) => {

@@ -326,6 +326,7 @@ beide('Sprint und Waffenwechsel brechen das Nachladen ab', t => {
   F.lade(a);
   assert.ok(a.rel > 0);
   F.gang(a, 1, 0, true, false, 1 / 30);
+  F.griff(a, 1 / 30);
   assert.deepEqual([a.hal, a.rel], [1, 0], 'im Sprint');
   F.lade(a);
   assert.equal(a.rel, 0, 'im Sprint geht es auch nicht los');
@@ -808,6 +809,22 @@ for (const d3 of [false, true])
     assert.ok(offen > haus.length * 0.9, `durch die Tür: ${offen} von ${haus.length}`);
     assert.ok(zu > haus.length * 0.9, `durch die Wand: ${zu} von ${haus.length}`);
   });
+
+beide('Nachladen bricht erst ab, wenn der Sprint auch gemeldet wird', ({ F, FN, a, stelle, eben }) => {
+  const p = eben(), lauf = () => (F.takt(a, 1 / 60), F.gang(a, 1, 0, true, false, 1 / 60));
+  stelle(a, p.x, p.y, { w: [{ k: 'sturm', r: 1, m: 5 }, null, null, null, null], i: 0, puste: 5 });
+  FN.schuss.lade(a);
+  a.kl = { x: p.x + 20, y: p.y }; // zieht sich hoch und hält die Sprinttaste: gemeldet wird das Hochziehen
+  lauf();
+  lauf();
+  assert.equal(F.haltung(a), 4);
+  assert.ok(a.rel > 0, 'lädt weiter, wie auf dem Server');
+  a.kl = null;
+  lauf();
+  lauf();
+  assert.equal(F.haltung(a), 1);
+  assert.equal(a.rel, 0, 'im Sprint nicht');
+});
 
 test('Wer im Haus baut und springt, wird nicht durch die Wand geschoben (3D)', () => {
   const { FN, g, b, haus } = mitHaeusern(true), { H, imHaus } = FN.gelaende, { teil, setze } = FN.bauen;

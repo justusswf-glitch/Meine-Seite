@@ -2,7 +2,7 @@
 /* „Letzte Insel“: Ablauf im Browser. Start und Ende, Kamera und Zielen in 2D, Knöpfe und Eingabe. Trägt das Spiel
    als GAMES.fn ein. Der gemeinsame Teil eines Schritts steht in schritt.js, für 3D legt sich 3d/start.js davor. */
 FN.spiel = (() => {
-  const { LV, modus, mitBau, COL, WP, BAU, ALLE, TEAM, GANG } = FN.werte;
+  const { LV, modus, mitBau, COL, WP, BAU, ALLE, TEAM, GANG, WECHSEL } = FN.werte;
   const { person, team, freund, fuehrer, auge } = FN.leute;
   const { gleiten, landen, takt, walk, gang, turn, weich, nach } = FN.bewegung;
   const { tausch } = FN.beute;
@@ -117,8 +117,10 @@ FN.spiel = (() => {
     if (!g || !g.offer) return;
     const p = g.p, o = g.offer;
     sfx.take(o.w.r);
-    if (g.on) Netz.sag(['e']);
-    else {
+    if (g.on) {
+      Netz.sag(['e']);
+      p.cd = Math.max(p.cd, WECHSEL); // die alte Waffe liegt gleich am Boden, ein Schuss damit zählte nicht mehr
+    } else {
       tausch(p, o);
       bar();
     }

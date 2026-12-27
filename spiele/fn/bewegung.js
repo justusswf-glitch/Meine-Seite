@@ -86,7 +86,6 @@ FN.bewegung = (() => {
     }
     if (eil && !ziel && !e.matt && vor > 0.5 && !heilt(e)) {
       e.hal = 1;
-      e.rel = 0; // im Sprint lädt man nicht nach
       if (!luft) e.duck = false;
     } else e.hal = e.duck ? 2 : 0;
     return [

@@ -2,7 +2,7 @@
 /* „Letzte Insel“: Beute. Waffen auslosen, Dinge aufheben und tauschen, Truhen öffnen, Holz hacken.
    Läuft auch auf dem Server. */
 FN.beute = (() => {
-  const { WP, HEIL, BAUEN } = FN.werte;
+  const { WP, HEIL, BAUEN, WECHSEL } = FN.werte;
   const { off, del } = FN.gelaende;
   const { melde } = FN.leute;
   const { gebaut, bruch } = FN.bauen;
@@ -72,8 +72,17 @@ FN.beute = (() => {
         }
         if (g.on) continue;
         const j = f >= 0 ? f : same;
-        if (j === p.i || !p.w[p.i] || o.w.r > 4) FN.schuss.wechsle(p, j, o.w);
+        const nimm = j === p.i || !p.w[p.i] || o.w.r > 4;
+        if (nimm && !p.wer) FN.schuss.wechsle(p, j, o.w);
         else p.w[j] = o.w;
+        if (nimm && p.wer) {
+          // Online wechselt der Browser und meldet es. Bis dahin gelten Schüsse mit der Waffe, die er noch hält
+          p.wahl = j;
+          if (j === p.i) {
+            p.rel = 0;
+            p.cd = Math.min(p.cd, WECHSEL);
+          }
+        }
       } else if (o.k === 'kr' && !p.b) p.crown = true;
       else if (o.k === 'wd' && p.wood < 200) p.wood = Math.min(200, p.wood + (o.big ? 100 : 30));
       else continue;

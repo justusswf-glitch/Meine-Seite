@@ -58,8 +58,10 @@ SV.fn_runde = (() => {
     const hp = v => Math.max(0, Math.ceil(v * 10) / 10),
       lebende = () => g.all.filter(e => !e.dead);
     const waffen = (e, rel) => {
-      const i = e.i !== e.iv ? e.i : -1;
+      // wahl: das soll der Browser in die Hand nehmen (pickup)
+      const i = e.wahl ?? (e.i !== e.iv ? e.i : -1);
       e.iv = e.i;
+      e.wahl = null;
       an(
         e,
         'waf',

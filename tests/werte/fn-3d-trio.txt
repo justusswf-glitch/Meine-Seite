@@ -2,16 +2,11 @@ Welt in 3D: bild 181d31fa
   0 s fly 48 übrig, ich 0/0 100+0 0 besiegt, Boss 644 | stand 5c0d3f06 klang 0/00000000 anzeige 927db63f bild 0eb7f381
  10 s run 48 übrig, ich -1326/-1634 89+0 0 besiegt, Boss 644 | stand f137c36d klang 112/a3eb942a anzeige fd11ae5e
  20 s run 48 übrig, ich -2158/-1256 89+0 0 besiegt, Boss 644 | stand 8c13db29 klang 1282/cdfbfd9f anzeige 495aa02a
- 30 s run 43 übrig, ich -2308/-962 89+0 0 besiegt, Boss 644 | stand ded3b9a6 klang 2739/cb1703e8 anzeige 841e8eba bild 7e1f73fb
+ 30 s run 43 übrig, ich -2308/-962 89+0 0 besiegt, Boss 644 | stand c991c6d4 klang 2739/cb1703e8 anzeige 841e8eba bild 7e1f73fb
  40 s run 40 übrig, ich -2314/-949 89+0 0 besiegt, Boss 644 | stand 8525f875 klang 4028/ce614675 anzeige 22d8e027
- 50 s run 36 übrig, ich -2263/-1046 89+0 0 besiegt, Boss 644 | stand cb0b7399 klang 5190/70db590c anzeige 80a9a560
- 60 s run 29 übrig, ich -2278/-1022 72+0 0 besiegt, Boss 644 | stand 8c92ea96 klang 6048/ac0c074d anzeige 452f2ff4 bild a659e2e2
- 70 s run 26 übrig, ich -2249/-1050 43+0 0 besiegt, Boss 644 | stand 017ef206 klang 6885/e4449672 anzeige 6e2aaaed
- 80 s run 25 übrig, ich -2377/-816 7+0 0 besiegt, Boss 644 | stand 072e4ed6 klang 7787/bc240e5a anzeige 48237ca4
- 90 s run 22 übrig, ich -2325/-930 37+0 0 besiegt, Boss 644 | stand 6b445978 klang 8648/5d7eae0a anzeige b2e94961 bild a1c25252
-100 s seh 21 übrig, ich -2241/-1030 0+0 0 besiegt, Boss 644 | stand ef78be22 klang 9327/89fda263 anzeige f56c63a4
-110 s seh 19 übrig, ich -2241/-1030 0+0 0 besiegt, Boss 644 | stand 691d5cfd klang 9965/b5128bb0 anzeige d651ba10
-120 s seh 16 übrig, ich -2241/-1030 0+0 0 besiegt, Boss 644 | stand cd3a5eee klang 10421/35588fa4 anzeige 9f6fcfc1 bild 12bc170e
-130 s seh 13 übrig, ich -2241/-1030 0+0 0 besiegt, Boss 644 | stand b3d749fa klang 10907/d65c2eb1 anzeige 9ec59303
-140 s seh 11 übrig, ich -2241/-1030 0+0 0 besiegt, Boss 644 | stand 8cfb878f klang 11155/837859b2 anzeige 08148c9b
-150 s seh 11 übrig, ich -2241/-1030 0+0 0 besiegt, Boss 644 | stand 130d801e klang 11407/e787428b anzeige 8d9dd675 bild 8908324e
+ 50 s run 34 übrig, ich -2263/-1046 89+0 0 besiegt, Boss 644 | stand 188edc5f klang 5204/6ee62bb0 anzeige 354f60ac
+ 60 s run 28 übrig, ich -2278/-1022 72+0 0 besiegt, Boss 644 | stand 100c5ef4 klang 5913/775d0096 anzeige fd3f08e7 bild bf39e6ce
+ 70 s run 27 übrig, ich -2249/-1050 43+0 0 besiegt, Boss 644 | stand 5d9a33fd klang 6810/02de7c3c anzeige bfda94d4
+ 80 s run 24 übrig, ich -2377/-816 7+0 0 besiegt, Boss 644 | stand 8ba2e327 klang 7735/c5c5a90b anzeige 6a6feb96
+ 90 s run 24 übrig, ich -2325/-930 37+0 0 besiegt, Boss 644 | stand 5ef80792 klang 8410/26465041 anzeige d6995740 bild 3f517d03
+ 98 s end 21 übrig, ich -2241/-1030 0+0 0 besiegt, Boss 644 | stand 98348459 klang 8951/7b129c2a anzeige abb13043

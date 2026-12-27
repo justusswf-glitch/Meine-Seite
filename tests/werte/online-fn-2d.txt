@@ -3,7 +3,8 @@
  20 s Server 7866a86c | run 44 übrig, ich -441/330 93+0 0 besiegt, Boss 644 5e3c6329 / run 44 übrig, ich -36/92 100+0 0 besiegt, Boss 644 da6a2078 | Nachrichten 2255/47b53825
  30 s Server 05d3c37a | run 39 übrig, ich -1029/11 73+0 0 besiegt, Boss 644 b013e083 / run 39 übrig, ich 10/-118 100+25 0 besiegt, Boss 644 9b9eb437 | Nachrichten 3367/bda93feb
  40 s Server f990b79e | run 36 übrig, ich -1079/224 80+0 0 besiegt, Boss 644 1a1aca42 / run 36 übrig, ich -144/523 80+0 0 besiegt, Boss 644 c7d59fdb | Nachrichten 4567/8d813a74
- 50 s Server 3239ed5c | run 32 übrig, ich -537/278 72+0 0 besiegt, Boss 644 b8609efb / run 32 übrig, ich 45/711 72+0 0 besiegt, Boss 644 894d9500 | Nachrichten 5744/72884f57
- 60 s Server 147429dc | run 30 übrig, ich -832/283 80+0 0 besiegt, Boss 644 cc21c2b0 / run 30 übrig, ich -151/242 72+0 0 besiegt, Boss 644 5bba0217 | Nachrichten 6884/9cee23b3
- 70 s Server ea5d192c | end 25 übrig, ich -752/229 0+0 0 besiegt, Boss 644 ec3d0470 / run 25 übrig, ich -151/375 50+25 0 besiegt, Boss 644 98680e14 | Nachrichten 7965/677fe2ad
- 75 s Server e7e8491f | seh 24 übrig, ich -752/229 0+0 0 besiegt, Boss 644 e884e990 / seh 24 übrig, ich -18/506 0+0 0 besiegt, Boss 644 5de8ffa2 | Nachrichten 8272/53bc71f0
+ 50 s Server 827a1956 | run 32 übrig, ich -537/278 72+0 0 besiegt, Boss 644 b8609efb / run 32 übrig, ich 45/711 72+0 0 besiegt, Boss 644 894d9500 | Nachrichten 5744/72884f57
+ 60 s Server 71392c33 | run 31 übrig, ich -832/283 70+0 0 besiegt, Boss 644 ceab1ac0 / run 31 übrig, ich -21/279 80+0 0 besiegt, Boss 644 e3f61598 | Nachrichten 6970/6f3c7f1b
+ 70 s Server 2f46ca83 | seh 25 übrig, ich -784/204 0+0 0 besiegt, Boss 644 8959f36c / run 25 übrig, ich -427/501 80+50 0 besiegt, Boss 644 26b79198 | Nachrichten 8035/78b58568
+ 80 s Server a4378e62 | seh 24 übrig, ich -784/204 0+0 0 besiegt, Boss 644 2923fa4b / run 24 übrig, ich -94/1015 18+0 0 besiegt, Boss 644 b3b8a6f9 | Nachrichten 8858/763da134
+ 82 s Server 0a554583 | seh 23 übrig, ich -784/204 0+0 0 besiegt, Boss 644 e9d416ec / seh 23 übrig, ich -167/1021 0+0 0 besiegt, Boss 644 42a05771 | Nachrichten 8985/a0a19e22

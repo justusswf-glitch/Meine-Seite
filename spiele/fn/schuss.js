@@ -5,7 +5,7 @@ FN.schuss = (() => {
   const { at, off } = FN.gelaende;
   const { melde, lebt, freund } = FN.leute;
   const { gebaut, flur, bruch } = FN.bauen;
-  const { voll, geduckt } = FN.bewegung;
+  const { voll, geduckt, haltung } = FN.bewegung;
 
   /* Freie Schusslinie in 2D von a nach b: Hindernisse und zu hohes Gelände dazwischen versperren sie, Bäume nicht */
   function sicht2(a, b) {
@@ -24,7 +24,7 @@ FN.schuss = (() => {
      sonst lüde sie sich im Dauerfeuer nebenbei */
   const lade = e => {
     const W = e.w[e.i], K = W && WP[W.k];
-    if (!K || e.rel > 0 || W.m >= K.mag || e.hal === 1 || e.down) return;
+    if (!K || e.rel > 0 || W.m >= K.mag || haltung(e) === 1 || e.down) return;
     e.rel = K.rel + (K.einzeln ? Math.max(0, e.cd) : 0);
     melde('laedt', e);
   };
@@ -66,6 +66,8 @@ FN.schuss = (() => {
     const W = e.w[e.i], her = e.her;
     e.cd -= dt;
     e.her += dt;
+    // Im Sprint lädt man nicht nach. Erst hier, denn diese Haltung kennt auch der Server
+    if (haltung(e) === 1) e.rel = 0;
     e.blu = Math.max(0, e.blu - Math.max(0, e.her - Math.max(her, PAUSE)) / STREU.zurueck);
     if (e.rel > 0) {
       if ((e.rel -= dt) <= 0) geladen(e);

@@ -25,6 +25,11 @@ SV.fn_bewegung = (() => {
     RMAX = 3,
     stelle = (p, e, h) => {
       const T = uhr();
+      if (h === 1) {
+        // im Sprint bricht das Nachladen ab, auch wenn die Ausdauer hier schon verbraucht ist
+        knapp(e);
+        e.rel = 0;
+      }
       // eine Sekunde Spielraum für Verzögerungen, danach erst wieder ab null
       if (e.puste <= -1) p.matt = true;
       else if (e.puste >= 0) p.matt = false;
@@ -36,11 +41,6 @@ SV.fn_bewegung = (() => {
       p.weg.nimm(0);
       p.weg.r = TEMPO[h] * (e.crown ? B.krone : 1) * 1.1;
       e.hal = h;
-      if (h === 1) {
-        // im Sprint bricht das Nachladen ab
-        knapp(e);
-        e.rel = 0;
-      }
     };
   /* Neue Stelle annehmen, wenn sie zu Fuß oder am Schirm erreichbar ist und nicht in einer Wand liegt */
   const gehe = (p, e, x, y, a) => {
