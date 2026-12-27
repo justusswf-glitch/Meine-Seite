@@ -50,7 +50,7 @@ FN.beute = (() => {
     melde('it', o);
     return false;
   }
-  /* Sachen am Boden einsammeln. Zurück kommt die Waffe, gegen die man tauschen könnte. Online sucht der Browser nur
+  /* Sachen am Boden einsammeln, die Krone nur Menschen. Zurück kommt die Waffe, gegen die man tauschen könnte. Online sucht der Browser nur
      danach. */
   function pickup(p) {
     const { g } = FN;
@@ -74,7 +74,7 @@ FN.beute = (() => {
         const j = f >= 0 ? f : same;
         if (j === p.i || !p.w[p.i] || o.w.r > 4) FN.schuss.wechsle(p, j, o.w);
         else p.w[j] = o.w;
-      } else if (o.k === 'kr') p.crown = true;
+      } else if (o.k === 'kr' && !p.b) p.crown = true;
       else if (o.k === 'wd' && p.wood < 200) p.wood = Math.min(200, p.wood + (o.big ? 100 : 30));
       else continue;
       o.gone = weg = true;
@@ -106,6 +106,7 @@ FN.beute = (() => {
     for (const o of fund) drop(c, o, c.king ? rnd(44, 74) : 34, liegt(c));
   }
   /* Wer kurz vor einer Truhe stehen bleibt, öffnet sie */
+  const OEFFNEN = 0.55; // Sekunden vor einer Truhe
   function truhen(ps, dt) {
     const { g } = FN;
     for (const c of g.I.chests) {
@@ -114,7 +115,7 @@ FN.beute = (() => {
       if (!p) {
         if (c.p > 0) c.p = Math.max(0, c.p - dt);
       } else if (c.lock) melde('zu', p, dt);
-      else if (c.p < 1 && (c.p += dt / 0.55) >= 1) {
+      else if (c.p < 1 && (c.p += dt / OEFFNEN) >= 1) {
         p.truhen = (p.truhen || 0) + 1;
         if (g.on) c.p = 1;
         else oeffnen(c);
@@ -141,5 +142,5 @@ FN.beute = (() => {
     del(FN.g.I, b);
     melde('fa', b);
   }
-  return { give, loot, heil, holz, kram, drop, liegt, pickup, tausch, oeffnen, truhen, hart, hacken, faellt };
+  return { give, loot, heil, holz, kram, drop, liegt, greifbar, pickup, tausch, oeffnen, OEFFNEN, truhen, hart, hacken, faellt };
 })();

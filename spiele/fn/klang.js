@@ -203,10 +203,20 @@ FN.klang = (() => {
       for (const i of [0, 0.17, 0.34])
         tn(260 - i * 160, 190 - i * 140, 0.13, 'square', 0.035, { ...o, wait: 1.05 + i });
     },
-    charge(e, d) {
+    /* Der König holt aus. Jeder Angriff klingt anders */
+    charge(e, d, art) {
       const o = { at: e, r: 1300 };
-      tn(180, 950, d, 'sawtooth', 0.06, o);
-      tn(90, 470, d, 'square', 0.045, o);
+      if (art === 'salve') for (const i of [0, 1, 2]) tn(520 + i * 180, 500 + i * 180, 0.07, 'square', 0.05, { ...o, wait: (i * d) / 3 });
+      else if (art === 'stampf') {
+        tn(46, 150, d, 'sawtooth', 0.12, o);
+        ns(d, 0.1, 160, { ...o, to: 700 });
+      } else if (art === 'blitz') {
+        tn(700, 2300, d, 'triangle', 0.05, o);
+        ns(d, 0.06, 2500, { ...o, ft: 'highpass', to: 7000 });
+      } else {
+        tn(180, 950, d, 'sawtooth', 0.06, o);
+        tn(90, 470, d, 'square', 0.045, o);
+      }
     },
     boom(o, k = 1) {
       const q = { at: o, r: 1400 };

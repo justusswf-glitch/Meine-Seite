@@ -53,7 +53,7 @@ Pfade stehen hier immer vollständig, `tests/wegweiser.test.js` prüft, dass es 
 
 | Ich will … ändern | Datei |
 |---|---|
-| eine Waffe | `WP` in `spiele/fn/werte.js`, Bild in `spiele/fn/2d/figuren.js` und `spiele/fn/3d/modelle.js`, Klang in `spiele/fn/klang.js` |
+| eine Waffe | `WP` in `spiele/fn/werte.js`, wie Computer sie nutzen `KAMPF` in `spiele/fn/ki.js`, Bild in `spiele/fn/2d/figuren.js` und `spiele/fn/3d/modelle.js`, Klang in `spiele/fn/klang.js` |
 | Streuung, Schaden nach Entfernung, Nachladen, Waffenwechsel | `STREU` und `WP` in `spiele/fn/werte.js`, gerechnet wird in `spiele/fn/schuss.js`. `grenzen` sagt dem Server, wie weit ein Schuss abweichen darf |
 | Bauteile, Holzpreis, Leben, Raster | `BAU`, `BAUEN`, `FELD` und `STOCK` in `spiele/fn/werte.js`, die Regeln in `spiele/fn/bauen.js`, Tasten und Vorschau `baue` in `spiele/fn/schritt.js`, Bild in `spiele/fn/2d/bauten.js` und `spiele/fn/3d/modelle.js` |
 | Heilung, Plätze, Zusatzschild ohne Bauen | `HEIL`, `PLAETZE` und `ZUSATZ` in `spiele/fn/werte.js`, gerechnet wird in `spiele/fn/schuss.js` und `spiele/fn/bewegung.js` (`takt`) |
@@ -67,7 +67,8 @@ Pfade stehen hier immer vollständig, `tests/wegweiser.test.js` prüft, dass es 
 | Boden, Seen, Flüsse | `spiele/fn/2d/boden.js`, malt auch den Boden in 3D |
 | Beute und Truhen | `spiele/fn/beute.js` |
 | Sturm und Ablauf | `STORM` in `spiele/fn/werte.js`, `spiele/fn/runde.js` |
-| Computer-Mitspieler, RxttenKoenig | `spiele/fn/ki.js`, `spiele/fn/boss.js` |
+| Computer-Mitspieler | Schwierigkeit `LV` in `spiele/fn/werte.js`. In `spiele/fn/ki.js`: Wesen `WESEN`, Sehen und Hören `SINNE`, Abstand und Salven `KAMPF`, Zielen `ARM`, was sie tun `plane` (Entscheidung) und `TUN` (Ausführung). Wege in `spiele/fn/wege.js` |
+| RxttenKoenig | `spiele/fn/boss.js`, Licht und Haltung vor einem Angriff `DROHT` in `spiele/fn/effekte.js`, Ton `charge` in `spiele/fn/klang.js` |
 | Leisten, Ansagen, Karte | `spiele/fn/anzeige.js`, `spiele/fn/karte.js` |
 | Licht, Schatten, Wasser in 3D | `spiele/fn/3d/shader.js`, `spiele/fn/3d/grafik.js`, Tageszeit in `spiele/fn/3d/welt.js` |
 | FPS-Anzeige und Grafikstufe „Auto“ | `spiele/fn/3d/tempo.js` |
@@ -121,7 +122,7 @@ Von Justus so entschieden.
 - **Schriften:** nur freie, nie die Originale aus den Spielen. Sie kommen von Google Fonts und jsDelivr. Minecraft behält Jersey, Monocraft war fehlerhaft und wurde zurückgenommen.
 - **Technik:** Auch 3D ist selbst geschrieben (WebGL2). C++/WebAssembly und three.js wurden geprüft und verworfen. Einzige Ausnahme von „keine Bilddateien“ sind die zwei Skins von Justus, sie stehen als Text in `SKINS` in `spiele/mc/figuren.js`.
 - **Battlefront:** Wellen im Koop sind schwerer als allein, Bosse sollen fordern. Der Tages-Einsatz ist für alle gleich, also nur der eigene Zufall mit fester Saat, `Math.random` höchstens für Optik. Ein verpasster Tag beendet die Serie, Frist ist 0 Uhr deutscher Zeit.
-- **Letzte Insel:** Mechanik und Spielgefühl so nah wie möglich am Vorbild, Aussehen und Inhalte eigenständig: nichts aus Fortnite übernehmen oder nachbauen. Waffen und Regeln gelten in 2D und 3D gleich, Zeiten hängen an `dt` und fühlen sich bei 30, 60 und 144 Bildern gleich an. In 2D bewegt sich der Mauszeiger nie von selbst. Beide haben eigene Online-Räume, dazu je einen für „Mit Bauen“ und „Ohne Bauen“, aber dieselbe Bestenliste und dieselben Erfolge. Wer zu dritt Squad spielt, trifft trotzdem auf volle Squads. Bäume sparsam setzen, sie stören im Kampf. Jedes neue Ding auf der Insel braucht auch ein 3D-Modell. In 3D sind Licht und die FPS-Anzeige Justus besonders wichtig.
+- **Letzte Insel:** Mechanik und Spielgefühl so nah wie möglich am Vorbild, Aussehen und Inhalte eigenständig: nichts aus Fortnite übernehmen oder nachbauen. Waffen und Regeln gelten in 2D und 3D gleich, Zeiten hängen an `dt` und fühlen sich bei 30, 60 und 144 Bildern gleich an. In 2D bewegt sich der Mauszeiger nie von selbst. Beide haben eigene Online-Räume, dazu je einen für „Mit Bauen“ und „Ohne Bauen“, aber dieselbe Bestenliste und dieselben Erfolge. Wer zu dritt Squad spielt, trifft trotzdem auf volle Squads. Bäume sparsam setzen, sie stören im Kampf. Jedes neue Ding auf der Insel braucht auch ein 3D-Modell. In 3D sind Licht und die FPS-Anzeige Justus besonders wichtig. Computer spielen nach denselben Regeln wie Menschen: keine Waffen aus dem Nichts, kein Wissen durch Wände, derselbe Rückstoß und dieselbe Streuung, und nie greifen zu viele denselben Menschen an (2, auf Knallhart 3).
 - **Minecraft:** Es orientiert sich am Original. Umgebungsgeräusche laufen nur in der passenden Landschaft, Brandung nur am offenen Meer. Jedes Tier und Monster hat eine eigene Stimme, jeder Klang gehört zu genau einem Lautstärkeregler. Kein Starthaus und kein „Zuhause“ mehr, stattdessen X und Y. Fortschritte zählen je Welt. Auf Deutsch heißt das Spiel „Meine Kraft“, auf Englisch „Minecraft“, der Titel des Tabs bleibt.
 - **Original-Dateien:** Mojang erlaubt nicht, Texturen, Klänge oder Schriften aus Minecraft weiterzugeben. Sie kommen nur vom Rechner des Spielers und bleiben in seinem Browser (IndexedDB). Nichts davon, auch kein Texturpaket, gehört ins Repository, auf den Server, in Tests oder zu anderen Spielern. Unser eigenes Paket heißt „Tiefbau-Texturen“, nie mit „Minecraft“ im Namen, und enthält nur selbst Gemaltes, das prüft ein Test in `tests/mcregeln.test.js`.
 - **Online:** Pause oder ein Tab-Wechsel hält das Spiel nicht an, der Server läuft weiter.

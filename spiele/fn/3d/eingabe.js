@@ -189,7 +189,7 @@ FN.eingabe = (() => {
   const dreh = (dx, dy) => {
     K.yaw = (((K.yaw + dx) % TAU) + TAU) % TAU;
     K.pt = clamp(K.pt - dy, -1.25, 1.05);
-    gegen(-dy, dx);
+    gegen(FN.g.p, -dy, dx);
   };
   G.up = function (x, y, e) {
     if (!aktiv()) return O.up.call(G, x, y, e);

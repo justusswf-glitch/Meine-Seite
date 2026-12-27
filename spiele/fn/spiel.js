@@ -166,7 +166,7 @@ FN.spiel = (() => {
       if (!bewegt(p, b, ox, oy, dt)) return;
       const a = (ST.touch || !mouse.on) && !(aimT && aimT.man != null) ? auto() : null;
       // Der Schusswinkel wandert neben die Maus oder den Daumen. Die Zielhilfe zieht ihn von selbst zurück
-      const seit = rueck(p.her, dt)[1], winkel = (lage().winkel += seit);
+      const seit = rueck(p, dt)[1], winkel = (lage(p).winkel += seit);
       if (eil && p.mv && p.hal !== 3) p.a = turn(p.a, Math.atan2(m.y, m.x), dt * 14);
       else if (aimT && aimT.man != null) p.a = aimT.man + winkel;
       else if (a) p.a = turn(p.a + seit, Math.atan2(a.y - p.y, a.x - p.x), dt * 14);

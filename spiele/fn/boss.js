@@ -4,12 +4,12 @@
 FN.boss = (() => {
   const { WP } = FN.werte;
   const { H, off } = FN.gelaende;
-  const { person, kopf, melde, hurt } = FN.leute;
+  const { person, melde, hurt } = FN.leute;
   const { turn } = FN.bewegung;
   const { gebaut, bruch } = FN.bauen;
   const { give, heil, holz, drop } = FN.beute;
   const { shoot } = FN.schuss;
-  const { zielen } = FN.ki;
+  const { zielen, kopf } = FN.ki;
 
   function wache(x, y) {
     const e = person('Wache', ['#7340e6', '#4a21a8', '#ffd21f'], {
@@ -24,7 +24,7 @@ FN.boss = (() => {
     return person('RxttenKoenig', ['#3a2a86', '#1c1150', '#ffd21f'], {
       boss: true, npc: true, x: B.x, y: B.y, z: H(B.x, B.y), a: B.a, hp, hpM: hp, sh: 100, shM: 100,
       w: [give('koenig', 5)],
-      q: { on: false, ph: 1, tg: null, tk: 0, wut: 0, act: null, at: 0, cd: 1, sc: 0, bc: 2, rc: 3, weg: 0, side: 1 },
+      q: { on: false, ph: 1, tg: null, tk: 0, wut: 0, act: null, at: 0, vor: 0, cd: 1, sc: 0, bc: 2, rc: 3, weg: 0, side: 1 },
     });
   }
   function hofstaat(hp) {
@@ -102,10 +102,10 @@ FN.boss = (() => {
     zielen(e, tg, WP.koenig.v, Math.sin(FN.t * 2.3) * (0.055 + g.lv.err * 0.5), wild ? 6 : 4.5, dt);
     if (q.act === 'salve') {
       q.at -= dt;
-      if (see) shoot(e);
+      if ((q.vor -= dt) <= 0 && see) shoot(e);
       if (q.at <= 0) {
         q.act = null;
-        q.cd = rnd(0.6, 1) * (wild ? 0.7 : 1);
+        q.cd = rnd(0.3, 0.7) * (wild ? 0.7 : 1);
       }
     } else if (q.act === 'stampf') {
       if ((q.at -= dt) <= 0) {
@@ -145,14 +145,16 @@ FN.boss = (() => {
         );
       } else if (see && d < WP.koenig.rng) {
         q.act = 'salve';
-        q.at = rnd(0.45, 0.7) * (wild ? 1.25 : 1);
+        q.vor = 0.35;
+        q.at = q.vor + rnd(0.45, 0.7) * (wild ? 1.25 : 1);
+        drohe(e, q.vor, [], 'salve');
       } else q.cd = 0.2;
     }
   }
-  /* Angekündigter Angriff: Kreise am Boden, ohne Kreise ist es der Kugelring */
-  function drohe(e, d, zs) {
+  /* Angekündigter Angriff in d Sekunden: Kreise am Boden, ohne Kreise ist es der Kugelring oder eine Salve */
+  function drohe(e, d, zs, art = zs.length ? zs[0].k : 'ring') {
     FN.g.zone.push(...zs);
-    melde('zo', e, d, zs);
+    melde('zo', e, d, zs, art);
   }
   function kranz(e, a0) {
     const { g } = FN;

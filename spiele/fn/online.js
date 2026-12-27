@@ -280,11 +280,12 @@ FN.online = (() => {
     kranz(a) {
       kranz(FN.g.boss, a / 1000);
     },
-    zo(d, zs) {
+    zo(d, zs, salve) {
       drohe(
         FN.g.boss,
         d / 100,
-        zs.map(([b, x, y, r, l]) => ({ k: b ? 'blitz' : 'stampf', x, y, r, l: l / 100, m: l / 100 }))
+        zs.map(([b, x, y, r, l]) => ({ k: b ? 'blitz' : 'stampf', x, y, r, l: l / 100, m: l / 100 })),
+        salve ? 'salve' : undefined
       );
     },
     stoss(x, y) {

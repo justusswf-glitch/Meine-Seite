@@ -31,6 +31,7 @@ SV.fn_runde = (() => {
     const { g } = FN;
     g.mode = 'run';
     g.tg = M;
+    g.d3 = d3 ? 1 : 0;
     g.fly.t = -1.5;
     g.st.wait += 5;
     const nach = new Map(), fuell = [];
@@ -172,8 +173,11 @@ SV.fn_runde = (() => {
       kranz(e, a) {
         nah(e, 1600, ['kranz', W(a)]);
       },
-      zo(e, d, zs) {
-        nah(e, 1600, ['zo', G(d * 100), zs.map(z => [z.k === 'blitz' ? 1 : 0, G(z.x), G(z.y), z.r, G(z.l * 100)])]);
+      zo(e, d, zs, art) {
+        nah(e, 1600, [
+          'zo', G(d * 100), zs.map(z => [z.k === 'blitz' ? 1 : 0, G(z.x), G(z.y), z.r, G(z.l * 100)]),
+          ...(art === 'salve' ? [1] : []),
+        ]);
       },
       stoss(e, x, y) {
         e.wer.weg.v += 130;

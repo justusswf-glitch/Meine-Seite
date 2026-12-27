@@ -13,6 +13,7 @@ FN.szene = (() => {
   const { modelle, FERN } = FN.welt;
   const { K } = FN.kamera;
   const { ruck, greift } = FN.rueckstoss;
+  const { droht } = FN.effekte;
   const R = FN.hoehe;
 
   /* ---------- Kopien sammeln ---------- */
@@ -308,7 +309,12 @@ FN.szene = (() => {
       );
       F.n++;
       if (bits & 32) put(satz('gleiter', Mo.gleiter), px, py, pz, a, s, s, s, 0);
-      if (e.boss && g.boss && g.boss.q && g.boss.q.on) L.push([px, py + 80, pz, 320, 2.4, 0.5, 3.2]);
+      if (e.boss && g.boss && g.boss.q && g.boss.q.on) {
+        // holt er aus, leuchtet er in der Farbe des Angriffs, immer heller
+        const w = droht(e);
+        L.push([px, py + 80, pz, w ? 380 : 320, ...(w ? hx(w.c, 2 + 7 * w.u) : [2.4, 0.5, 3.2])]);
+        if (w) tafel(K, px, py + 75, pz, 60 + 60 * w.u, hx(w.c, 0.2 + 0.8 * w.u), 0, 0);
+      }
     }
     if (g.plane && g.mode !== 'end') {
       const P = g.plane;
@@ -402,11 +408,13 @@ FN.szene = (() => {
     if (e.boss || e.crown) b |= 1;
     if (e.npc && !e.boss) b |= 2;
     if (e.boss) b |= 4;
-    if (WP[e.w[e.i]?.k]) b |= 16;
+    const w = e.boss && droht(e);
+    if (w && w.arme) b |= 256;
+    else if (WP[e.w[e.i]?.k]) b |= 16;
     const s = e.boss ? 1.9 : e.wache ? 1.15 : 1;
     // beim Schuss schlägt die Waffe hoch, nach einem Wechsel kommt sie von unten
-    const pt = (e.pt || 0) + 0.2 * ruck(e) - 1.1 * greift(e);
-    return [e.x, z * STUFE, e.y, e.a, pt, b, e.mv && e.gr !== false ? e.walk * 11 : 0, s, e.ho];
+    const pt = (e.pt || 0) + 0.2 * ruck(e) - 1.1 * greift(e) + (w ? w.pt : 0);
+    return [e.x, z * STUFE, e.y, e.a + (w ? w.a : 0), pt, b, e.mv && e.gr !== false ? e.walk * 11 : 0, s, w ? w.ho : e.ho];
   }
   function bild3() {
     const g = FN.g, W = FN.welt.W;

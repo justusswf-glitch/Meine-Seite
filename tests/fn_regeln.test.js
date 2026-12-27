@@ -28,10 +28,13 @@ function feld(d3) {
   g.all = g.men = [a, b];
   g.npc = [];
   /* Eine Figur hinstellen, gesund, unbewaffnet und ohne Schwung */
-  const stelle = (e, x, y, mehr) =>
+  const stelle = (e, x, y, mehr) => {
+    // ein Computer steht still, bis ein Test ihn mit b.tk = 0 weckt
+    if (e.b) Object.assign(e.b, FN.ki.kopf(), { tk: 1e9 });
     Object.assign(e, { x, y, z: F.H(x, y), a: 0, pt: 0, hp: 100, sh: 0, wood: 0, air: 0, vz: 0, gr: true }, mehr, {
-      wait: false, ziel: null, folgt: null, kl: null, lx: 0, ly: 0, rdy: 1e9, w: (mehr && mehr.w) || Array(5).fill(null),
+      wait: false, ziel: null, folgt: null, kl: null, lx: 0, ly: 0, w: (mehr && mehr.w) || Array(5).fill(null),
     });
+  };
   let T = 0;
   /* Ein Stück Runde, so rechnet sie der Server */
   const spiele = (sekunden, tue = () => {}) => {
@@ -176,12 +179,12 @@ const bewaffne = ({ a, b, g, stelle, eben }, k, m, mehr) => {
    Blick [hoch, seit] in Grad nach jedem Bild */
 const halte = ({ F, FN, g, a }, fps, sekunden, steuer = 0) => {
   const { takt, gegen } = FN.rueckstoss, blick = [0, 0], weg = [];
-  delete g.stoss;
+  delete a.stoss;
   for (let i = 0; i < Math.round(sekunden * fps); i++) {
     F.takt(a, 1 / fps);
-    const stoss = takt(a.her, 1 / fps), hand = stoss.map(v => (a.m0 > 0 ? -v * steuer : 0));
+    const stoss = takt(a, 1 / fps), hand = stoss.map(v => (a.m0 > 0 ? -v * steuer : 0));
     stoss.forEach((v, j) => (blick[j] += (v + hand[j]) / GRAD));
-    gegen(...hand);
+    gegen(a, ...hand);
     F.shoot(a);
     a.m0 = a.w[0].m;
     if (a.rel > 0) a.rel = 9; // nicht nachladen
@@ -567,4 +570,174 @@ beide('Ohne Bauen: ein Zusatzschild, der sich nach acht Sekunden wieder auflädt
   assert.equal(a.zs, 0);
   spiele(3);
   assert.equal(a.zs, ZUSATZ.max, 'wieder voll');
+});
+
+/* ---------- Computer ---------- */
+const GEWEHR = () => [{ k: 'sturm', r: 1, m: 25 }, null, null, null, null];
+
+beide('Computer holen Waffen aus Truhen und nie aus dem Nichts', t => {
+  const { FN, I, a, b, eben, stelle, spiele } = t, p = eben(), hat = () => b.w.some(w => w && FN.werte.WP[w.k]);
+  stelle(a, p.x + 9000, p.y);
+  stelle(b, p.x, p.y);
+  b.b.tk = 0;
+  spiele(40);
+  assert.ok(!hat(), 'ohne Beute bleibt er unbewaffnet');
+  const c = { id: 1e6, x: p.x + 200, y: p.y, p: 0, open: false };
+  stelle(b, p.x, p.y);
+  b.b.tk = 0;
+  I.chests = [c];
+  spiele(1);
+  assert.ok(!c.open, 'der Weg dorthin dauert');
+  spiele(6);
+  assert.ok(c.open && hat(), 'er öffnet die Truhe und nimmt die Waffe');
+});
+
+beide('Computer sehen nur nach vorn und nicht durch Wände', t => {
+  const { F, FN, a, b, stelle } = t, { merke, SINNE } = FN.ki, { x, y, z, FELD } = baustelle(t);
+  const sieht = (winkel, mehr) => {
+    stelle(b, x, y, { w: GEWEHR(), a: winkel });
+    stelle(a, x + 1.6 * FELD, y, { grace: 0, her: 9, mv: false, hal: 0, ...mehr });
+    for (let i = 0; i < 40; i++) merke(b);
+    return [b.b.tg === a, !!b.b.wo];
+  };
+  assert.deepEqual(sieht(0), [true, true], 'vor ihm');
+  assert.deepEqual(sieht(SINNE.kegel - 0.05), [true, true], 'am Rand des Kegels');
+  assert.deepEqual(sieht(SINNE.kegel + 0.05), [false, false], 'neben dem Kegel');
+  assert.deepEqual(sieht(Math.PI, { mv: true, hal: 2 }), [false, false], 'hinter ihm schleicht jemand');
+  assert.deepEqual(sieht(Math.PI, { mv: true, hal: 0 }), [false, true], 'Schritte hinter ihm hört er');
+  assert.deepEqual(sieht(Math.PI, { her: 0 }), [false, true], 'Schüsse hört er auch');
+  for (const j of [-1, 0, 1]) F.setze(F.teil('wall', x + 0.5 * FELD, y + j * FELD, z, 0));
+  assert.deepEqual(sieht(0), [false, false], 'hinter der Wand');
+  b.b.von = a;
+  merke(b);
+  assert.ok(!b.b.tg && b.b.wo && Math.hypot(b.b.wo.x - a.x, b.b.wo.y - a.y) > 0.01, 'ein Treffer verrät nur ungefähr, woher er kam');
+});
+
+beide('Reaktionszeit, Rückstoß und Salven je Stufe', t => {
+  const { FN, g, a, b, stelle, spiele } = t;
+  for (const lv of FN.werte.LV) {
+    const { x, y } = baustelle(t);
+    g.lv = lv;
+    let erst = 9;
+    for (let n = 0; n < 6; n++) {
+      stelle(b, x, y, { w: GEWEHR(), her: 9, cd: 0, rel: 0, stoss: null });
+      stelle(a, x + 200, y, { grace: 0, hp: 1e6 });
+      b.b.tk = 0;
+      let zeit = 0, schuss = 0, pausen = 0, vor = 25, seit = 0, stoss = 0;
+      spiele(4, () => {
+        zeit += 1 / FPS;
+        a.grace = 0;
+        if (b.stoss) stoss = Math.max(stoss, Math.hypot(...b.stoss.back));
+        seit += 1 / FPS;
+        if (b.w[0].m < vor) {
+          if (!schuss++) erst = Math.min(erst, zeit);
+          else if (seit > 0.25) pausen++;
+          seit = 0;
+        }
+        vor = b.w[0].m;
+      });
+      assert.ok(schuss > 3 && pausen > 0, `${lv.n}: ${schuss} Schüsse mit ${pausen} Pausen`);
+      // die ersten Schüsse einer Salve gehen nur nach oben, das gibt es in 2D nicht
+      if (t.d3) assert.ok(stoss > 0, 'derselbe Rückstoß');
+    }
+    assert.ok(erst >= lv.re[0] - 1 / FPS, `${lv.n}: erster Schuss nach ${erst.toFixed(2)} s`);
+  }
+});
+
+test('Der Arm eines Computers schwingt bei jeder Bildrate gleich', () => {
+  const { schwing } = feld(false).FN.ki;
+  const nach = fps => {
+    let q = [1, 0], tief = 0;
+    for (let i = 0; i < fps * 0.5; i++) tief = Math.min(tief, (q = schwing(...q, 9, 1 / fps))[0]);
+    return [...q, tief];
+  };
+  const [x, v, tief] = nach(30);
+  assert.ok(tief < -0.03 && tief > -0.2, `er zieht leicht über: ${tief.toFixed(3)}`);
+  for (const fps of [60, 144]) assert.ok(Math.abs(nach(fps)[0] - x) < 1e-9 && Math.abs(nach(fps)[1] - v) < 1e-9, `${fps} Bilder`);
+});
+
+beide('Unter Beschuss baut er eine Wand, verletzt heilt er sich', t => {
+  const { F, FN, g, I, a, b, stelle, spiele } = t, { x, y } = baustelle(t);
+  g.lv = { ...g.lv, baut: 1 };
+  stelle(b, x, y, { w: GEWEHR(), wood: 30, bcd: 0 });
+  stelle(a, x + 300, y, { grace: 0 });
+  b.b.tk = 0;
+  FN.leute.hurt(b, 5, a);
+  spiele(0.5);
+  assert.ok(I.ob.some(F.gebaut) && b.wood < 30, 'die Wand kostet Holz');
+  stelle(a, x + 9000, y);
+  stelle(b, x, y, { hp: 40, w: [...GEWEHR().slice(0, 1), { k: 'verband', r: 0, m: 2 }, null, null, null] });
+  b.b.tk = 0;
+  spiele(9);
+  assert.ok(b.hp > 80 && !b.w[1], `Leben ${b.hp}`);
+  assert.equal(b.i, 0, 'danach hat er wieder die Waffe in der Hand');
+});
+
+beide('Nur wenige Computer greifen denselben Menschen an', t => {
+  const { FN, g, a, b, stelle, spiele } = t, { person } = FN.leute;
+  for (const [stufe, grenze] of [[0, 2], [1, 2], [2, 3]]) {
+    const { x, y } = baustelle(t), viele = [b];
+    g.lv = FN.werte.LV[stufe];
+    // alle in einem Team, damit sie nicht aufeinander schießen
+    for (let i = 0; i < 6; i++) viele.push(Object.assign(person('B' + i, b.c, { b: FN.ki.kopf(), tm: b.tm }), { id: 50 + i }));
+    g.all = g.men = [a, ...viele];
+    viele.forEach((e, i) => {
+      stelle(e, x + 40, y + (i - 3) * 40, { w: GEWEHR(), her: 9 });
+      e.b.tk = 0;
+    });
+    stelle(a, x + 260, y, { hp: 1e6 });
+    let meist = 0;
+    spiele(5, () => {
+      a.grace = 0;
+      meist = Math.max(meist, viele.filter(e => e.b.tg === a).length);
+    });
+    assert.equal(meist, grenze, FN.werte.LV[stufe].n);
+  }
+});
+
+test('Der Weg führt um Häuser herum und wird auf mehrere Schritte verteilt', () => {
+  const r = seite({ welt: 'fn', saat: 5, stand: { fn3: true, f3q: 1, fnM: 1 } });
+  r.spiel.act('start', r.js('document').getElementById('menu'));
+  const FN = r.js('FN'), { g } = FN, { H, wet, inside, hitBox, at } = FN.gelaende, { wege } = FN, b = g.all.find(e => e.b);
+  g.mode = 'run';
+  g.plane = null;
+  g.all = g.men = [b];
+  g.npc = [];
+  const frei = (x, y) => inside(x, y, 0.8) && !wet(x, y) && !at(x, y).some(o => hitBox(o, x, y, 40));
+  const haus = g.I.ob.filter(o => o.t === 'house' && frei(o.x - 260, o.y) && frei(o.x + 260, o.y));
+  assert.ok(haus.length > 2, `${haus.length} Häuser mit Platz`);
+  let da = 0, T = 0;
+  for (const o of haus.slice(0, 6)) {
+    const ziel = { x: o.x + 260, y: o.y };
+    Object.assign(b, { x: o.x - 260, y: o.y, z: H(o.x - 260, o.y), air: 0, wait: false, ziel: null, folgt: null, kl: null, vz: 0, gr: true, hp: 1e6 });
+    Object.assign(b.b, FN.ki.kopf(), { tk: 1e9, tut: 'ziehen', ziel });
+    let n = 0;
+    for (; n < 12 * FPS && Math.hypot(b.x - ziel.x, b.y - ziel.y) > 34; n++) {
+      g.st.wait = 99;
+      FN.runde.schritt(1 / FPS, (T += 1 / FPS));
+    }
+    if (n < 12 * FPS) da++;
+  }
+  assert.equal(da, Math.min(6, haus.length), 'überall in 12 Sekunden angekommen');
+  assert.ok(wege.NETZ.je / 60 < 200, 'je Bild nur ein Stück');
+});
+
+beide('Der König kündigt auch seine Salve an', t => {
+  const { g, a, stelle, spiele } = t, B = g.I.burg.home, k = g.boss;
+  stelle(a, B.x + Math.cos(B.a) * 260, B.y + Math.sin(B.a) * 260);
+  g.npc = [k];
+  g.men = [a, k];
+  Object.assign(k.q, { cd: 0.5, sc: 99, bc: 99, rc: 99 });
+  const zeiten = { an: [], schuss: [] };
+  let zeit = 0, vorher = k.w[0].m;
+  spiele(5, () => {
+    zeit += 1 / FPS;
+    a.hp = 1e6;
+    a.grace = 0;
+    if (k.droht && k.droht.art === 'salve' && zeiten.an.at(-1) !== k.droht) zeiten.an.push(k.droht), (k.droht.zeit = zeit);
+    if (k.w[0].m < vorher && !zeiten.schuss.length) zeiten.schuss.push(zeit);
+    vorher = k.w[0].m;
+  });
+  assert.ok(zeiten.an.length > 0 && zeiten.schuss.length, 'angekündigt und geschossen');
+  assert.ok(zeiten.schuss[0] - zeiten.an[0].zeit > 0.25, `${(zeiten.schuss[0] - zeiten.an[0].zeit).toFixed(2)} s vorher`);
 });

@@ -200,7 +200,9 @@ FN.bewegung = (() => {
     if (n && !e.wet) melde('platscht', e);
     e.wet = n;
   }
-  const turn = (a, b, m) => a + clamp(((((b - a) % TAU) + TAU * 1.5) % TAU) - Math.PI, -m, m);
+  // so weit und in diese Richtung muss man sich von a nach b drehen
+  const dreh = (a, b) => ((((b - a) % TAU) + TAU * 1.5) % TAU) - Math.PI,
+    turn = (a, b, m) => a + clamp(dreh(a, b), -m, m);
   function landen(e) {
     e.air = 0;
     e.lx = e.ly = 0;
@@ -289,6 +291,6 @@ FN.bewegung = (() => {
   }
   return {
     shove, haltung, geduckt, voll, nach, weich, kraft, gang, schwung, hinauf, kehrt, zieh, tritt, fallSchaden, stellt,
-    walk, nass2, stand, turn, landen, takt, flug, gleiten,
+    walk, nass2, stand, dreh, turn, landen, takt, flug, gleiten,
   };
 })();

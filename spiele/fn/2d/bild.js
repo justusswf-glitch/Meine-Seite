@@ -15,6 +15,7 @@ FN.bild = (() => {
   const { visier, zeichen } = FN.visier;
   const { streuung } = FN.schuss;
   const { lage } = FN.rueckstoss;
+  const { droht } = FN.effekte;
 
   /* Niedrige Dinge liegen unter den Figuren, hohe (Bäume, Dächer, Türme) darüber */
   const HOCH = { tree: 1, house: 1, tower: 1, mill: 1, leucht: 1 };
@@ -97,7 +98,15 @@ FN.bild = (() => {
         ].map(([a, b]) => [e.x + a, e.y + b]),
         '#ff4d8d'
       );
-    } else man(c, e, s);
+    } else {
+      const w = e.boss && droht(e);
+      if (w) {
+        c.globalAlpha = 0.25 + 0.4 * w.u;
+        disc(c, e.x, e.y, 46 + 34 * w.u, w.c);
+        c.globalAlpha = 1;
+      }
+      man(c, w ? { ...e, a: e.a + w.a, ho: w.ho } : e, s * (w ? 1 + (w.arme ? 0.18 : w.pt * 0.12) : 1));
+    }
     if (ich) return;
     const fr = freund(e, g.p);
     if (fr && !e.down) poly(c, [[e.x - 7, y - 26], [e.x + 7, y - 26], [e.x, y - 17]], '#7dffc0');
@@ -495,7 +504,7 @@ FN.bild = (() => {
         py = (p.y - C.y) * s + h / 2,
         weg = Math.hypot(mouse.x - px, mouse.y - py);
       visier(c, mouse.x, mouse.y, WP[p.w[p.i]?.k] ? Math.tan(streuung(p)) * weg : 8);
-      if (Math.abs(lage().winkel) > 0.004) disc(c, ...off(px, py, p.a, weg), 3, '#ffe500');
+      if (Math.abs(lage(p).winkel) > 0.004) disc(c, ...off(px, py, p.a, weg), 3, '#ffe500');
     } else if (g.marke) zeichen(c, (g.marke.x - C.x) * s + w / 2, (g.marke.y - C.y) * s + h / 2);
     if (stick) {
       c.globalAlpha = 0.5;

@@ -113,16 +113,7 @@ FN.leute = (() => {
     if (e.boss) {
       e.q.wut = 6;
       if (e.q.ph === 1 && e.hp < e.hpM / 2 && e.hp > 0) FN.boss.zorn(e);
-    } else if (by && e.b) {
-      e.b.tg = by;
-      e.b.auf = 5;
-      if (!e.npc && Math.random() < 0.4 && e.b.wc <= 0) {
-        const a = e.a;
-        e.a = Math.atan2(by.y - e.y, by.x - e.x);
-        if (FN.bauen.bauen(e, FN.bauen.plan(e, 'wall'))) e.b.wc = 3;
-        e.a = a;
-      }
-    }
+    } else if (by && e.b) e.b.von = by; // was ein Computer daraus macht, steht in ki.js
     if (e.hp <= 0) fall(e, by);
   }
   function treffer(e, d, by, x, y, hoch, blau, glas) {
@@ -174,12 +165,9 @@ FN.leute = (() => {
       tm: -1, lx: 0, ly: 0, hal: 0, ho: 0, duck: false, puste: GANG.ausdauer, kl: null, ...o,
     };
   }
-  const kopf = () => ({
-    tk: rnd(0, 0.4), go: null, tg: null, re: 1, wc: 0, side: Math.random() < 0.5 ? 1 : -1, st: 0, n: 0, auf: 0, err: 0,
-  });
   const lebt = e => !e.dead && !e.wait && !(e.air > 0);
   return {
     melde, auge, freund, steht, heilt, nm, fuehrer, team, fall, nieder, auf, helfbar, bluten, hurt, treffer, out, raus, person,
-    kopf, lebt,
+    lebt,
   };
 })();

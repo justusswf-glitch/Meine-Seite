@@ -477,7 +477,7 @@ FN.hoehe = (() => {
       return (
         e.gr &&
         ((k && !mass(k, e.x, e.y).steh && mass(k).o - e.z <= 0.7) ||
-          (b.goT === 'fight' && b.tg && Math.random() < dt * [0.18, 0.4, 0.7][LV.indexOf(FN.g.lv)]))
+          (b.tut === 'kampf' && Math.random() < dt * [0.18, 0.4, 0.7][LV.indexOf(FN.g.lv)]))
       );
     },
     landen: landen3,
@@ -495,12 +495,11 @@ FN.hoehe = (() => {
     zug: K => K.fall || 0,
     sende() {}, // im Browser setzt 3d/online.js die richtige Meldung ein
     // zur Brust des Ziels, und so viel höher, wie die Kugel unterwegs sinkt
-    neige(e, tg, d, l, err, m) {
+    neigung(e, tg, d, l, err) {
       const K = e.w[e.i] && WP[e.w[e.i].k],
         mehr = K && K.fall ? (K.fall * (d / K.v) ** 2) / 2 : 0,
-        ziel = tg.z + hoehe(tg) * 0.62 + (tg.vz || 0) * l * 0.4 + mehr,
-        p = Math.atan2((ziel - e.z - mund(e)) * STUFE, Math.max(1, d)) + err * 0.5;
-      e.pt = (e.pt || 0) + clamp(p - (e.pt || 0), -m, m);
+        ziel = tg.z + hoehe(tg) * 0.62 + (tg.vz || 0) * l * 0.4 + mehr;
+      return Math.atan2((ziel - e.z - mund(e)) * STUFE, Math.max(1, d)) + err * 0.5;
     },
     haelt(o, x, y, z) {
       const m = mass(o, x, y);

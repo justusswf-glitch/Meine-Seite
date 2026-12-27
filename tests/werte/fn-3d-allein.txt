@@ -1,5 +1,5 @@
 Welt in 3D: bild 74ebb05c
-  0 s fly 48 übrig, ich 0/0 100+0 0 besiegt, Boss 560 | stand 4e812c40 klang 0/00000000 anzeige bfe4fa19 bild d67200cb
- 10 s run 48 übrig, ich -1385/489 100+0 0 besiegt, Boss 560 | stand d88d5d70 klang 277/6f018acb anzeige 63f69ddb
- 20 s run 48 übrig, ich -1645/1055 100+0 0 besiegt, Boss 560 | stand d7208216 klang 1729/6bc3aea8 anzeige 67b9052a
- 24 s end 47 übrig, ich -1574/1189 0+0 0 besiegt, Boss 560 | stand 4d2e08a5 klang 2218/358b12ed anzeige 26cdead4
+  0 s fly 48 übrig, ich 0/0 100+0 0 besiegt, Boss 560 | stand 641401e6 klang 0/00000000 anzeige bfe4fa19 bild d67200cb
+ 10 s run 48 übrig, ich -1385/489 100+0 0 besiegt, Boss 560 | stand a8b97f12 klang 215/5f14689d anzeige 63f69ddb
+ 20 s run 43 übrig, ich -1645/1055 100+0 0 besiegt, Boss 560 | stand 9e65e3f6 klang 1670/02eee3b3 anzeige 869983b9
+ 29 s end 39 übrig, ich -1929/1492 -7+0 0 besiegt, Boss 560 | stand 2b7993d6 klang 2888/509d197a anzeige e4b1bdc9

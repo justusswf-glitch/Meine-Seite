@@ -67,7 +67,7 @@ FN.spiel3 = (() => {
       EIN.spring = false;
       if (!bewegt(p, b, ox, oy, dt)) return;
       glatt(p, dt);
-      const [hoch, seit] = rueck(p.her, dt);
+      const [hoch, seit] = rueck(p, dt);
       K.pt = clamp(K.pt + hoch, -1.25, 1.05);
       K.yaw += seit;
       kamera3(dt);

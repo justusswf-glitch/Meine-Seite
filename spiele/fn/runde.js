@@ -4,12 +4,13 @@
 FN.runde = (() => {
   const { EDGE, REACH, R0, STORM, ALLE, NAMES, COL, DAUER, SDMG, ZUSATZ } = FN.werte;
   const { H, hitBox, off, inside, wet, at } = FN.gelaende;
-  const { hurt, person, kopf, team, melde, fall, lebt, bluten } = FN.leute;
+  const { hurt, person, team, melde, fall, lebt, bluten } = FN.leute;
   const { flur, sperrt2, drauf, flaeche, wachse } = FN.bauen;
   const { walk, landen, shove, stand, geduckt, takt, flug } = FN.bewegung;
   const { pickup, truhen, holz } = FN.beute;
   const { sicht2, dick, wucht, kugeln } = FN.schuss;
-  const { bot } = FN.ki;
+  const { bot, kopf } = FN.ki;
+  const { takt: suchen } = FN.wege;
   const { hofstaat, king, knall } = FN.boss;
 
   /* Was in 2D und 3D wirklich verschieden ist. Alles andere steht einmal und fragt g.raum. Jede Runde beginnt mit
@@ -45,7 +46,7 @@ FN.runde = (() => {
     strahl: (i, p, q, w) => [q * (p ? ((2 * i) / (p - 1) - 1) * 0.93 + 0.07 * Math.cos(w) : Math.cos(w)), 0],
     zug: () => 0, // so stark sinkt eine Kugel der Waffe K
     sende() {}, // eigenen Schuss an den Server melden. Das und was nur der Browser braucht, setzt online.js dort ein
-    neige() {}, // die Waffe beim Zielen heben oder senken
+    neigung: () => 0, // so weit heben oder senken Computer die Waffe, um tg zu treffen
     haelt: (o, x, y, z) => !o.low && sperrt2({ z }, o) && hitBox(o, x, y, 1), // hält das Hindernis o hier eine Kugel auf?
     imBoden: () => false, // liegt die Stelle im Gelände?
     /* Hält das Gelände (true) oder eine gebaute Platte die Kugel b auf? Von unten fliegt sie noch REACH über eine
@@ -94,8 +95,7 @@ FN.runde = (() => {
     const bot = o => {
       const i = n++;
       return person(namen[i % namen.length], COL[(i % 11) + 1], {
-        f: (i % 11) + 1, b: kopf(), wait: true, sh: Math.random() < 0.4 ? 50 : 0, rdy: rnd(6, 16), up: rnd(38, 60),
-        ...o,
+        f: (i % 11) + 1, b: kopf(), wait: true, ...o,
       });
     };
     for (const T of g.teams.slice()) {
@@ -202,6 +202,7 @@ FN.runde = (() => {
   /* Gegner, König, Wachen und Sturm */
   function feinde(dt) {
     const { g } = FN;
+    suchen(dt);
     for (const e of g.men) {
       if (e.mensch || !lebt(e)) continue;
       takt(e, dt);

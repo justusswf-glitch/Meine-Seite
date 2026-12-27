@@ -22,10 +22,13 @@ const FN = {
 };
 FN.werte = (() => {
   const F = '"Luckiest Guy",Impact,sans-serif';
+  /* Schwierigkeit. err: Zielfehler der Computer, dmg: ihr Schaden, re: Reaktion von bis in Sekunden, see: Sichtweite,
+     boss: Leben des Königs. Wie oft (0 bis 1) sie unter Beschuss bauen, in Deckung gehen und flankieren: baut, deckt,
+     flankt */
   const LV = [
-    { n: 'Locker', err: 0.2, dmg: 0.4, re: 0.75, see: 340, boss: 0.8 },
-    { n: 'Normal', err: 0.13, dmg: 0.55, re: 0.5, see: 380, boss: 1 },
-    { n: 'Knallhart', err: 0.075, dmg: 0.78, re: 0.28, see: 440, boss: 1.15 },
+    { n: 'Locker', err: 0.2, dmg: 0.4, re: [0.6, 0.9], see: 340, boss: 0.8, baut: 0.12, deckt: 0.35, flankt: 0 },
+    { n: 'Normal', err: 0.13, dmg: 0.55, re: [0.35, 0.55], see: 380, boss: 1, baut: 0.35, deckt: 0.8, flankt: 0.12 },
+    { n: 'Knallhart', err: 0.075, dmg: 0.78, re: [0.2, 0.3], see: 440, boss: 1.15, baut: 0.75, deckt: 1, flankt: 0.45 },
   ];
   const RAR = ['#9fb0c3', '#4fd02f', '#22a7ff', '#b655ff', '#ffb01f', '#fff04a'],
     RN = ['Grau', 'Grün', 'Blau', 'Lila', 'Gold', 'Mythisch'],

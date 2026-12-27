@@ -9,7 +9,7 @@ Reines HTML, CSS und JavaScript. Kein Framework, kein Build-Schritt, keine Abhä
 | Welt | Mini-Spiel | Worum es geht |
 |---|---|---|
 | Battlefront 2 | **Stellung halten** | Geschützstellung gegen Drohnenwellen: sechs Karten, die sich während der Runde verändern, sechs Fähigkeiten, 18 Arten von Gegnern, vier Bosse, elf Naturkatastrophen, Hitze, EMP, Railgun, Kombo- und Risiko-Verbesserungen. Dazu ein täglicher Einsatz mit Serie und Koop für bis zu drei mit härteren Wellen |
-| Fortnite | **Letzte Insel** | Battle Royale auf einer großen Insel mit Bergen, Flüssen und Seen, allein oder im Team (Duo, Trio, Squad). Wahlweise von oben (2D) oder in 3D mit eigener Licht-Engine, Schatten, Tageszeiten und FPS-Anzeige. Sprinten mit Ausdauer, ducken, rutschen, springen (3D) und an Kanten hochziehen. Fünf Waffen mit eigenem Rückstoß, ein Fadenkreuz, das die echte Streuung zeigt, und ein Jagdgewehr mit Zielfernrohr. Mit Holz baut man Wände, Rampen und Böden, die einander halten und ohne Halt zusammenbrechen. Oder man wählt „Ohne Bauen“, dann hat jeder einen Zusatzschild, der sich auflädt. Fünf Plätze für Waffen und Heilung |
+| Fortnite | **Letzte Insel** | Battle Royale auf einer großen Insel mit Bergen, Flüssen und Seen, allein oder im Team (Duo, Trio, Squad). Wahlweise von oben (2D) oder in 3D mit eigener Licht-Engine, Schatten, Tageszeiten und FPS-Anzeige. Sprinten mit Ausdauer, ducken, rutschen, springen (3D) und an Kanten hochziehen. Fünf Waffen mit eigenem Rückstoß, ein Fadenkreuz, das die echte Streuung zeigt, und ein Jagdgewehr mit Zielfernrohr. Mit Holz baut man Wände, Rampen und Böden, die einander halten und ohne Halt zusammenbrechen. Oder man wählt „Ohne Bauen“, dann hat jeder einen Zusatzschild, der sich auflädt. Fünf Plätze für Waffen und Heilung. Die Computer plündern Truhen, sehen nur nach vorn, hören Schüsse und Schritte, suchen Deckung, heilen sich, bauen und flankieren, je nach Schwierigkeit |
 | Minecraft | **Meine Kraft** (auf Englisch „Minecraft“) | Endlose Blockwelt von der Seite: 41 Landschaften mit Bergen, Klippen, Flüssen und Tafelbergen, Höhlen mit Eingängen, Seen und Lava, Unterwelt und Ende mit Enderdrache, über 600 Blöcke, rund 600 Rezepte, 62 Tiere und Monster. Fließendes Wasser, Redstone, Verzauberungen, Bauwerke mit Monsterspawnern. Überleben oder Kreativ, beliebig viele eigene Welten mit je 66 eigenen Fortschritten, die sich speichern und als Datei mitnehmen lassen |
 
 Dazu kommen:
@@ -117,14 +117,16 @@ spiele/fn/                  Fortnite-Welt: „Letzte Insel“. Diese Regeln lauf
   bewegung.js                 Haltung, Ausdauer, Klettern, Laufen, Absprung und Landung
   beute.js                    Waffen und Heilung auslosen, aufheben, Truhen, Holz
   schuss.js                   Streuung, Feuern, Nachladen, Heilen, Waffenwechsel, Flug und Treffer der Kugeln
-  ki.js                       Computer-Mitspieler
+  wege.js                     Wegsuche der Computer um Häuser, Berge und Wasser
+  rueckstoss.js               Rückstoß, für Menschen und Computer derselbe
+  ki.js                       Computer-Mitspieler: sehen, hören, entscheiden, zielen
   boss.js                     RxttenKoenig und seine Wachen
   insel.js                    baut aus der Saat die Insel
   runde.js                    Ablauf einer Runde, Teams, Kreis und Sturm
   3d/hoehe.js                 was mit Höhe anders ist: Springen, Klettern, Gleiter, Schüsse in 3D
 spiele/fn/                  „Letzte Insel“, nur im Browser:
   klang.js, effekte.js        Klänge, und was man von einem Ereignis sieht und hört
-  rueckstoss.js, visier.js    Rückstoß, Fadenkreuz, Trefferzeichen und Zielfernrohr, in 2D und 3D
+  visier.js                   Fadenkreuz, Trefferzeichen und Zielfernrohr, in 2D und 3D
   2d/                         malt die Insel von oben: zeichnen, boden, bauten, figuren, dinge, bilder, bild
   karte.js, anzeige.js        kleine und große Karte, Leisten und Ansagen, in 2D und 3D
   lobby.js                    Bild hinter dem Menü

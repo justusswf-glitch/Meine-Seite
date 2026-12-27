@@ -36,6 +36,18 @@ FN.effekte = (() => {
     const { g } = FN;
     if (dist(o, auge()) < 1000) g.shake = Math.max(g.shake, v);
   };
+  /* Wie der König einen Angriff ankündigt: Farbe des Lichts und Haltung, je weiter u von 0 bis 1 läuft. a: Drehung,
+     pt: Waffe hoch, ho: geduckt, arme: beide Arme zum Himmel */
+  const DROHT = {
+    salve: { c: '#ff4d8d', pose: u => ({ pt: 0.9 * (1 - u) }) },
+    stampf: { c: '#ff7a1f', pose: u => ({ ho: Math.min(1, u * 1.8) }) },
+    blitz: { c: '#8fd3ff', pose: () => ({ arme: true }) },
+    ring: { c: '#ffd21f', pose: u => ({ a: u * u * TAU }) },
+  };
+  function droht(e) {
+    const q = e.droht, u = q ? (FN.t - q.von) / q.d : 1;
+    return u >= 0 && u < 1 ? { u, c: DROHT[q.art].c, a: 0, pt: 0, ho: 0, ...DROHT[q.art].pose(u) } : null;
+  }
   /* Staub hinter den Füßen */
   const staub = e => {
     if (e.wet) return;
@@ -171,7 +183,7 @@ FN.effekte = (() => {
         });
       sfx.shot(e, k);
       if (e !== g.p) return;
-      schuss(K, e.nr);
+      schuss(e, K);
       // in 2D dazu ein winziger Stoß der Kamera, gegen die Schussrichtung
       if (g.d3 || calm) return;
       g.cam.x -= Math.cos(e.a) * K.hoch * 3;
@@ -245,9 +257,10 @@ FN.effekte = (() => {
       beben(e, 0.5);
       say('RxttenKoenig ist wach!', 1800);
     },
-    zo(e, d, zs) {
-      sfx.charge(e, d);
-      if (!zs.length) ring(e.x, e.y, 90, d, '#ffd21f');
+    zo(e, d, zs, art) {
+      e.droht = { art, von: FN.t, d };
+      sfx.charge(e, d, art);
+      if (art === 'ring') ring(e.x, e.y, 90, d, DROHT.ring.c);
     },
     kranz(e) {
       sfx.boom(e, 0.5);
@@ -293,6 +306,7 @@ FN.effekte = (() => {
     },
     /* Beute, Truhen, Holz */
     nimm(p, o) {
+      if (p !== FN.g.p) return;
       if (o.k === 'w') {
         say(SACHE[o.w.k].n + (WP[o.w.k] ? `, ${RN[o.w.r]}` : ''), 1200);
         sfx.take(o.w.r);
@@ -326,5 +340,5 @@ FN.effekte = (() => {
       sfx.crash(b);
     },
   };
-  return { ring, funken };
+  return { ring, funken, droht };
 })();
