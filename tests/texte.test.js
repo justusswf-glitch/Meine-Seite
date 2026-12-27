@@ -173,8 +173,9 @@ test('Minecraft: Blöcke, Tiere, Landschaften und Rezepte haben einen englischen
     Boolean
   );
   assert.deepEqual(
-    dinge.filter(x => !x.n || !x.e || (t(x.n) === x.n && x.e !== x.n)).map(x => x.n),
-    []
+    dinge.filter(x => !x.n || !x.e || t(x.n) !== x.e).map(x => x.n),
+    [],
+    'ein Eintrag in sprache.js ginge vor'
   );
   assert.deepEqual(
     M.REZ.filter(q => q.w && t(q.name) !== q.en).map(q => q.name),

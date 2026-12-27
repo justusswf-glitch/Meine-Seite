@@ -14,7 +14,7 @@ const DATEIEN = {
   // Stamm und Seite, immer
   seite: [
     'gemeinsam/fehler.js?v=1',
-    'gemeinsam/sprache.js?v=8',
+    'gemeinsam/sprache.js?v=9',
     'gemeinsam/kern.js?v=6 server',
     'gemeinsam/klang.js?v=3 server',
     'gemeinsam/buehne.js?v=5 server',

@@ -1544,7 +1544,6 @@ const SPRACHE = (() => {
     '{}: dafür brauchst du eine {}': '{}: you need a {} for that',
     'Weiterbauen': 'Keep building',
     'Hauptmenü': 'Main menu',
-    'Werkbank': 'Crafting table',
     'Zurück ins Spiel': 'Back to the game',
     'Das ist kein Skin. Nimm eine PNG-Datei mit 64 × 64 Pixeln oder einen HD-Skin.':
       'That’s not a skin. Use a PNG file with 64 × 64 pixels or an HD skin.',
